@@ -3,6 +3,10 @@ local registry = require("luafat.registry")
 local debounce = require("luafat.debounce")
 
 
+------------------------
+--  HELPER FUNCTIONS  --
+------------------------
+
 --[[
 -- DEBUG
 local function printTableToError(tbl)
@@ -14,6 +18,16 @@ local function printTableToError(tbl)
 end
 --]]
 
+local function generateGrid(width, height)
+    local newGrid = {}
+    for h in 1, height, 1 do
+        newGrid[h] = {}
+        for w in 1, width, 1 do
+            newGrid[h][w] = false
+        end
+    end
+    return newGrid
+end
 
 ---------------
 --  PRIVATE  --
@@ -57,16 +71,7 @@ function Private.new(public, pieceType)
         moveRepeatDistance = 1, -- Distance in units to move the piece on a repeat
     }
 
-    -- Generate the grid
-    -- TODO: Replace magic numbers with config
-    local grid = {}
-    for row = 1, 20, 1 do
-        grid[row] = {}
-        for column = 1, 9, 1 do
-            grid[row][column] = false
-        end
-    end
-    self.grid = grid
+    self.grid = generateGrid(9, 20) -- TODO: Make grid configurable
 
     setmetatable(self, Private)
     return self
