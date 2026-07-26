@@ -1,0 +1,91 @@
+-- Modules
+local LuaFat = require("luafat.init")
+local Touchcontrols = require("touch_controls")
+-- Data
+local pieces = require("piece_data") -- TODO: all the pieces and kick tables, also change name to reflect that it has kick tables
+
+local controls, players
+
+
+
+function love.load()    
+    players = {
+        {
+            game = LuaFat.newGame(pieces.T),
+            clearedRows = 0
+        }
+    }
+
+    players[1].game:onRowClear(function()
+            players[1].clearedRows = players[1].clearedRows + 1
+    end)
+
+    controls = {
+        left = Touchcontrols.newButton(0, 1, 25, -75, 50),
+        right = Touchcontrols.newButton(0, 1, 125, -75, 50),
+        -- down = Touchcontrols.newButton(0, 1, 75, -25, 50),
+        -- up = Touchcontrols.newButton(0, 1, 75, -125, 50),
+
+        rotate        = Touchcontrols.newButton(1, 1, -75, -75,  50),
+        reverseRotate = Touchcontrols.newButton(1, 1, -25, -125, 50),
+        flipRotate    = Touchcontrols.newButton(1, 1, -75, -125, 50)
+    }
+end
+
+
+
+function love.update(dt)
+    players[1].game:step(dt, controls.left:isPressed(), controls.right:isPressed(), controls.rotate:isPressed(), controls.reverseRotate:isPressed(), controls.flipRotate:isPressed())
+    --players[1].game:step(dt, love.keyboard.isDown("a"), love.keyboard.isDown("d"), love.keyboard.isDown("e"), love.keyboard.isDown("q"), love.keyboard.isDown("f"))
+
+    -- players[2].game:step(dt, love.keyboard.isDown("left"), love.keyboard.isDown("right"), love.keyboard.isDown("."))
+end
+
+
+
+-- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
+local function drawGame(game, x, y, scaleX, scaleY)
+    local grid, pieceUnits, pieceLockTimer = game:getGridAndPiece()
+
+    -- Draw grid
+    for i,v in pairs(grid) do -- For every row
+        for i2,v2 in pairs(v) do -- For every unit
+            if v2 then
+                love.graphics.setColor(1, 1, 1) -- White
+            else
+                love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
+            end
+
+            love.graphics.rectangle("fill", ( (i2 - 1) * scaleX ) + x, ( (i - 1) * scaleY ) + y, scaleX, scaleY)
+        end
+    end
+
+    -- Draw player piece
+    love.graphics.setColor(1 * pieceLockTimer, 0, 0) -- Starts Red, fades to Black
+    for _,v in pairs(pieceUnits) do
+        love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY)
+    end
+end
+
+
+function love.draw()
+    for _, v in pairs(players) do
+        drawGame(v.game, 300, 0, 20, 18)
+
+        -- Cleared row counter
+        love.graphics.setColor(1, 1, 1) -- White
+        love.graphics.print("Lines cleared: " .. tostring(v.clearedRows), 500, 10)
+    end
+
+    -- FPS Meter
+    love.graphics.setColor(1, 0, 0)
+    love.graphics.rectangle("line", 500, 30, (1 / 60) * 2000, 40) -- 60 fps line
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.rectangle("fill", 500, 30, love.timer.getDelta() * 2000, 40)
+    love.graphics.print("FPS: " .. love.timer.getFPS(), 500, 25)
+
+    -- Draw touch buttons
+    for _, v in pairs(controls) do
+        v:draw()
+    end
+end

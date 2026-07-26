@@ -1,0 +1,96 @@
+-- Reminder: try searching for TODO, PARTIRY, WIP, PLACEHOLDER, and FIXME
+
+-- TODO: Description and credits (and maybe license too? if that's allowed. might need to be at the end of the file or its own section so its clear where)
+-- For now, here's a link the original game's GitHub repository: https://github.com/Poobslag/turbofat
+
+local registry = require("luafat.registry")
+
+local GameState = require("luafat.GameState")
+local PieceType = require("luafat.PieceType")
+local KickTable = require("luafat.KickTable")
+
+local M = {}
+
+
+
+-------- object type validation
+
+local function isValid(instance, class)
+    return instance and getmetatable(instance) == class and registry[instance]
+end
+
+
+-------- object creation
+
+-- Returns a new game object.
+-- TODO: Default PieceType to fall back on
+function M.newGame(pieceType)
+    --[[
+    TODO: RE-PURPOSE THIS INTO VALIDATION FOR PieceType.new() or M.newPiece()
+    -- Make sure piece is structured validly
+    -- TODO: Clean up error messages, store some of these strings to save memory, make this it's own function...
+    if type(piece) ~= "table" then
+        error("piece: Expected table, got " .. type(piece))
+    elseif type(piece.shapes) ~= "table" then
+        error("piece.shapes: Expected table, got " .. type(piece.shapes))
+    elseif #piece.shapes == 0 then
+        error("piece.shapes is empty!")
+    else
+        for si, sv in pairs(piece.shapes) do
+            if type(sv) ~= "table" then
+                error("Shape #" .. tostring(si) .. "] of piece is not a table!")
+            else
+                for rk, rv in pairs(sv) do
+                    if type(rv) ~= "table" then -- Row of shape
+                        error("Row with key " .. tostring(rk) .. " of shape #" .. tostring(si) .. "] piece is not a table!")
+                    end
+                    for ck, unit in pairs(rv) do
+                        if unit ~= true and unit ~= nil then -- Unit of row
+                            error("Expected unit at row with key " .. tostring(rk) .. " and column of key " .. ck .. " of shape #" .. tostring(si) .. "] to be true or nil, got " .. tostring(unit))
+                        end
+                    end
+                end
+            end
+        end
+    end
+    --]]
+    if not isValid(pieceType, PieceType) then
+        error("bad argument #1: Expected a PieceType, got " .. type(pieceType), 2)
+    end
+
+    return GameState.new(pieceType)
+end
+
+function M.newPiece(shape, kickTable)
+    -- TODO Adapt the old validation from above to this function for validation
+
+    -- TODO: Improve/standardize this basic type check
+    if type(shape) ~= "table" then
+        error("bad argument #1: Expected table, got " .. type(shape), 2)
+    elseif #shape == 0 then
+        error("bad argument #1: Table is empty", 2)
+    end
+
+    -- Only validate kickTable argument if present; Not having one is allowed.
+    if kickTable and ( not isValid(kickTable, KickTable) ) then
+        error("bad argument #2: Expected a KickTable, got " .. type(kickTable), 2)
+    end
+    
+    return PieceType.new(shape, kickTable)
+end
+
+function M.newKickTable(kicks)
+    -- TODO: Improve/standardize this basic type check
+    if type(kicks) ~= "table" then
+        error("bad argument #1: Expected table, got " .. type(kicks), 2)
+    elseif #kicks == 0 then
+        error("bad argument #1: Table is empty", 2)
+    end
+
+    -- TODO: Validate kicks
+
+    return KickTable.new(kicks)
+end
+
+
+return M

@@ -1,0 +1,433 @@
+-- TODO Just get rid of the levels thing...
+
+local registry = require("luafat.registry")
+local debounce = require("luafat.debounce")
+
+-----------------------
+--  HELPER FUNCTIONS --
+-----------------------
+
+--[[
+-- DEBUG
+local function printTableToError(tbl)
+    local entries = {}
+    for k, v in pairs(tbl) do
+        table.insert(entries, tostring(k) .. " = " .. tostring(v))
+    end
+    error("\n" .. table.concat(entries, "\n"), 2)
+end
+]]
+
+
+
+-----------------------
+--                   --
+-----------------------
+
+
+local Piece = {}
+Piece.__index = Piece
+
+
+function Piece.new(gameState, pieceType)
+    local self = {
+        -- TODO: Do these have a level? If so, it should be 3.
+        shape       = 1,
+        row         = 1,
+        column      = 1,
+
+        -- == LEVEL 3: BASIC ACTIONS ==
+        lockTimer = 0, -- Counts up
+        lockActions = 0, -- Counts up
+
+        -- Piece:_tickFallTimer()
+        fallTimer = 0, -- Counts up
+
+        -- Piece:_horizontalMovement()
+        moveBufferColumns = 0, -- TODO: Maybe could use a better name?
+
+        -- Piece:_getMoveColumnsFromInputs()
+        leftMoveButtonElapsed           = 0,
+        rightMoveButtonElapsed          = 0,
+        lastHorizontalMovementDirection = false,
+        horizontalMovementDebounce      = false,
+
+        -- == LEVEL 2 ==
+        -- Piece:_resetUpwardKicksIfLowestRowSoFar()
+        furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
+
+        -- TODO: What level is this ACTUALLY?
+        upwardKicks  = 0 -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should the (control of the) varible itself be level 3?
+    }
+
+    -- Pointers
+    self.game = gameState                          -- Pointer to the GameState that created it
+    self.type = registry[pieceType]                -- Private data of it's PieceType
+    self.kickTable = registry[self.type.kickTable] -- Private data of it's PieceType's kick table
+
+    setmetatable(self, Piece)
+    return self
+end
+
+
+-- TODO: each level should have its own separate variables (level 4 should have none), and should only call the functions in the same level or previous level
+
+
+-- == GETTERS & QUERIES ==
+-- Doesn't have/change any data of it's own, can be used by 2 and 3
+
+-- Returns an array with a table for each unit of the piece, each with two keys: column, and row
+function Piece:_getUnits(column, row, shape)
+    local output = {}
+
+    -- Default to the piece's current position
+    column       = column or self.column
+    row          = row or self.row
+    shape        = shape or self.shape
+
+    for unitRow, rowUnits in pairs(self.type.shapes[shape]) do
+        for unitColumn, _ in pairs(rowUnits) do
+            table.insert(output, {
+                column = column + (unitColumn - 1),
+                row    = row + (unitRow - 1)
+            })
+        end
+    end
+    return output
+end
+
+function Piece:_isLocked()
+    return self.lockTimer >= self.game.config.lockDelaySeconds or self.lockActions >= self.game.config.maxLockActions
+end
+
+
+
+-- == LEVEL 3: BASIC ACTIONS ==
+
+-- Moves the piece by an offset, if the final location is unobstructed and within the grid. Returns success as a booleen.
+function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape)
+    local newColumn = (column or self.column) + (columnOffset or 0)
+    local newRow = (row or self.row) + (rowOffset or 0)
+    local newShape = shape or self.shape
+
+    -- Return false if any unit of the piece is obstructed or out of bounds.
+    for _, v in pairs(self:_getUnits(newColumn, newRow, newShape)) do
+        if self.game:_getGridUnit(v.row, v.column) ~= false then
+            return false
+        end
+    end
+
+    if not dryRun then
+        self.column, self.row, self.shape = newColumn, newRow, newShape
+    end
+
+    return true
+end
+
+-- Returns a booleen.
+-- TODO: Isn't
+function Piece:_onGround()
+    -- TODO: Replace with the optimized single direction move function (TODO) moving one unit downwards
+    return not self:_move(true, 0, 1)
+end
+
+-- Reset the lock timer, and add one lock action if on the ground
+function Piece:_lockAction()
+    self.lockTimer = 0
+    if self:_onGround() then
+        self.lockActions = self.lockActions + 1
+    end
+end
+
+function Piece:_resetLock()
+    self.lockTimer   = 0
+    self.lockActions = 0
+end
+
+-- Returns whether the piece has fallen enough to move down
+function Piece:_tickFallTimer(dt, fallRate)
+    self.fallTimer = self.fallTimer + dt
+    if fallRate and self.fallTimer >= fallRate then
+        self.fallTimer = self.fallTimer - fallRate
+        return true
+    end
+    return false
+end
+
+function Piece:_tickLockTimer(dt)
+    self.lockTimer = self.lockTimer + dt
+end
+
+-- TODO: Make config passed through parameters instead of reading it directly
+-- TODO: both this function and it's variables need better names
+-- Returns two values: how many (more) columns to add to the move buffer, and whether you should to clear the move buffer before adding them.
+-- Meant to run every piece step.
+function Piece:_getMoveColumnsFromInputs(left, right, dt)
+    local direction
+
+
+    if left then
+        self.leftMoveButtonElapsed = self.leftMoveButtonElapsed + dt
+    else
+        self.leftMoveButtonElapsed = 0
+    end
+
+    if right then
+        self.rightMoveButtonElapsed = self.rightMoveButtonElapsed + dt
+    else
+        self.rightMoveButtonElapsed = 0
+    end
+
+
+    if left and right then
+        -- Use the direction that has been held for longer. Use left if they are equal.
+        if self.leftMoveButtonElapsed <= self.rightMoveButtonElapsed then
+            direction = -1
+        else
+            direction = 1
+        end
+    elseif left then
+        direction = -1
+    elseif right then
+        direction = 1
+    else
+        direction = false
+    end
+
+
+    local lastDirection = self.lastHorizontalMovementDirection
+    self.lastHorizontalMovementDirection = direction -- For next time this function is ran
+
+    if not direction then
+        self.horizontalMovementDebounce = false
+        return 0, true -- Set to 0 columns
+    end
+
+
+    if direction ~= lastDirection then
+        -- Clear the debounce, so this will be considered a fresh press even if directions just switched but piece is still moving
+        self.horizontalMovementDebounce = false
+    end
+
+
+    local config = self.game.config
+
+    local pressType
+    self.horizontalMovementDebounce, pressType = debounce(self.horizontalMovementDebounce, direction, dt, config.moveRepeatRateSeconds, config.moveRepeatDelaySeconds)
+
+    if pressType == "press" then
+        return direction, true -- Set to one column in the new direction
+    elseif pressType == "repeat" then
+        return config.moveRepeatDistance * direction, false -- Add columns in direction based on config
+    else
+        return 0, false -- Don't change the count (add 0 columns)
+    end
+end
+
+function Piece:_place()
+    for _, v in pairs(self:_getUnits()) do
+        if self.game:_getGridUnit(v.row, v.column) ~= nil then -- Don't write outside of the grid
+            self.game.grid[v.row][v.column] = true
+        end
+    end
+end
+
+
+
+-- == LEVEL 2: Complex Behaviours ==
+
+-- Returns success
+-- Set shapeOffset to "flip" to change to the shape halfway across the shapes array (works with odd shape totals)
+function Piece:_rotate(shapeOffset)
+    local shapesCount = #self.type.shapes
+
+    if shapeOffset == "flip" then
+        local half = shapesCount / 2
+
+        if shapesCount % 2 == 0 then
+            shapeOffset = shapesCount / 2
+        else
+            if self.shape > half then
+                shapeOffset = math.ceil(half)
+            else
+                shapeOffset = math.floor(half)
+            end
+        end
+    end
+
+    -- Wrap around the shapes array if the new shape is below 1 or higher than the total amount of shapes
+    local newShape = (self.shape + shapeOffset) % shapesCount
+
+    if newShape == 0 then
+        newShape = shapesCount
+    end
+
+    -- Try rotate the piece to it's next shape in place, return true if that works
+    if self:_move(false, 0, 0, nil, nil, newShape) then
+        self:_lockAction()
+        return true
+    end
+
+    -- Try kick tables, return true if any kick works
+    if self.kickTable then
+        for _, v in pairs(self.kickTable) do
+            local shapesMatch, inverted
+
+            -- Check all the valid shape transitions until it finds one that matches, then set a flag
+            for _, v2 in pairs(v.shapes) do
+                if (v2.before == self.shape) and (v2.after == newShape) then
+                    shapesMatch = true
+                    break
+                elseif v2.reversible and (v2.before == newShape) and (v2.after == self.shape) then -- If the "reversible" flag is set within, the before and after can be swapped, which will flip the signs of the offsets.
+                    shapesMatch = true
+                    inverted    = true
+                    break
+                end
+            end
+
+            -- If the flag was set, attempt to move with every offset in the array, return if any work.
+            if shapesMatch then
+                for _, v2 in pairs(v.offsets) do
+                    local rowOffset = v2.row or 0
+                    local columnOffset = v2.column or 0
+
+                    if inverted then
+                        rowOffset = rowOffset * -1
+                        columnOffset = columnOffset * -1
+                    end
+
+                    -- Set flags if the kick moves the piece upward, and if the upward kick limit was hit
+                    local kickIsUpward, cancel
+                    if rowOffset < 0 then
+                        kickIsUpward = true
+                        if self.upwardKicks >= self.game.config.maxUpwardKicks then
+                            -- Skip this kick
+                            cancel = true
+                        end
+                    end
+
+                    if (not cancel) and self:_move(false, columnOffset, rowOffset, nil, nil, newShape) then
+                        -- If the piece was moved up, increment the upward kick counter
+                        if kickIsUpward then
+                            self.upwardKicks = self.upwardKicks + 1
+                        end
+
+                        self:_lockAction()
+                        return true
+                    end
+                end
+            end
+        end
+    end
+
+    -- Every kick availible (if any) has failed
+    return false
+end
+
+-- TODO: This should handle the rotate debounce itself
+function Piece:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
+    if flipRotatePress or (rotatePress and reverseRotatePress) then
+        self:_rotate("flip")
+    elseif rotatePress then
+        self:_rotate(1) -- Usually clockwise
+    elseif reverseRotatePress then
+        self:_rotate(-1) -- Usually counter-clockwise
+    end
+end
+
+function Piece:_horizontalMovement(left, right, dt)
+    local newColumns, resetMoveBufferColumns = self:_getMoveColumnsFromInputs(left, right, dt)
+    if resetMoveBufferColumns then
+        self.moveBufferColumns = newColumns
+    else
+        self.moveBufferColumns = self.moveBufferColumns + newColumns
+    end
+
+    if self.moveBufferColumns ~= 0 then
+        -- PLACEHOLDER/TODO: make an optimized function that only works in one direction tests, how far the block can go in one direction with its parameter as the limit. it should return how far it can go.
+        local direction, moved
+
+        if self.moveBufferColumns > 0 then
+            direction = 1
+        else
+            direction = -1
+        end
+
+        while math.abs(self.moveBufferColumns) > 0 do
+            if self:_move(false, direction) then
+                moved = true
+
+                -- Bring the buffer one unit closer to 0
+                self.moveBufferColumns = self.moveBufferColumns - direction
+            else
+                break
+            end
+        end
+
+        -- Count one lock action if the piece moved at all
+        -- TODO/PARITY: In Turbo Fat, every movement from autorepeat is it's own lock action! Make a config option to set whether moving multiple units at a time counts as multiple lock actions
+        if moved then
+            self:_lockAction()
+        end
+    end
+end
+
+-- Applies gravity if on the ground, otherwise increases the lock timer
+-- TODO: Rename?
+function Piece:_applyGravityOrIncreaseLockTimer(dt)
+    if self:_onGround() then
+        self:_tickLockTimer(dt)
+    else
+        -- Apply gravity
+        if self:_tickFallTimer(dt, self.game.config.fallRateSeconds) then
+            self:_move(false, 0, 1)
+            self:_resetLock()
+        end
+    end
+end
+
+function Piece:_placeIfLocked()
+    if self:_isLocked() then
+        self:_place()
+        return true
+    end
+    return false
+end
+
+-- If the piece has moved further down than it has so far, reset the upward kick tracker
+function Piece:_resetUpwardKicksIfLowestRowSoFar()
+    if self.row > self.furthestRow then
+        self.furthestRow = self.row
+        self.upwardKicks = 0
+    end
+end
+
+
+
+-- == LEVEL 1: Orchistrators ==
+-- Does not own any data, only calls level 3 functions
+
+-- Returns whether to delete the piece.
+-- TODO: Instant gravity, see comment in CONFIG
+function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress)
+    -- TODO: flip rollback
+    self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
+
+    self:_horizontalMovement(left, right, dt)
+
+    self:_applyGravityOrIncreaseLockTimer(dt)
+
+    if self:_placeIfLocked() then
+        return true -- Delete the piece
+    end
+
+    self:_resetUpwardKicksIfLowestRowSoFar()
+
+    return false -- Don't delete the piece
+end
+
+
+
+
+
+return Piece
