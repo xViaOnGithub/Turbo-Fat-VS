@@ -29,7 +29,7 @@ local Piece = {}
 Piece.__index = Piece
 
 
-function Piece.new(gameState, pieceType)
+function Piece.new(gameStatePrivate, pieceType)
     local self = {
         -- TODO: Do these have a level? If so, it should be 3.
         shape       = 1,
@@ -61,7 +61,7 @@ function Piece.new(gameState, pieceType)
     }
 
     -- Pointers
-    self.game = gameState                          -- Pointer to the GameState that created it
+    self.game = gameStatePrivate                          -- Pointer to the GameState that created it
     self.type = registry[pieceType]                -- Private data of it's PieceType
     self.kickTable = registry[self.type.kickTable] -- Private data of it's PieceType's kick table
 
