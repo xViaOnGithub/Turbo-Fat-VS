@@ -20,14 +20,47 @@ end
 
 local function generateGrid(width, height)
     local newGrid = {}
-    for h in 1, height, 1 do
+    for h = 1, height, 1 do
         newGrid[h] = {}
-        for w in 1, width, 1 do
+        for w = 1, width, 1 do
             newGrid[h][w] = false
         end
     end
     return newGrid
 end
+
+-- Returns a NEW TABLE with all the keys of arg #1, with arg #2 values, with arg #1 values as a fallback
+-- TODO: A more thorough was to determine whether an input is valid than just allowTypeMismatches. Maybe a list/range of allowed values, or maybe some sort of (metadata?) table of functions to test against?
+-- TODO: Copy recursively?
+-- WARNING: Is not recurvise; Will give direct access to the template's refrense pointers
+local function defaultsTable(tbl, template, allowTypeMismatches)
+    local output = {}
+
+    if type(template) ~= "table" then
+        error("bad arg #2: expected table, got " .. type(template), 2)
+    elseif type(tbl) ~= "table" then
+        -- Query a blank table instead of the input to functionally return a copy of the template
+        tbl = {}
+
+        --error("bad arg #1: expected table, got " .. type(tbl), 2)
+    end
+
+    for k, v in pairs(template) do
+        if tbl[k] == nil then
+            -- tbl doesn't have the key
+            output[k] = v
+        elseif (not allowTypeMismatches) and ( type(tbl[k]) ~= type(v) ) then
+            -- type mismatch
+            output[k] = v
+        else
+            -- tbl has the key
+            output[k] = tbl[k]
+        end
+    end
+
+    return output
+end
+
 
 ---------------
 --  PRIVATE  --
@@ -131,21 +164,23 @@ end
 
 -- ==
 
+-- TODO Put in it's own contants section
+local inputDefaults = {
+    left = false,
+    right = false,
+    rotate = false,
+    rotateReverse = false,
+    rotateFlip = false
+}
 
 -- WIP
 -- TODO: Use a table for controls, and add a metatable that points to fallbacks
-function GameState:step(dt, leftButton, rightButton, rotateButton, reverseRotateButton, flipRotateButton)
+function GameState:step(dt, inputs)
     local private = registry[self]
 
     -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
-    -- Parameter Defaults
     dt           = dt or 0.0167 -- About ~59.9/sec
-    leftButton   = leftButton or false
-    rightButton  = rightButton or false
-    rotateButton = rotateButton or false
-    reverseRotateButton = reverseRotateButton or false
-    flipRotateButton = flipRotateButton or false
-
+    inputs = defaultsTable(inputs, inputDefaults)
 
     -- Get a new piece if there isn't one already
     -- TODO: Rename it to just self.piece
@@ -163,12 +198,12 @@ function GameState:step(dt, leftButton, rightButton, rotateButton, reverseRotate
     -- Rotation Key Debounce
     -- TODO: This will probably need to be handled by the piece, since it'll need to know how long each was pressed for if it's gonna get rollbacks
     local rotatePress, reverseRotatePress, flipRotatePress
-    self.rotateDebounce, rotatePress = debounce(self.rotateDebounce, rotateButton)
-    self.reverseRotateDebounce, reverseRotatePress = debounce(self.reverseRotateDebounce, reverseRotateButton)
-    self.flipRotateDebounce, flipRotatePress = debounce(self.flipRotateDebounce, flipRotateButton)
+    self.rotateDebounce, rotatePress = debounce(self.rotateDebounce, inputs.rotate)
+    self.reverseRotateDebounce, reverseRotatePress = debounce(self.reverseRotateDebounce, inputs.rotateReverse)
+    self.flipRotateDebounce, flipRotatePress = debounce(self.flipRotateDebounce, inputs.rotateFlip)
 
     -- Step the piece
-    if private.currentPiece:_step(dt, leftButton, rightButton, rotatePress, reverseRotatePress, flipRotatePress) then
+    if private.currentPiece:_step(dt, inputs.left, inputs.right, rotatePress, reverseRotatePress, flipRotatePress) then -- TODO: Make step take the inputs table directly
         private.currentPiece = nil
     end
 
