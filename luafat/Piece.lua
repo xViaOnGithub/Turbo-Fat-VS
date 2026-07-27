@@ -18,6 +18,13 @@ local function printTableToError(tbl)
 end
 ]]
 
+-- TODO: local function for getting the sign of a number
+--[[
+function(x)
+    return (x > 0 and 1) or (x < 0 and -1) or 0
+end
+
+]]
 
 
 -----------------------
@@ -150,7 +157,10 @@ end
 -- == LEVEL 3: BASIC ACTIONS ==
 
 -- Assumes the piece fits in it's current position
--- TODO: Can be further optimized, see _getEdgeUnits
+-- Limit is a natural number
+-- TODO: Can be further optimized, see comment on self:_getEdgeUnits()
+-- TODO: New args: column, row, noOffset
+-- TODO: argument to argument to skip (or to include?) grounded distance check
 function Piece:_maxSingleDirectionMoveDistance(direction, limit)
     limit = limit or math.huge
 
@@ -169,18 +179,37 @@ function Piece:_maxSingleDirectionMoveDistance(direction, limit)
 
     local edgeUnits = self:_getEdgeUnits(direction)
 
+    local groundedDistance = 0
+
     for distance = 1, limit do
+        local obstructed, grounded
+
         for _, v in ipairs(edgeUnits) do
-            if self.game:_getGridUnit(
-                    v.row + (rowOffset * distance),
-                    v.column + (columnOffset * distance))
-                ~= false then
-                return (distance - 1)
+            local r = v.row + (rowOffset * distance)
+            local c = v.column + (columnOffset * distance)
+
+            -- Check for obstruction
+            if not obstructed and self.game:_getGridUnit(r, c) ~= false then
+                obstructed = true
             end
+
+            -- Check for ground under it
+            -- TODO: This can be more efficient by running self:_getEdgeUnits() on the horizontal edge units to get the bottom ones out of those and only check those for groundedness
+            if not grounded or self.game:_getGridUnit(r + 1, c) ~= false then
+                grounded = true
+            end
+        end
+
+        if obstructed then
+            return (distance - 1), groundedDistance
+        end
+
+        if grounded then
+            groundedDistance = groundedDistance + 1
         end
     end
 
-    return limit
+    return limit, groundedDistance
 end
 
 -- Moves the piece by an offset, if the final location is unobstructed and within the grid. Returns success as a booleen.
@@ -211,16 +240,17 @@ function Piece:_onGround()
 end
 
 -- Reset the lock timer, and add one lock action if on the ground
-function Piece:_lockAction()
-    self.lockTimer = 0
-    if self:_onGround() then
-        self.lockActions = self.lockActions + 1
+function Piece:_lockAction(count, skipGroundCheck)
+    count = count or 1
+    if skipGroundCheck or self:_onGround() then
+        self.lockActions = self.lockActions + count
     end
+    self.lockTimer = 0
 end
 
 function Piece:_resetLock()
-    self.lockTimer   = 0
     self.lockActions = 0
+    self.lockTimer   = 0
 end
 
 -- Returns whether the piece has fallen enough to move down
@@ -424,30 +454,25 @@ function Piece:_horizontalMovement(left, right, dt)
 
     if self.moveBufferColumns ~= 0 then
         -- PLACEHOLDER/TODO: make an optimized function that only works in one direction tests, how far the block can go in one direction with its parameter as the limit. it should return how far it can go.
-        local direction, moved
+        local direction, sign
 
         if self.moveBufferColumns > 0 then
-            direction = 1
+            direction = "right"
+            sign = 1
         else
-            direction = -1
+            direction = "left"
+            sign = -1
         end
 
-        while math.abs(self.moveBufferColumns) > 0 do
-            if self:_move(false, direction) then
-                moved = true
+        -- TODO CHANGE THAT FUNCTION TO HAVE A BOOLING, INSTEAD OF A STRING AND A BOOLING, IS WHETHER IT IS HORIZONTAL OR VERTICAL. THEN, HAVE IT RETURN SIGNED INTEGER
+        local distance, groundedDistance = self:_maxSingleDirectionMoveDistance(direction, math.abs(self.moveBufferColumns))
 
-                -- Bring the buffer one unit closer to 0
-                self.moveBufferColumns = self.moveBufferColumns - direction
-            else
-                break
-            end
-        end
+        self:_move(false, distance * sign)
 
-        -- Count one lock action if the piece moved at all
-        -- TODO/PARITY: In Turbo Fat, every movement from autorepeat is it's own lock action! Make a config option to set whether moving multiple units at a time counts as multiple lock actions
-        if moved then
-            self:_lockAction()
-        end
+        self.moveBufferColumns = self.moveBufferColumns - (distance * sign)
+
+        -- Count one lock action for each unit moved along the ground
+        self:_lockAction(groundedDistance,  true)
     end
 end
 
