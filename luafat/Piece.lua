@@ -478,15 +478,19 @@ end
 
 -- Applies gravity if on the ground, otherwise increases the lock timer
 -- TODO: Rename?
-function Piece:_applyGravityOrIncreaseLockTimer(dt)
+function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop)
     if self:_onGround() then
         self:_tickLockTimer(dt)
-    else
-        -- Apply gravity
-        if self:_tickFallTimer(dt, self.game.config.fallRateSeconds) then
-            self:_move(false, 0, 1)
-            self:_resetLock()
-        end
+
+    elseif instantDrop then
+        local dropDistance = self:_maxSingleDirectionMoveDistance("down")
+        self:_move(false, 0, dropDistance)
+        self:_resetLock()
+
+    elseif self:_tickFallTimer(dt, self.game.config.fallRateSeconds) then
+        -- Fall from gravity
+        self:_move(false, 0, 1)
+        self:_resetLock()
     end
 end
 
@@ -513,13 +517,13 @@ end
 
 -- Returns whether to delete the piece.
 -- TODO: Instant gravity, see comment in CONFIG
-function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress)
+function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress, instantDrop)
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
 
     self:_horizontalMovement(left, right, dt)
 
-    self:_applyGravityOrIncreaseLockTimer(dt)
+    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop)
 
     if self:_placeIfLocked() then
         return true -- Delete the piece

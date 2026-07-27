@@ -170,7 +170,8 @@ local inputDefaults = {
     right = false,
     rotate = false,
     rotateReverse = false,
-    rotateFlip = false
+    rotateFlip = false,
+    instantDrop = false
 }
 
 -- WIP
@@ -203,7 +204,7 @@ function GameState:step(dt, inputs)
     self.flipRotateDebounce, flipRotatePress = debounce(self.flipRotateDebounce, inputs.rotateFlip)
 
     -- Step the piece
-    if private.currentPiece:_step(dt, inputs.left, inputs.right, rotatePress, reverseRotatePress, flipRotatePress) then -- TODO: Make step take the inputs table directly
+    if private.currentPiece:_step(dt, inputs.left, inputs.right, rotatePress, reverseRotatePress, flipRotatePress, inputs.instantDrop) then -- TODO: Make step take the inputs table directly
         private.currentPiece = nil
     end
 
