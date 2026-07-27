@@ -96,6 +96,51 @@ function Piece:_getUnits(column, row, shape)
     return output
 end
 
+-- Direction is "down", "left", or "right"
+-- Assumes higher row indexes are down, and higher column indexes are right
+-- Direction is "down", "left", or "right"
+-- TODO: Can be further optimized by tracking the size of overhangs to skip certain units after the piece has moved far enough that the overhang has make it to a grid unit that another piece unit occupied
+function Piece:_getEdgeUnits(edge)
+    local units = self:_getUnits()
+
+    local rowOffset = 0
+    local colOffset = 0
+
+    if edge == "down" then
+        rowOffset = 1
+    elseif edge == "left" then
+        colOffset = -1
+    elseif edge == "right" then
+        colOffset = 1
+    else
+        error('bad arg #1: expected "left", "right", or "down"; got ' .. tostring(edge), 2)
+    end
+
+    -- Fast lookup map to check if a neighbor unit exists in the piece
+    local unitMap = {}
+    for _, u in ipairs(units) do
+        unitMap[u.row] = unitMap[u.row] or {}
+        unitMap[u.row][u.column] = true
+    end
+
+    local output = {}
+
+    -- A unit is an edge unit if there is NO unit directly adjacent to it in the target direction
+    for _, u in ipairs(units) do
+        local neighborRow = u.row + rowOffset
+        local neighborCol = u.column + colOffset
+
+        local hasNeighbor = unitMap[neighborRow] and unitMap[neighborRow][neighborCol]
+
+        if not hasNeighbor then
+            table.insert(output, { row = u.row, column = u.column })
+        end
+    end
+
+    return output
+end
+
+
 function Piece:_isLocked()
     return self.lockTimer >= self.game.config.lockDelaySeconds or self.lockActions >= self.game.config.maxLockActions
 end
@@ -103,6 +148,40 @@ end
 
 
 -- == LEVEL 3: BASIC ACTIONS ==
+
+-- Assumes the piece fits in it's current position
+-- TODO: Can be further optimized, see _getEdgeUnits
+function Piece:_maxSingleDirectionMoveDistance(direction, limit)
+    limit = limit or math.huge
+
+    local columnOffset = 0
+    local rowOffset = 0
+
+    if direction == "left" then
+        columnOffset = -1
+    elseif direction == "right" then
+        columnOffset = 1
+    elseif direction == "down" then
+        rowOffset = 1
+    else
+        error('bad arg #1: expected "left", "right", or "down"; got ' .. tostring(direction), 2)
+    end
+
+    local edgeUnits = self:_getEdgeUnits(direction)
+
+    for distance = 1, limit do
+        for _, v in ipairs(edgeUnits) do
+            if self.game:_getGridUnit(
+                    v.row + (rowOffset * distance),
+                    v.column + (columnOffset * distance))
+                ~= false then
+                return (distance - 1)
+            end
+        end
+    end
+
+    return limit
+end
 
 -- Moves the piece by an offset, if the final location is unobstructed and within the grid. Returns success as a booleen.
 function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape)
