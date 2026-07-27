@@ -467,12 +467,13 @@ function Piece:_horizontalMovement(left, right, dt)
         -- TODO CHANGE THAT FUNCTION TO HAVE A BOOLING, INSTEAD OF A STRING AND A BOOLING, IS WHETHER IT IS HORIZONTAL OR VERTICAL. THEN, HAVE IT RETURN SIGNED INTEGER
         local distance, groundedDistance = self:_maxSingleDirectionMoveDistance(direction, math.abs(self.moveBufferColumns))
 
-        self:_move(false, distance * sign)
+        if distance > 0 then
+            self:_move(false, distance * sign)
+            self.moveBufferColumns = self.moveBufferColumns - (distance * sign)
 
-        self.moveBufferColumns = self.moveBufferColumns - (distance * sign)
-
-        -- Count one lock action for each unit moved along the ground
-        self:_lockAction(groundedDistance,  true)
+            -- Count one lock action for each unit moved along the ground
+            self:_lockAction(groundedDistance,  true)
+        end
     end
 end
 
