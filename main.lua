@@ -51,7 +51,8 @@ function love.update(dt)
             rotate = love.keyboard.isDown("e"),
             rotateReverse = love.keyboard.isDown("q"),
             rotateFlip = love.keyboard.isDown("f"),
-            instantDrop = love.keyboard.isDown("s")
+            instantDrop = love.keyboard.isDown("s"),
+            lock = love.keyboard.isDown("w")
         })
 end
 

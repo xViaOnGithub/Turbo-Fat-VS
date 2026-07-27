@@ -46,6 +46,7 @@ function Piece.new(gameStatePrivate, pieceType)
         -- == LEVEL 3: BASIC ACTIONS ==
         lockTimer = 0, -- Counts up
         lockActions = 0, -- Counts up
+        lockButton = false,
 
         -- Piece:_tickFallTimer()
         fallTimer = 0, -- Counts up
@@ -149,7 +150,7 @@ end
 
 
 function Piece:_isLocked()
-    return self.lockTimer >= self.game.config.lockDelaySeconds or self.lockActions >= self.game.config.maxLockActions
+    return self.lockButton or self.lockTimer >= self.game.config.lockDelaySeconds or self.lockActions >= self.game.config.maxLockActions
 end
 
 
@@ -251,6 +252,10 @@ end
 function Piece:_resetLock()
     self.lockActions = 0
     self.lockTimer   = 0
+end
+
+function Piece:_onLockButtonPress()
+    self.lockButton = true
 end
 
 -- Returns whether the piece has fallen enough to move down
@@ -479,11 +484,17 @@ end
 
 -- Applies gravity if on the ground, otherwise increases the lock timer
 -- TODO: Rename?
-function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop)
-    if self:_onGround() then
+function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDropAndLock)
+    if instantDropAndLock then
+        local dropDistance = self:_maxSingleDirectionMoveDistance("down")
+        self:_move(false, 0, dropDistance)
+        self:_onLockButtonPress()
+
+    elseif self:_onGround() then
         self:_tickLockTimer(dt)
 
     elseif instantDrop then
+        -- TODO: Boilerplate?
         local dropDistance = self:_maxSingleDirectionMoveDistance("down")
         self:_move(false, 0, dropDistance)
         self:_resetLock()
@@ -518,13 +529,11 @@ end
 
 -- Returns whether to delete the piece.
 -- TODO: Instant gravity, see comment in CONFIG
-function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress, instantDrop)
+function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress, instantDrop, lock)
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
-
     self:_horizontalMovement(left, right, dt)
-
-    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop)
+    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, lock)
 
     if self:_placeIfLocked() then
         return true -- Delete the piece
@@ -534,8 +543,6 @@ function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotat
 
     return false -- Don't delete the piece
 end
-
-
 
 
 

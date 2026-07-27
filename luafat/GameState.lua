@@ -77,6 +77,7 @@ function Private.new(public, pieceType)
 
         currentPiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
         pieceType = pieceType, -- PLACEHOLDER for a bag system, also needs defaults!
+        newPieceCooldown = 0, -- PLACEHOLDER for a proper warm-up between pieces, so pressing lock doesnt immeadiately place like ten pieces
 
         -- Input debounces
         rotateDebounce        = false,
@@ -171,7 +172,8 @@ local inputDefaults = {
     rotate = false,
     rotateReverse = false,
     rotateFlip = false,
-    instantDrop = false
+    instantDrop = false,
+    lock = false
 }
 
 -- WIP
@@ -180,19 +182,26 @@ function GameState:step(dt, inputs)
     local private = registry[self]
 
     -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
-    dt           = dt or 0.0167 -- About ~59.9/sec
+    dt = dt or 0.0167 -- About ~59.9/sec
     inputs = defaultsTable(inputs, inputDefaults)
 
     -- Get a new piece if there isn't one already
-    -- TODO: Rename it to just self.piece
+    -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
+    -- TODO: private.newPieceCooldown is just a placeholder for new piece objects having a warm-up period; usually a new piece should be created as soon as a step starts without one 
     if not private.currentPiece then
-        -- PLACEHOLDER for bag logic
-        private.currentPiece = Piece.new(private, private.pieceType)
+        if private.newPieceCooldown > 0 then
+            private.newPieceCooldown = private.newPieceCooldown - dt
+        else
+            -- PLACEHOLDER for bag logic
+            private.currentPiece = Piece.new(private, private.pieceType)
+    
+            -- PLACEHOLDER game over logic
+            -- TODO: Dont run that function from this script…!
+            if not private.currentPiece:_move() then
+                error("Game over!")
+            end
 
-        -- PLACEHOLDER game over logic
-        -- TODO: Dont run that function from this script…!
-        if not private.currentPiece:_move() then
-            error("Game over!")
+            private.newPieceCooldown = 0.5
         end
     end
 
@@ -203,8 +212,8 @@ function GameState:step(dt, inputs)
     self.reverseRotateDebounce, reverseRotatePress = debounce(self.reverseRotateDebounce, inputs.rotateReverse)
     self.flipRotateDebounce, flipRotatePress = debounce(self.flipRotateDebounce, inputs.rotateFlip)
 
-    -- Step the piece
-    if private.currentPiece:_step(dt, inputs.left, inputs.right, rotatePress, reverseRotatePress, flipRotatePress, inputs.instantDrop) then -- TODO: Make step take the inputs table directly
+    -- Step the piece, if it exists
+    if private.currentPiece and private.currentPiece:_step(dt, inputs.left, inputs.right, rotatePress, reverseRotatePress, flipRotatePress, inputs.instantDrop, inputs.lock) then -- TODO: Make step take the inputs table directly
         private.currentPiece = nil
     end
 
