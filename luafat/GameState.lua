@@ -177,7 +177,6 @@ local inputDefaults = {
 }
 
 -- WIP
--- TODO: Use a table for controls, and add a metatable that points to fallbacks
 function GameState:step(dt, inputs)
     local private = registry[self]
 
@@ -233,7 +232,7 @@ function GameState:step(dt, inputs)
             table.remove(private.grid, rowIndex)
             table.insert(private.grid, 1, { false, false, false, false, false, false, false, false, false }) -- TODO Move the new row template somewhere, OR replace this with something that keeps the grid's shape intact
 
-            private:_runRowClearCallbacks()
+            private:runRowClearCallbacks()
         end
     end
 end

@@ -24,7 +24,7 @@ function love.load()
         left = Touchcontrols.newButton(0, 1, 25, -75, 50),
         right = Touchcontrols.newButton(0, 1, 125, -75, 50),
         down = Touchcontrols.newButton(0, 1, 75, -25, 50),
-        -- up = Touchcontrols.newButton(0, 1, 75, -125, 50),
+        up = Touchcontrols.newButton(0, 1, 75, -125, 50),
 
         rotate        = Touchcontrols.newButton(1, 1, -75, -75,  50),
         reverseRotate = Touchcontrols.newButton(1, 1, -25, -125, 50),
@@ -42,7 +42,8 @@ function love.update(dt)
             rotate = controls.rotate:isPressed(),
             rotateReverse = controls.reverseRotate:isPressed(),
             rotateFlip = controls.flipRotate:isPressed(),
-            instantDrop = controls.down:isPressed()
+            instantDrop = controls.down:isPressed(),
+            lock = controls.up:isPressed()
         })
     --]]
     players[1].game:step(dt, {
