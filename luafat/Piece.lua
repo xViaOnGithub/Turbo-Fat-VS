@@ -198,7 +198,7 @@ function Piece:_maxSingleDirectionMoveDistance(direction, limit)
 
             -- Check for ground under it
             -- TODO: This can be more efficient by running self:_getEdgeUnits() on the horizontal edge units to get the bottom ones out of those and only check those for groundedness
-            if not grounded or self.game:_getGridUnit(r + 1, c) ~= false then
+            if not grounded and self.game:_getGridUnit(r + 1, c) ~= false then
                 grounded = true
             end
         end
@@ -245,7 +245,7 @@ end
 -- Reset the lock timer, and add one lock action if on the ground
 function Piece:_lockAction(count, skipGroundCheck)
     count = count or 1
-    if skipGroundCheck or self:_onGround() then
+    if (not skipGroundCheck) and self:_onGround() then
         self.lockActions = self.lockActions + count
     end
     self.lockTimer = 0
@@ -464,7 +464,6 @@ function Piece:_horizontalMovement(left, right, dt)
     end
 
     if self.moveBufferColumns ~= 0 then
-        -- PLACEHOLDER/TODO: make an optimized function that only works in one direction tests, how far the block can go in one direction with its parameter as the limit. it should return how far it can go.
         local direction, sign
 
         if self.moveBufferColumns > 0 then
