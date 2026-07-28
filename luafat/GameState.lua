@@ -3,6 +3,13 @@ local registry = require("luafat.registry")
 local debounce = require("luafat.debounce")
 
 
+
+-----------------
+--  CONSTANTS  --
+-----------------
+
+
+
 ------------------------
 --  HELPER FUNCTIONS  --
 ------------------------
@@ -99,10 +106,13 @@ function Private.new(public, pieceType)
         maxLockActions = 15, -- 15 is the standard for Turbo Fat and that other game (https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/project/src/main/puzzlez/piece/piece-speeds.gd#L14)
 
         -- Speed
-        fallRateSeconds = 0.8, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
-        moveRepeatDelaySeconds = 0.3, -- How long a direction needs to be held until it starts repeating the movement. False to skip the initial delay
-        moveRepeatRateSeconds = 0.1, -- How often to move when a driection is held down. False to disable subsequent repeats after initial repeat.
+        fallRateSeconds = 2, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
+        moveRepeatDelaySeconds = 0.2, -- How long a direction needs to be held until it starts repeating the movement. False to skip the initial delay
+        moveRepeatRateSeconds = 0.075, -- How often to move when a driection is held down. False to disable subsequent repeats after initial repeat.
         moveRepeatDistance = 1, -- Distance in units to move the piece on a repeat
+
+        softDropRepeatDelaySeconds = 0.2,
+        softDropRepeatRateSeconds = 0.075
     }
 
     self.grid = generateGrid(9, 20) -- TODO: Make grid configurable
@@ -172,6 +182,7 @@ local inputDefaults = {
     rotate = false,
     rotateReverse = false,
     rotateFlip = false,
+    softDrop = false,
     instantDrop = false,
     lock = false
 }
@@ -212,7 +223,7 @@ function GameState:step(dt, inputs)
     self.flipRotateDebounce, flipRotatePress = debounce(self.flipRotateDebounce, inputs.rotateFlip)
 
     -- Step the piece, if it exists
-    if private.currentPiece and private.currentPiece:_step(dt, inputs.left, inputs.right, rotatePress, reverseRotatePress, flipRotatePress, inputs.instantDrop, inputs.lock) then -- TODO: Make step take the inputs table directly
+    if private.currentPiece and private.currentPiece:_step(dt, inputs.left, inputs.right, rotatePress, reverseRotatePress, flipRotatePress, inputs.instantDrop, inputs.lock, inputs.softDrop) then -- TODO: Make step take the inputs table directly
         private.currentPiece = nil
     end
 

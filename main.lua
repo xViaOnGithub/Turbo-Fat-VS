@@ -35,26 +35,28 @@ end
 
 
 function love.update(dt)
-    --[[
     players[1].game:step(dt, {
             left = controls.left:isPressed(),
             right = controls.right:isPressed(), 
             rotate = controls.rotate:isPressed(),
             rotateReverse = controls.reverseRotate:isPressed(),
             rotateFlip = controls.flipRotate:isPressed(),
-            instantDrop = controls.down:isPressed(),
+            -- instantDrop = controls.down:isPressed(),
+            softDrop = controls.down:isPressed(),
             lock = controls.up:isPressed()
         })
-    --]]
+    --[[
     players[1].game:step(dt, {
             left = love.keyboard.isDown("a"),
             right = love.keyboard.isDown("d"),
             rotate = love.keyboard.isDown("e"),
             rotateReverse = love.keyboard.isDown("q"),
             rotateFlip = love.keyboard.isDown("f"),
-            instantDrop = love.keyboard.isDown("s"),
+            softDrop = love.keyboard.isDown("s"),
+            -- instantDrop = love.keyboard.isDown("s"),
             lock = love.keyboard.isDown("w")
         })
+    --]]
 end
 
 

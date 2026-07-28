@@ -73,6 +73,8 @@ function Piece.new(gameStatePrivate, pieceType)
     self.type = registry[pieceType]                -- Private data of it's PieceType
     self.kickTable = registry[self.type.kickTable] -- Private data of it's PieceType's kick table
 
+    self.softDropButtonElapsed = 0
+
     setmetatable(self, Piece)
     return self
 end
@@ -266,6 +268,10 @@ function Piece:_tickFallTimer(dt, fallRate)
         return true
     end
     return false
+end
+
+function Piece:_resetFallTimer()
+    self.fallTimer = 0
 end
 
 function Piece:_tickLockTimer(dt)
@@ -484,7 +490,14 @@ end
 
 -- Applies gravity if on the ground, otherwise increases the lock timer
 -- TODO: Rename?
-function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDropAndLock)
+function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDropAndLock, softDrop)
+    local config = self.game.config
+
+    -- Debounce soft drop
+    local softDropPress
+    self.softDropButtonElapsed, softDropPress = debounce(self.softDropButtonElapsed, softDrop, dt, config.softDropRepeatRateSeconds, config.softDropRepeatDelaySeconds)
+
+
     if instantDropAndLock then
         local dropDistance = self:_maxSingleDirectionMoveDistance("down")
         self:_move(false, 0, dropDistance)
@@ -492,6 +505,11 @@ function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDr
 
     elseif self:_onGround() then
         self:_tickLockTimer(dt)
+
+    elseif softDropPress then
+        self:_move(false, 0, 1)
+        self:_resetFallTimer()
+        self:_resetLock() -- TODO: Is this line needed?
 
     elseif instantDrop then
         -- TODO: Boilerplate?
@@ -529,11 +547,13 @@ end
 
 -- Returns whether to delete the piece.
 -- TODO: Instant gravity, see comment in CONFIG
-function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress, instantDrop, lock)
+-- TODO accept inpur table directly
+-- TODO Run debounces all in one place (and just in Piece)
+function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress, instantDrop, lock, softDrop)
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
     self:_horizontalMovement(left, right, dt)
-    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, lock)
+    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, lock, softDrop)
 
     if self:_placeIfLocked() then
         return true -- Delete the piece
