@@ -1,8 +1,9 @@
 -- TODO Just get rid of the levels thing...
 
 local registry = require("luafat.registry")
-local debounce = require("luafat.debounce")
+local debounce = require("luafat.debounce") -- TODO remove if it is not still used after this file a split into multiple files.
 
+local horizontalMovement = require("luafat.Piece.horizontal_movement")
 -----------------------
 --  HELPER FUNCTIONS --
 -----------------------
@@ -51,15 +52,6 @@ function Piece.new(gameStatePrivate, pieceType)
         -- Piece:_tickFallTimer()
         fallTimer = 0, -- Counts up
 
-        -- Piece:_horizontalMovement()
-        moveBufferColumns = 0, -- TODO: Maybe could use a better name?
-
-        -- Piece:_getMoveColumnsFromInputs()
-        leftMoveButtonElapsed           = 0,
-        rightMoveButtonElapsed          = 0,
-        lastHorizontalMovementDirection = false,
-        horizontalMovementDebounce      = false,
-
         -- == LEVEL 2 ==
         -- Piece:_resetUpwardKicksIfLowestRowSoFar()
         furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
@@ -74,6 +66,8 @@ function Piece.new(gameStatePrivate, pieceType)
     self.kickTable = registry[self.type.kickTable] -- Private data of it's PieceType's kick table
 
     self.softDropButtonElapsed = 0
+
+    self.horizontalMovement = horizontalMovement.new(self)
 
     setmetatable(self, Piece)
     return self
@@ -278,71 +272,7 @@ function Piece:_tickLockTimer(dt)
     self.lockTimer = self.lockTimer + dt
 end
 
--- TODO: Make config passed through parameters instead of reading it directly
--- TODO: both this function and it's variables need better names
--- Returns two values: how many (more) columns to add to the move buffer, and whether you should to clear the move buffer before adding them.
--- Meant to run every piece step.
-function Piece:_getMoveColumnsFromInputs(left, right, dt)
-    local direction
 
-
-    if left then
-        self.leftMoveButtonElapsed = self.leftMoveButtonElapsed + dt
-    else
-        self.leftMoveButtonElapsed = 0
-    end
-
-    if right then
-        self.rightMoveButtonElapsed = self.rightMoveButtonElapsed + dt
-    else
-        self.rightMoveButtonElapsed = 0
-    end
-
-
-    if left and right then
-        -- Use the direction that has been held for longer. Use left if they are equal.
-        if self.leftMoveButtonElapsed <= self.rightMoveButtonElapsed then
-            direction = -1
-        else
-            direction = 1
-        end
-    elseif left then
-        direction = -1
-    elseif right then
-        direction = 1
-    else
-        direction = false
-    end
-
-
-    local lastDirection = self.lastHorizontalMovementDirection
-    self.lastHorizontalMovementDirection = direction -- For next time this function is ran
-
-    if not direction then
-        self.horizontalMovementDebounce = false
-        return 0, true -- Set to 0 columns
-    end
-
-
-    if direction ~= lastDirection then
-        -- Clear the debounce, so this will be considered a fresh press even if directions just switched but piece is still moving
-        self.horizontalMovementDebounce = false
-    end
-
-
-    local config = self.game.config
-
-    local pressType
-    self.horizontalMovementDebounce, pressType = debounce(self.horizontalMovementDebounce, direction, dt, config.moveRepeatRateSeconds, config.moveRepeatDelaySeconds)
-
-    if pressType == "press" then
-        return direction, true -- Set to one column in the new direction
-    elseif pressType == "repeat" then
-        return config.moveRepeatDistance * direction, false -- Add columns in direction based on config
-    else
-        return 0, false -- Don't change the count (add 0 columns)
-    end
-end
 
 function Piece:_place()
     for _, v in pairs(self:_getUnits()) do
@@ -455,37 +385,6 @@ function Piece:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePres
     end
 end
 
-function Piece:_horizontalMovement(left, right, dt)
-    local newColumns, resetMoveBufferColumns = self:_getMoveColumnsFromInputs(left, right, dt)
-    if resetMoveBufferColumns then
-        self.moveBufferColumns = newColumns
-    else
-        self.moveBufferColumns = self.moveBufferColumns + newColumns
-    end
-
-    if self.moveBufferColumns ~= 0 then
-        local direction, sign
-
-        if self.moveBufferColumns > 0 then
-            direction = "right"
-            sign = 1
-        else
-            direction = "left"
-            sign = -1
-        end
-
-        -- TODO CHANGE THAT FUNCTION TO HAVE A BOOLING, INSTEAD OF A STRING AND A BOOLING, IS WHETHER IT IS HORIZONTAL OR VERTICAL. THEN, HAVE IT RETURN SIGNED INTEGER
-        local distance, groundedDistance = self:_maxSingleDirectionMoveDistance(direction, math.abs(self.moveBufferColumns))
-
-        if distance > 0 then
-            self:_move(false, distance * sign)
-            self.moveBufferColumns = self.moveBufferColumns - (distance * sign)
-
-            -- Count one lock action for each unit moved along the ground
-            self:_lockAction(groundedDistance,  true)
-        end
-    end
-end
 
 -- Applies gravity if on the ground, otherwise increases the lock timer
 -- TODO: Rename?
@@ -549,9 +448,11 @@ end
 -- TODO accept inpur table directly in all the functions here
 -- TODO Run debounces all in one place (and just in Piece)
 function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
+    local config = self.game.config -- PLACEHOLDER for config being passed into the piece on creation
+
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
-    self:_horizontalMovement(inputs.left, inputs.right, dt)
+    self.horizontalMovement:step(inputs, config, dt)
     self:_dropOrApplyGravityOrIncreaseLockTimer(dt, inputs.instantDrop, inputs.lock, inputs.softDrop)
 
     if self:_placeIfLocked() then

@@ -1,9 +1,14 @@
 -- TODO: Make this part of a utils script?
 
--- Returns the new timer (number or false), and whether to treat it as a press ("press", "repeat", or nil)
+-- Examples
 -- Only count initial press: foo, fooPress = debounce(foo, fooButton)
 -- Count initial press, and one repeat after 1 second: bar, barPress = debounce(bar, barButton, dt, 1)
 -- Count initial press, and one repeat after 1 second, and another repeat every 0.5 seconds: bar, barPress = debounce(bar, barButton, dt, 1, 0.5)
+
+
+
+-- Returns the new timer (number or false), and whether to treat it as a press ("press", "repeat", or nil)
+-- A timer of false means it was not pressed last step
 local function debounce(timer, isActive, dt, repeatDelay, initialRepeatDelay)
     if not isActive then -- Isn't pressed
         return false, nil -- false instead of nil to maintain table shapes, so you're not constantly creating and destroying keys in the object by running this function
