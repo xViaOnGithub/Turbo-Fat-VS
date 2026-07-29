@@ -20,6 +20,23 @@ local INPUTS_TEMPLATE = {
     lock = false
 }
 
+-- TODO: Makea sort of object for this (or maybe just for some of these?) called a SpeedRule that can be passed into a GameState by external scripts to change the speed mid-game
+local CONFIG_TEMPLATE = {
+    maxUpwardKicks = 3, -- Must be whole number
+
+    -- Locking
+    lockDelaySeconds = 1, -- 
+    maxLockActions = 15, -- 15 is the standard for Turbo Fat and that other game (https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/project/src/main/puzzlez/piece/piece-speeds.gd#L14)
+
+    -- Speed
+    fallRateSeconds = 2, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
+    moveRepeatDelaySeconds = 0.35, -- How long a direction needs to be held until it starts repeating the movement. False to skip the initial delay
+    moveRepeatRateSeconds = 0.04, -- How often to move when a driection is held down. False to disable subsequent repeats after initial repeat.
+    moveRepeatDistance = 1, -- Distance in units to move the piece on a repeat
+    softDropRepeatDelaySeconds = 0.35,
+    softDropRepeatRateSeconds = 0.04
+}
+
 ------------------------
 --  HELPER FUNCTIONS  --
 ------------------------
@@ -88,7 +105,7 @@ Private.__index = Private
 
 
 -- TODO: Clean this up
-function Private.new(public, pieceType)
+function Private.new(public, pieceType, config)
     local self = {
         public = public,
 
@@ -105,27 +122,9 @@ function Private.new(public, pieceType)
         rowClearCallbacks = {}
     }
 
-    -- TODO: Make some different registries that can store speeds and stuff
-    -- TODO: A function for defaults that can check for a type() match and applies the default, if it's nil or the wrong type. And it needs to treat false as a valid entry, if booleens are allowed
-    -- TODO: store these magic number defaults somewhere
-    self.config = {
-        maxUpwardKicks = 3, -- 3, whole number
+    self.config = defaultsTable(config, CONFIG_TEMPLATE)
 
-        -- Locking
-        lockDelaySeconds = 2, -- 
-        maxLockActions = 15, -- 15 is the standard for Turbo Fat and that other game (https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/project/src/main/puzzlez/piece/piece-speeds.gd#L14)
-
-        -- Speed
-        fallRateSeconds = 2, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
-        moveRepeatDelaySeconds = 0.2, -- How long a direction needs to be held until it starts repeating the movement. False to skip the initial delay
-        moveRepeatRateSeconds = 0.075, -- How often to move when a driection is held down. False to disable subsequent repeats after initial repeat.
-        moveRepeatDistance = 1, -- Distance in units to move the piece on a repeat
-
-        softDropRepeatDelaySeconds = 0.2,
-        softDropRepeatRateSeconds = 0.075
-    }
-
-    self.grid = generateGrid(9, 20) -- TODO: Make grid configurable
+    self.grid = generateGrid(9, 20) -- TODO: Make grid configurable and an object
 
     setmetatable(self, Private)
     return self
@@ -160,10 +159,10 @@ local GameState = {}
 GameState.__index = GameState
 
 
-function GameState.new(pieceType)
+function GameState.new(pieceType, config)
     local self = {}
     setmetatable(self, GameState)
-    registry[self] = Private.new(self, pieceType)
+    registry[self] = Private.new(self, pieceType, config)
     return self
 end
 
