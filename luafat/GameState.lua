@@ -1,4 +1,4 @@
-local Piece = require("luafat.Piece")
+local Piece = require("luafat.Piece.Piece")
 local registry = require("luafat.registry")
 local debounce = require("luafat.debounce")
 
