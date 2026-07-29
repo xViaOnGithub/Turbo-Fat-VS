@@ -1,6 +1,7 @@
-local Piece = require("luafat.Piece.Piece")
 local registry = require("luafat.registry")
 local debounce = require("luafat.debounce")
+
+local Piece = require("luafat.Piece.Piece")
 
 
 
@@ -8,7 +9,16 @@ local debounce = require("luafat.debounce")
 --  CONSTANTS  --
 -----------------
 
-
+local INPUTS_TEMPLATE = {
+    left = false,
+    right = false,
+    rotate = false,
+    rotateReverse = false,
+    rotateFlip = false,
+    softDrop = false,
+    instantDrop = false,
+    lock = false
+}
 
 ------------------------
 --  HELPER FUNCTIONS  --
@@ -175,25 +185,13 @@ end
 
 -- ==
 
--- TODO Put in it's own contants section
-local inputDefaults = {
-    left = false,
-    right = false,
-    rotate = false,
-    rotateReverse = false,
-    rotateFlip = false,
-    softDrop = false,
-    instantDrop = false,
-    lock = false
-}
-
 -- WIP
 function GameState:step(dt, inputs)
     local private = registry[self]
 
     -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
     dt = dt or 0.0167 -- About ~59.9/sec
-    inputs = defaultsTable(inputs, inputDefaults)
+    inputs = defaultsTable(inputs, INPUTS_TEMPLATE)
 
     -- Get a new piece if there isn't one already
     -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
@@ -204,7 +202,7 @@ function GameState:step(dt, inputs)
         else
             -- PLACEHOLDER for bag logic
             private.currentPiece = Piece.new(private, private.pieceType)
-    
+
             -- PLACEHOLDER game over logic
             -- TODO: Dont run that function from this script…!
             if not private.currentPiece:_move() then
