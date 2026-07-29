@@ -546,13 +546,13 @@ end
 
 -- Returns whether to delete the piece.
 -- TODO: Instant gravity, see comment in CONFIG
--- TODO accept inpur table directly
+-- TODO accept inpur table directly in all the functions here
 -- TODO Run debounces all in one place (and just in Piece)
-function Piece:_step(dt, left, right, rotatePress, reverseRotatePress, flipRotatePress, instantDrop, lock, softDrop)
+function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
-    self:_horizontalMovement(left, right, dt)
-    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, lock, softDrop)
+    self:_horizontalMovement(inputs.left, inputs.right, dt)
+    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, inputs.instantDrop, inputs.lock, inputs.softDrop)
 
     if self:_placeIfLocked() then
         return true -- Delete the piece
