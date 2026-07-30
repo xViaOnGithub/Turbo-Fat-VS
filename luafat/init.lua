@@ -24,7 +24,7 @@ end
 
 -- Returns a new game object.
 -- TODO: Default PieceType to fall back on
-function M.newGame(pieceType, config)
+function M.newGame(pieceTypes, config)
     --[[
     TODO: RE-PURPOSE THIS INTO VALIDATION FOR PieceType.new() or M.newPiece()
     -- Make sure piece is structured validly
@@ -54,11 +54,14 @@ function M.newGame(pieceType, config)
         end
     end
     --]]
+
+    --[[
     if not isValid(pieceType, PieceType) then
         error("bad argument #1: Expected a PieceType, got " .. type(pieceType), 2)
     end
+    ]]
 
-    return GameState.new(pieceType, config)
+    return GameState.new(pieceTypes, config)
 end
 
 function M.newPiece(shape, kickTable)

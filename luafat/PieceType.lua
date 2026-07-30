@@ -87,6 +87,8 @@ PieceType.__index = PieceType
 function PieceType.new(shape, kickTable)
     local self = setmetatable({}, PieceType)
 
+    self.placeholderExposedRawShapeData = shape -- PLACEHOLDER
+
     registry[self] = Private.new(shape, kickTable)
 
     return self

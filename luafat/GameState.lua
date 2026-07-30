@@ -3,8 +3,6 @@ local debounce = require("luafat.debounce")
 
 local Piece = require("luafat.Piece.Piece")
 
-
-
 -----------------
 --  CONSTANTS  --
 -----------------
@@ -105,12 +103,50 @@ Private.__index = Private
 
 
 -- TODO: Clean this up
-function Private.new(public, pieceType, config)
+
+-- No good very bad PLACEHOLDER function
+-- TODO: Clean this up and make it data-driven
+function Private:placeholderNewBag()
+    local bag = self.bag or {}
+    local types = {
+        self.pieceTypes.T,
+        self.pieceTypes.U,
+        self.pieceTypes.O,
+        self.pieceTypes.V,
+        self.pieceTypes.J,
+        self.pieceTypes.P,
+        self.pieceTypes.L,
+        self.pieceTypes.Q
+    }
+
+    -- Duplicate a random key
+    local extra = types[math.random(8)]
+
+    -- Reroll once if that key was "O"
+    if extra == self.pieceTypes.O then
+        extra = types[math.random(8)]
+    end
+
+    -- Add that random key to the lists
+    table.insert(types, extra)
+
+    -- Add references to the cooresponding PieceTypes to the bag in a random order
+    for i = 9, 1, -1 do
+        local key = math.random(i) -- TODO: Save to use as the next seed, and save final seed between function calls, and allow setting initial seed? only if seed algorithym is consistant across platforms tho
+        table.insert(bag, types[key])
+        table.remove(types, key)
+    end
+
+    self.bag = bag
+end
+
+
+function Private.new(public, pieceTypes, config)
     local self = {
         public = public,
 
         currentPiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
-        pieceType = pieceType, -- PLACEHOLDER for a bag system, also needs defaults!
+        pieceTypes = pieceTypes, -- PLACEHOLDER holds piecetypes of certain keys, all others will be ignored for now
         newPieceCooldown = 0, -- PLACEHOLDER for a proper warm-up between pieces, so pressing lock doesnt immeadiately place like ten pieces
 
         -- Input debounces
@@ -119,14 +155,17 @@ function Private.new(public, pieceType, config)
         flipRotateDebounce    = false,
 
         -- Callbacks
-        rowClearCallbacks = {}
+        rowClearCallbacks = {},
     }
 
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
 
     self.grid = generateGrid(9, 20) -- TODO: Make grid configurable and an object
 
+
     setmetatable(self, Private)
+
+    self:placeholderNewBag() -- Ran after the metatable is set
     return self
 end
 
@@ -148,7 +187,6 @@ function Private:runRowClearCallbacks()
         v()
     end
 end
-
 
 
 --------------
@@ -187,6 +225,7 @@ end
 -- WIP
 function GameState:step(dt, inputs)
     local private = registry[self]
+    local bag = private.bag
 
     -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
     dt = dt or 0.0167 -- About ~59.9/sec
@@ -199,8 +238,15 @@ function GameState:step(dt, inputs)
         if private.newPieceCooldown > 0 then
             private.newPieceCooldown = private.newPieceCooldown - dt
         else
+            -- If the bag is empty, add a new bag immediately as a fail-safe.
+            if #bag == 0 then
+                -- TODO: warn()
+                private:placeholderNewBag()
+            end
+
             -- PLACEHOLDER for bag logic
-            private.currentPiece = Piece.new(private, private.pieceType)
+            private.currentPiece = Piece.new(private, bag[1])
+            table.remove(bag, 1)
 
             -- PLACEHOLDER game over logic
             -- TODO: Dont run that function from this script…!
@@ -242,6 +288,11 @@ function GameState:step(dt, inputs)
 
             private:runRowClearCallbacks()
         end
+    end
+
+    -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
+    while #bag < 9 do -- TODO: Move this magic number to config
+        private:placeholderNewBag()
     end
 end
 

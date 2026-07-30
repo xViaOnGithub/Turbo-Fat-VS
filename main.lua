@@ -11,7 +11,7 @@ local controls, players
 function love.load()    
     players = {
         {
-            game = LuaFat.newGame(pieces.T),
+            game = LuaFat.newGame(pieces),
             clearedRows = 0
         }
     }
