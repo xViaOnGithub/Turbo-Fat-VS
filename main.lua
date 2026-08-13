@@ -80,7 +80,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
 
     -- Draw player piece
     for _,v in pairs(pieceUnits) do
-        love.graphics.setColor(1 * pieceLockTimer, 0, 0) -- Starts Red, fades to Black
+        love.graphics.setColor(0, 1 * pieceLockTimer, 0) -- Starts Green, fades to Black
         love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY)
 
         -- Instant drop preview

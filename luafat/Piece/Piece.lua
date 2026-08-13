@@ -219,7 +219,7 @@ end
 
 -- Returns a booleen.
 function Piece:_onGround()
-    return self:_maxSingleDirectionMoveDistance("down", 1) == 1
+    return self:_maxSingleDirectionMoveDistance("down", 1) == 0
 end
 
 -- Reset the lock timer, and add one lock action if on the ground
