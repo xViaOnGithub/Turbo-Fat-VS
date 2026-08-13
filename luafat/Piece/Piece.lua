@@ -63,7 +63,6 @@ function Piece.new(gameStatePrivate, pieceType)
     -- Pointers
     self.game = gameStatePrivate                          -- Pointer to the GameState that created it
     self.type = registry[pieceType]                -- Private data of it's PieceType
-    self.kickTable = registry[self.type.kickTable] -- Private data of it's PieceType's kick table
 
     self.softDropButtonElapsed = 0
 
@@ -276,100 +275,49 @@ end
 
 -- Returns success
 -- Set shapeOffset to "flip" to change to the shape halfway across the shapes array (works with odd shape totals)
-function Piece:_rotate(shapeOffset)
+function Piece:rotate(shapeOffset)
     local shapesCount = #self.type.shapes
 
     if shapeOffset == "flip" then
         local half = shapesCount / 2
-
         if shapesCount % 2 == 0 then
             shapeOffset = shapesCount / 2
+        elseif self.shape > half then
+            shapeOffset = math.ceil(half)
         else
-            if self.shape > half then
-                shapeOffset = math.ceil(half)
-            else
-                shapeOffset = math.floor(half)
-            end
+            shapeOffset = math.floor(half)
         end
     end
 
     -- Wrap around the shapes array if the new shape is below 1 or higher than the total amount of shapes
     local newShape = (self.shape + shapeOffset) % shapesCount
-
     if newShape == 0 then
         newShape = shapesCount
     end
 
-    -- Try rotate the piece to it's next shape in place, return true if that works
-    if self:_move(false, 0, 0, nil, nil, newShape) then
-        self:_lockAction()
-        return true
-    end
-
     -- Try kick tables, return true if any kick works
-    if self.kickTable then
-        for _, v in pairs(self.kickTable) do
-            local shapesMatch, inverted
-
-            -- Check all the valid shape transitions until it finds one that matches, then set a flag
-            for _, v2 in pairs(v.shapes) do
-                if (v2.before == self.shape) and (v2.after == newShape) then
-                    shapesMatch = true
-                    break
-                elseif v2.reversible and (v2.before == newShape) and (v2.after == self.shape) then -- If the "reversible" flag is set within, the before and after can be swapped, which will flip the signs of the offsets.
-                    shapesMatch = true
-                    inverted    = true
-                    break
-                end
-            end
-
-            -- If the flag was set, attempt to move with every offset in the array, return if any work.
-            if shapesMatch then
-                for _, v2 in pairs(v.offsets) do
-                    local rowOffset = v2.row or 0
-                    local columnOffset = v2.column or 0
-
-                    if inverted then
-                        rowOffset = rowOffset * -1
-                        columnOffset = columnOffset * -1
-                    end
-
-                    -- Set flags if the kick moves the piece upward, and if the upward kick limit was hit
-                    local kickIsUpward, cancel
-                    if rowOffset < 0 then
-                        kickIsUpward = true
-                        if self.upwardKicks >= self.game.config.maxUpwardKicks then
-                            -- Skip this kick
-                            cancel = true
-                        end
-                    end
-
-                    if (not cancel) and self:_move(false, columnOffset, rowOffset, nil, nil, newShape) then
-                        -- If the piece was moved up, increment the upward kick counter
-                        if kickIsUpward then
-                            self.upwardKicks = self.upwardKicks + 1
-                        end
-
-                        self:_lockAction()
-                        return true
-                    end
-                end
-            end
+    for _, offset in pairs(self.type:getKicks(self.shape, newShape)) do
+        local upwardKick = offset.row < 0
+        if ( (not upwardKick) or (self.upwardKicks < self.game.config.maxUpwardKicks) ) and
+            self:_move(false, offset.column, offset.row, nil, nil, newShape) then
+            self.upwardKicks = self.upwardKicks + (upwardKick and 1 or 0) -- Track upward kicks
+            self:_lockAction()
+            return true
         end
     end
 
-    -- Every kick availible (if any) has failed
+    -- No kicks or every kick failed
     return false
 end
 
 -- TODO: This should handle the rotate debounce itself
 function Piece:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
     if flipRotatePress or (rotatePress and reverseRotatePress) then
-        self:_rotate("flip")
+        self:rotate("flip")
     elseif rotatePress then
-        self:_rotate(1) -- Usually clockwise
+        self:rotate(1) -- Usually clockwise
     elseif reverseRotatePress then
-        self:_rotate(-1) -- Usually counter-clockwise
+        self:rotate(-1) -- Usually counter-clockwise
     end
 end
 

@@ -96,6 +96,42 @@ function Private:getUnits(shapeIndex, columnPosition, rowPosition)
     return units
 end
 
+-- TODO: Should this skip adding duplicate kicks?
+-- TODO: Would it be better to pre-generate these on creation?
+function Private:getKicks(before, after)
+    local kicks = {}
+
+    for _, v in pairs(self.kickTable) do
+        local shapeMatch
+
+        -- Check all the valid shape transitions until it finds one that matches, then set a flag
+        for _, v2 in pairs(v.shapes) do
+            if (v2.before == before) and (v2.after == after) then
+                shapeMatch = 1
+                break
+            elseif v2.reversible and (v2.before == after) and (v2.after == before) then
+                shapeMatch = -1
+                break
+            end
+        end
+
+        if shapeMatch then
+            -- TODO: An option to disable implied 0,0 kick
+            table.insert{kicks, {column=0,row=0}} -- Implied check of current position
+            for _, offset in pairs(v.offsets) do
+                table.insert(kicks, {
+                        column = (offset.column or 0) * shapeMatch,
+                        row = (offset.row or 0) * shapeMatch
+                })
+            end
+        end
+    end
+
+    -- TODO: What to do if no offsets are found?
+
+    return kicks
+end
+
 
 
 --------------
