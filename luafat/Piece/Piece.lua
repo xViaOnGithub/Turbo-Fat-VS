@@ -80,24 +80,12 @@ end
 -- == GETTERS & QUERIES ==
 -- Doesn't have/change any data of it's own, can be used by 2 and 3
 
--- Returns an array with a table for each unit of the piece, each with two keys: column, and row
+-- A wrapper for PieceType:getUnits() that defaults to passing the state of this piece into it.
 function Piece:_getUnits(column, row, shape)
-    local output = {}
-
-    -- Default to the piece's current position
-    column       = column or self.column
-    row          = row or self.row
-    shape        = shape or self.shape
-
-    for unitRow, rowUnits in pairs(self.type.shapes[shape]) do
-        for unitColumn, _ in pairs(rowUnits) do
-            table.insert(output, {
-                column = column + (unitColumn - 1),
-                row    = row + (unitRow - 1)
-            })
-        end
-    end
-    return output
+    return self.type:getUnits(
+        shape or self.shape,
+        column or self.column,
+        row or self.row)
 end
 
 -- Direction is "down", "left", or "right"

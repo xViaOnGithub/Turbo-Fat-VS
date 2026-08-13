@@ -73,6 +73,30 @@ function Private.new(shape, kickTable)
     }, Private)
 end
 
+-- Create an array of column/row pairs of every unit of a given shape index.
+-- position defaults to 1, 1
+-- TODO: Would it be better to pre-generate these on creation?
+-- TODO: Error if invalid shape index
+function Private:getUnits(shapeIndex, columnPosition, rowPosition)
+    local units = {}
+
+    local co = (columnPosition or 1) - 1
+    local ro = (rowPosition or 1) - 1
+
+    for rk, rv in pairs(self.shapes[shapeIndex]) do
+        for ck, _ in pairs(rv) do
+            -- Create a pairing for each unit, regardless of it's truthiness. 
+            table.insert(units, {
+                column = ck + co,
+                row    = rk + ro
+            })
+        end
+    end
+
+    return units
+end
+
+
 
 --------------
 --  PUBLIC  --
@@ -87,12 +111,9 @@ PieceType.__index = PieceType
 function PieceType.new(shape, kickTable)
     local self = setmetatable({}, PieceType)
 
-    self.placeholderExposedRawShapeData = shape -- PLACEHOLDER
-
     registry[self] = Private.new(shape, kickTable)
 
     return self
 end
-
 
 return PieceType
