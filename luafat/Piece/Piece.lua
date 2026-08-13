@@ -91,6 +91,7 @@ end
 -- Assumes higher row indexes are down, and higher column indexes are right
 -- Direction is "down", "left", or "right"
 -- TODO: Can be further optimized by tracking the size of overhangs to skip certain units after the piece has moved far enough that the overhang has make it to a grid unit that another piece unit occupied
+-- TODO: Should this be moved to PieceType? or not?
 function Piece:_getEdgeUnits(edge)
     local units = self:_getUnits()
 
@@ -217,10 +218,8 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape)
 end
 
 -- Returns a booleen.
--- TODO: Isn't
 function Piece:_onGround()
-    -- TODO: Replace with the optimized single direction move function (TODO) moving one unit downwards
-    return not self:_move(true, 0, 1)
+    return self:_maxSingleDirectionMoveDistance("down", 1) == 1
 end
 
 -- Reset the lock timer, and add one lock action if on the ground
