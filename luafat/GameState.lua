@@ -304,9 +304,9 @@ function GameState:getGridAndPiece()
     local private = registry[self]
 
     if private.currentPiece then
-        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockDelaySeconds)
+        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockDelaySeconds), private.bag, private.currentPiece:_maxSingleDirectionMoveDistance("down")
     else
-        return private.grid, {}, 0
+        return private.grid, {}, 0, private.bag, 0
     end
 end
 
