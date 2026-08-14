@@ -201,6 +201,7 @@ function GameState.new(pieceType, config)
     local self = {}
     setmetatable(self, GameState)
     registry[self] = Private.new(self, pieceType, config)
+
     return self
 end
 
@@ -304,13 +305,24 @@ function GameState:getGridAndPiece()
     local private = registry[self]
 
     if private.currentPiece then
-        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockDelaySeconds), private.bag, private.currentPiece:_maxSingleDirectionMoveDistance("down")
+        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockDelaySeconds), private.currentPiece:_maxSingleDirectionMoveDistance("down")
     else
-        return private.grid, {}, 0, private.bag, 0
+        return private.grid, {}, 0, 0
     end
 end
 
-
+-- Use in a for loop
+-- Assumes bag is a flat array
+function GameState:eachBagItem()
+    local bag = registry[self].bag
+    local i = 0
+    return function()
+        i = i + 1
+        if i <= #bag then
+            return i, bag[i]
+        end
+    end
+end
 
 
 return GameState

@@ -63,7 +63,7 @@ end
 
 -- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 local function drawGame(game, x, y, scaleX, scaleY)
-    local grid, pieceUnits, pieceLockTimer, bag, pieceMaxFallDistance = game:getGridAndPiece()
+    local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance = game:getGridAndPiece()
 
     -- Draw grid
     for i,v in pairs(grid) do -- For every row
@@ -91,8 +91,12 @@ local function drawGame(game, x, y, scaleX, scaleY)
     end
 
     -- WIP: bag
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print("bag size: " .. #bag, 500, 100)
+    local bagSize = 0
+    for i,v in game:eachBagItem() do
+        bagSize = bagSize + 1
+    end
+    love.graphics.setColor(1, 1, 0)
+    love.graphics.print("bag size: " .. bagSize, 500, 100)
 end
 
 
