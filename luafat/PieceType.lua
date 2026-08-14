@@ -16,6 +16,7 @@ end
 
 -- TODO: Put in a utils file with debounce? maybe this could be make into a generic "rotateSquareCoordinates" function?
 -- Helper function to rotate a grid around a square bounding box
+-- Least obvious generated function: (lol)
 local function generateRotations(shape)
     -- 1. Find the maximum dimension to treat the shape as a square N x N grid
     local maxDim = greatestTableIndex(shape)
@@ -66,10 +67,10 @@ local Private = {}
 Private.__index = Private
 
 
-function Private.new(shape, kickTable)
+function Private.new(shape, kickTablePublic)
     return setmetatable({
         shapes = generateRotations(shape),
-        kickTable = kickTable
+        kickTable = registry[kickTablePublic]
     }, Private)
 end
 
@@ -99,6 +100,11 @@ end
 -- TODO: Should this skip adding duplicate kicks?
 -- TODO: Would it be better to pre-generate these on creation?
 function Private:getKicks(before, after)
+    -- Fallback kicks for no kick table
+    if not self.kickTable then
+        return {{column=0,row=0}}
+    end
+
     local kicks = {}
 
     for _, v in pairs(self.kickTable) do
@@ -117,7 +123,7 @@ function Private:getKicks(before, after)
 
         if shapeMatch then
             -- TODO: An option to disable implied 0,0 kick
-            table.insert{kicks, {column=0,row=0}} -- Implied check of current position
+            table.insert(kicks, {column=0,row=0}) -- Implied check of current position
             for _, offset in pairs(v.offsets) do
                 table.insert(kicks, {
                         column = (offset.column or 0) * shapeMatch,
@@ -126,9 +132,6 @@ function Private:getKicks(before, after)
             end
         end
     end
-
-    -- TODO: What to do if no offsets are found?
-
     return kicks
 end
 
@@ -142,13 +145,10 @@ local PieceType = {}
 PieceType.__index = PieceType
 
 
--- TODO: Make sure having no kick table is a valid input (for no kicks, like a square piece)
 -- NOTE: when generating rotations, it treats the shape as a square with the width of the longer side. (Like a 2x3 will be treated as a 3x3 with a blank column to the right)
 function PieceType.new(shape, kickTable)
     local self = setmetatable({}, PieceType)
-
     registry[self] = Private.new(shape, kickTable)
-
     return self
 end
 
