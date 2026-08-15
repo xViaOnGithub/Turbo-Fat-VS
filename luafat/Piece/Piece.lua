@@ -38,39 +38,37 @@ Piece.__index = Piece
 
 
 function Piece.new(gameStatePrivate, pieceType)
-    local self = {
-        -- TODO: Do these have a level? If so, it should be 3.
-        shape       = 1,
-        row         = 1,
-        column      = 1,
+    local self = setmetatable({
+            -- TODO: Do these have a level? If so, it should be 3.
+            shape       = 1,
+            row         = 1,
+            column      = 1,
 
-        -- == LEVEL 3: BASIC ACTIONS ==
-        lockTimer = 0, -- Counts up
-        lockActions = 0, -- Counts up
-        lockButton = false,
+            -- == LEVEL 3: BASIC ACTIONS ==
+            lockTimer = 0, -- Counts up
+            lockActions = 0, -- Counts up
+            lockButton = false,
 
-        -- Piece:_tickFallTimer()
-        fallTimer = 0, -- Counts up TODO Needs a new name, since it counts up
+            -- Piece:_tickFallTimer()
+            fallTimer = 0, -- Counts up TODO Needs a new name, since it counts up
 
-        -- == LEVEL 2 ==
-        -- Piece:_resetUpwardKicksIfLowestRowSoFar()
-        furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
+            -- == LEVEL 2 ==
+            -- Piece:_resetUpwardKicksIfLowestRowSoFar()
+            furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
 
-        -- TODO: What level is this ACTUALLY?
-        upwardKicks  = 0 -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should the (control of the) varible itself be level 3?
-    }
+            -- TODO: What level is this ACTUALLY?
+            upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should the (control of the) varible itself be level 3?
 
-    -- Pointers
-    self.game = gameStatePrivate                          -- Pointer to the GameState that created it
-    self.type = registry[pieceType]                -- Private data of it's PieceType
+            -- Pointers
+            game = gameStatePrivate, -- Pointer to the GameState that created it
+            ["type"] = registry[pieceType], -- Private data of it's PieceType
 
-    -- Owned by self._dropOrApplyGravityOrIncreaseLockTimer()
-    self.softDropDebounceTimer = 0
+            -- Owned by self._dropOrApplyGravityOrIncreaseLockTimer()
+            softDropDebounceTimer = 0
+        }, Piece)
 
-    -- TODO: Everything above this line can be defined in one setmetatable function, and then the line below can ran after
     self.horizontalMovement = horizontalMovement.new(self)
 
-    setmetatable(self, Piece)
     return self
 end
 
