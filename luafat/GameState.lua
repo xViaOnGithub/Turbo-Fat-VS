@@ -171,6 +171,7 @@ end
 
 -- Returns nil if the slot doesn't exist. Otherwise, returns grid units data.
 -- Called by Piece, and when clearing lines
+-- TODO: Should be column, row to be consistant with other functions
 function Private:_getGridUnit(row, column)
     if self.grid[row] then
         return self.grid[row][column]

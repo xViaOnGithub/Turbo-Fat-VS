@@ -273,6 +273,35 @@ end
 -- == LEVEL 2: Complex Behaviours ==
 
 -- Returns success
+-- TODO: return squish distance?
+-- TODO: Optimize by only checking units when absolutely necessary (not running a full move every time--maybe check if each unit along the bottom is unblocked, seprately from the permanent block?)
+-- TODO: Test dryRun and make sure it works
+function Piece:squish(dryRun)
+    local edgeUnits = self:_getEdgeUnits("down")
+    local tryDistance = 1
+    local blocked = {}
+    while true do
+        local allBlocked = true
+        for k,v in pairs(edgeUnits) do
+            if not blocked[k] then
+                allBlocked = false
+
+                local gridUnit = self.game:_getGridUnit(v.row + tryDistance, v.column)
+                blocked[k] = gridUnit ~= false
+            end
+        end
+
+        if allBlocked then
+            return nil
+        elseif self:_move(dryRun, 0, tryDistance) then
+            return tryDistance
+        end
+        
+        tryDistance = tryDistance + 1
+    end
+end
+
+-- Returns success
 -- Set shapeOffset to "flip" to change to the shape halfway across the shapes array (works with odd shape totals)
 function Piece:rotate(shapeOffset)
     local shapesCount = #self.type.shapes
@@ -336,8 +365,17 @@ function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDr
         self:_move(false, 0, dropDistance)
         self:_onLockButtonPress()
 
+    -- TODO: Also this post-squish gravity cooldown needs to be reset, when? 
     elseif self:_onGround() then
-        self:_tickLockTimer(dt)
+        if softDropPress == "press" and self:squish() then
+            self:_resetLock()
+            -- TODO: Add a little configurable cooldown for gravity after a squish
+        -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
+            -- self:_resetLock()
+            -- TODO: Add a little configurable cooldown for gravity after a squish 
+        else
+            self:_tickLockTimer(dt)
+        end
 
     elseif softDropPress then
         self:_move(false, 0, 1)
