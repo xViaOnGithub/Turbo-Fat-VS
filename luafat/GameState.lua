@@ -1,5 +1,5 @@
 local registry = require("luafat.registry")
-local debounce = require("luafat.debounce")
+local pulse = require("luafat.pulse")
 
 local Piece = require("luafat.Piece.Piece")
 
@@ -265,11 +265,11 @@ function GameState:step(dt, inputs)
     end
 
     -- Rotation Key Debounce
-    -- TODO: This should probably be handled by the piece, since it'll need to know how long each was pressed for if it's gonna get rollbacks, and its probably better to put debounce() near where its results are used
+    -- TODO: This should probably be handled by the piece, since it'll need to know how long each was pressed for if it's gonna get rollbacks, and its probably better to put pulse() near where its results are used
     local rotatePress, reverseRotatePress, flipRotatePress
-    self.rotateDebounce, rotatePress = debounce(self.rotateDebounce, inputs.rotate)
-    self.reverseRotateDebounce, reverseRotatePress = debounce(self.reverseRotateDebounce, inputs.rotateReverse)
-    self.flipRotateDebounce, flipRotatePress = debounce(self.flipRotateDebounce, inputs.rotateFlip)
+    self.rotateDebounce, rotatePress = pulse(self.rotateDebounce, inputs.rotate)
+    self.reverseRotateDebounce, reverseRotatePress = pulse(self.reverseRotateDebounce, inputs.rotateReverse)
+    self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
 
     -- Step the piece, if it exists
     if private.currentPiece and private.currentPiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress) then

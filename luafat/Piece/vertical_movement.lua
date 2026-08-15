@@ -1,4 +1,4 @@
-local debounce = require("luafat.debounce") -- debounce()
+local pulse = require("luafat.pulse")
 
 local T = {}
 T.__index = T
@@ -53,7 +53,7 @@ end
 -- Returns whether the piece has fallen enough to move down
 function T:tickFallTimer(dt, fallRate)
     local result
-    self.fallTimer, result = debounce(self.fallTimer, fallRate, dt, fallRate)
+    self.fallTimer, result = pulse(self.fallTimer, fallRate, dt, fallRate)
     return result == "repeat"
     --[[
     self.fallTimer = self.fallTimer - dt
@@ -87,7 +87,7 @@ function T:step(inputs, config, dt)
 
     -- Debounce soft drop input
     local debouncedSoftDrop
-    self.softDropDebounceTimer, debouncedSoftDrop = debounce(self.softDropDebounceTimer, inputs.softDrop, dt, config.softDropRepeatRateSeconds, config.softDropRepeatDelaySeconds)
+    self.softDropDebounceTimer, debouncedSoftDrop = pulse(self.softDropDebounceTimer, inputs.softDrop, dt, config.softDropRepeatRateSeconds, config.softDropRepeatDelaySeconds)
 
     -- Instant Drop & Hard Drop
     if inputs.lock or inputs.instantDrop then

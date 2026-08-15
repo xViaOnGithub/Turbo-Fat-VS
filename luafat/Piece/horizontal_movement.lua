@@ -1,4 +1,4 @@
-local debounce = require("luafat.debounce") -- debounce()
+local pulse = require("luafat.pulse")
 
 local T = {}
 T.__index = T
@@ -79,7 +79,7 @@ function T:_updateBuffer(direction, lastDirection, dt, config)
     end
 
     local autoRepeat
-    self.directionDebounce, autoRepeat = debounce(self.directionDebounce, direction, dt, config.moveRepeatRateSeconds, config.moveRepeatDelaySeconds)
+    self.directionDebounce, autoRepeat = pulse(self.directionDebounce, direction, dt, config.moveRepeatRateSeconds, config.moveRepeatDelaySeconds)
 
     if autoRepeat == "press" then
         self.moveBuffer = direction -- One column in new direction

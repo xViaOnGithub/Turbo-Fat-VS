@@ -1,6 +1,6 @@
 --[[
 HOW TO USE:
-foo, bar = debounce(foo, baz, dt, 2, 3)
+foo, bar = pulse(foo, baz, dt, 2, 3)
 
 baz             -- Truey once baz becomes truey, 3 seconds in, and evey 2 seconds after that
 baz == "press"  -- Truey once when baz becomes active; Debounce
@@ -12,7 +12,7 @@ not baz         -- Truey when baz is falsey
 
 -- See script for an example.
 -- Returns the new value of the timer (number or false (false means not tracking; start over next call)), and the result ("start", "repeat", false (waiting for next repeat), and nil (not active))
-local function debounce(timer, isActive, dt, repeatDelay, initialRepeatDelay)
+local function pulse(timer, isActive, dt, repeatDelay, initialRepeatDelay)
     if not isActive then -- Isn't pressed
         return false, nil -- false instead of nil to maintain table shapes, so you're not constantly creating and destroying keys by using this function
 
@@ -30,4 +30,4 @@ local function debounce(timer, isActive, dt, repeatDelay, initialRepeatDelay)
     end
 end
 
-return debounce
+return pulse
