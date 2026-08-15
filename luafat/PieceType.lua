@@ -76,7 +76,7 @@ end
 
 -- Create an array of column/row pairs of every unit of a given shape index.
 -- position defaults to 1, 1
--- TODO: Would it be better to pre-generate these on creation?
+-- TODO: Would it be better to pre-generate these on creation? Note that if it is, the public version of this will need to somehow restrict access or work differently entirely
 -- TODO: Error if invalid shape index
 function Private:getUnits(shapeIndex, columnPosition, rowPosition)
     local units = {}
@@ -150,6 +150,30 @@ function PieceType.new(shape, kickTable)
     local self = setmetatable({}, PieceType)
     registry[self] = Private.new(shape, kickTable)
     return self
+end
+
+-- For use in for loop. Passes column and row
+-- `for c,r in PieceType:eachUnitInShape() do`
+function PieceType:eachUnitInShape(shapeIndex)
+    local shapes = registry[self].shapes
+    shapeIndex = shapeIndex or 1
+
+    if type(shapeIndex) ~= "number" then
+        error("bad arg #1: expected number, got " .. type(shapeIndex), 2)
+    elseif not shapes[shapeIndex] then
+        error("bad arg #1: no shape at index " .. shapeIndex, 2)
+    end
+
+    local shape = registry[self]:getUnits(shapeIndex)
+    local i = 0
+
+    return function()
+        i = i + 1
+        local unit = shape[i]
+        if unit then
+            return unit.column, unit.row
+        end
+    end
 end
 
 return PieceType

@@ -90,13 +90,19 @@ local function drawGame(game, x, y, scaleX, scaleY)
         end
     end
 
-    -- WIP: bag
-    local bagSize = 0
-    for i,v in game:eachBagItem() do
-        bagSize = bagSize + 1
-    end
+    ------------- Bag
+    -- Backround
+    love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
+    love.graphics.rectangle("fill", x + 200, y, 3 * scaleX * 0.5, 35 * scaleY * 0.5)
+
+    -- Next 9 pieces
     love.graphics.setColor(1, 1, 0)
-    love.graphics.print("bag size: " .. bagSize, 500, 100)
+    for i,v in game:eachBagItem() do
+        if i > 9 then break end
+        for c,r in v:eachUnitInShape() do
+            love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 200, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
+        end
+    end
 end
 
 
@@ -106,15 +112,15 @@ function love.draw()
 
         -- Cleared row counter
         love.graphics.setColor(1, 1, 1) -- White
-        love.graphics.print("Lines cleared: " .. tostring(v.clearedRows), 500, 10)
+        love.graphics.print("Lines cleared: " .. tostring(v.clearedRows), 600, 10)
     end
 
     -- FPS Meter
     love.graphics.setColor(1, 0, 0)
-    love.graphics.rectangle("line", 500, 30, (1 / 60) * 2000, 40) -- 60 fps line
+    love.graphics.rectangle("line", 600, 30, (1 / 60) * 2000, 40) -- 60 fps line
     love.graphics.setColor(1, 1, 1)
-    love.graphics.rectangle("fill", 500, 30, love.timer.getDelta() * 2000, 40)
-    love.graphics.print("FPS: " .. love.timer.getFPS(), 500, 25)
+    love.graphics.rectangle("fill", 600, 30, love.timer.getDelta() * 2000, 40)
+    love.graphics.print("FPS: " .. love.timer.getFPS(), 600, 25)
 
     -- Draw touch buttons
     for _, v in pairs(controls) do
