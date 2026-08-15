@@ -1,14 +1,17 @@
 --[[
-Examples:
- - Only count initial press: foo, fooPress = debounce(foo, fooButton)
- - Count initial press, and one repeat after 1 second: bar, barPress = debounce(bar, barButton, dt, 1)
- - Count initial press, and one repeat after 1 second, and another repeat every 0.5 seconds: bar, barPress = debounce(bar, barButton, dt, 1, 0.5)
+HOW TO USE:
+foo, bar = debounce(foo, baz, dt, 2, 3)
+
+baz             -- Truey once baz becomes truey, 3 seconds in, and evey 2 seconds after that
+baz == "press"  -- Truey once when baz becomes active; Debounce
+baz == "repeat" -- Truey once after 3 seconds, then once every two seconds
+baz == false    -- Truey when baz is active, but there is no "repeat" or "press"
+baz ~= nil      -- Truey when baz is truey
+not baz         -- Truey when baz is falsey
 --]]
 
-
--- timer, result = debounce(timer, `booleen`, [repeat rate in seconds], [delay until first repeat in seconds])
--- Returns the new value of the timer (number or false), and the result ("start", "repeat", false (waiting for next repeat), and nil (not active))
--- A timer of false means it was not pressed last step
+-- See script for an example.
+-- Returns the new value of the timer (number or false (false means not tracking; start over next call)), and the result ("start", "repeat", false (waiting for next repeat), and nil (not active))
 local function debounce(timer, isActive, dt, repeatDelay, initialRepeatDelay)
     if not isActive then -- Isn't pressed
         return false, nil -- false instead of nil to maintain table shapes, so you're not constantly creating and destroying keys by using this function
