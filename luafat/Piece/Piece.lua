@@ -374,6 +374,7 @@ function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDr
             -- self:_resetLock()
             -- TODO: Add a little configurable cooldown for gravity after a squish 
         else
+            -- TODO: Still on ground but squish was canceled, add squish timer to lock timer
             self:_tickLockTimer(dt)
         end
 

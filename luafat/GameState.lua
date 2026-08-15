@@ -19,6 +19,7 @@ local INPUTS_TEMPLATE = {
 }
 
 -- TODO: Makea sort of object for this (or maybe just for some of these?) called a SpeedRule that can be passed into a GameState by external scripts to change the speed mid-game
+-- TODO: Should Piece be reading config directly from here...?
 local CONFIG_TEMPLATE = {
     maxUpwardKicks = 3, -- Must be whole number
 
