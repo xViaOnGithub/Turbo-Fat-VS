@@ -51,9 +51,6 @@ function Piece.new(gameStatePrivate, pieceType)
             lockActions = 0, -- Counts up
             lockButton = false,
 
-            -- Piece:_tickFallTimer()
-            fallTimer = 0, -- Counts up TODO Needs a new name, since it counts up
-
             -- == LEVEL 2 ==
             -- Piece:_resetUpwardKicksIfLowestRowSoFar()
             furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
@@ -240,24 +237,9 @@ function Piece:_onLockButtonPress()
     self.lockButton = true
 end
 
--- Returns whether the piece has fallen enough to move down
-function Piece:_tickFallTimer(dt, fallRate)
-    self.fallTimer = self.fallTimer + dt
-    if fallRate and self.fallTimer >= fallRate then
-        self.fallTimer = self.fallTimer - fallRate
-        return true
-    end
-    return false
-end
 
-function Piece:_resetFallTimer()
-    self.fallTimer = 0
-end
 
--- TODO: Make fall timer an actual timer that counts down so this can be replaces with a simple = statement, removing the fallRate arg in the process
-function Piece:setFallTimer(seconds, fallRate)
-    self.fallTimer = fallRate - seconds
-end
+
 
 function Piece:_tickLockTimer(dt)
     self.lockTimer = self.lockTimer + dt
