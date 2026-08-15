@@ -233,7 +233,7 @@ function Piece:_resetLock()
     self.lockTimer   = 0
 end
 
-function Piece:_onLockButtonPress()
+function Piece:manualLock()
     self.lockButton = true
 end
 

@@ -97,7 +97,7 @@ function T:step(inputs, config, dt)
         -- Locking
         if inputs.lock then
             -- Lock instantly during a Hard Drop
-            piece:_onLockButtonPress() -- TODO: Rename, also it's only used here so maybe just move it right into here?
+            piece:manualLock()
         elseif pieceMoved then
             -- Reset lock if the piece was moved down
             piece:_resetLock()
