@@ -1,9 +1,11 @@
 -- TODO Just get rid of the levels thing...
 
 local registry = require("luafat.registry")
-local debounce = require("luafat.debounce") -- TODO remove if it is not still used after this file a split into multiple files.
+--local debounce = require("luafat.debounce") -- TODO remove if it is not still used after this file a split into multiple files.
 
 local horizontalMovement = require("luafat.Piece.horizontal_movement")
+local verticalMovement = require("luafat.Piece.vertical_movement")
+
 -----------------------
 --  HELPER FUNCTIONS --
 -----------------------
@@ -62,12 +64,10 @@ function Piece.new(gameStatePrivate, pieceType)
             -- Pointers
             game = gameStatePrivate, -- Pointer to the GameState that created it
             ["type"] = registry[pieceType], -- Private data of it's PieceType
-
-            -- Owned by self._dropOrApplyGravityOrIncreaseLockTimer()
-            softDropDebounceTimer = 0
         }, Piece)
 
     self.horizontalMovement = horizontalMovement.new(self)
+    self.verticalMovement = verticalMovement.new(self)
 
     return self
 end
@@ -354,55 +354,6 @@ function Piece:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePres
     end
 end
 
-
--- Applies gravity if on the ground, otherwise increases the lock timer
--- TODO: Rename?
--- TODO: Move all of this an it's exclusive functions to it's own file, and have config passed as an argument
-function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDropAndLock, softDrop)
-    local config = self.game.config
-
-    -- Debounce soft drop
-    local softDropPress
-    self.softDropDebounceTimer, softDropPress = debounce(self.softDropDebounceTimer, softDrop, dt, config.softDropRepeatRateSeconds, config.softDropRepeatDelaySeconds)
-
-
-    if instantDropAndLock then
-        local dropDistance = self:_maxSingleDirectionMoveDistance("down")
-        self:_move(false, 0, dropDistance)
-        self:_onLockButtonPress()
-
-    -- TODO: Also this post-squish gravity cooldown needs to be reset, when? 
-    elseif self:_onGround() then
-        if softDropPress == "press" and self:squish() then
-            self:_resetLock()
-            self:setFallTimer(config.fallPostSquishDelaySeconds, self.game.config.fallRateSeconds) -- Post-squish gravity cooldown
-            self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds -- Manually set the delay until the next soft drop repeat
-        -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
-            -- self:_resetLock()
-            -- TODO: Add a little configurable cooldown for gravity after a squish 
-        else
-            -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer
-            self:_tickLockTimer(dt)
-        end
-
-    elseif softDropPress then
-        self:_move(false, 0, 1)
-        self:_resetFallTimer()
-        self:_resetLock() -- TODO: Is this line needed?
-
-    elseif instantDrop then
-        -- TODO: Boilerplate?
-        local dropDistance = self:_maxSingleDirectionMoveDistance("down")
-        self:_move(false, 0, dropDistance)
-        self:_resetLock()
-
-    elseif self:_tickFallTimer(dt, self.game.config.fallRateSeconds) then
-        -- Fall from gravity
-        self:_move(false, 0, 1)
-        self:_resetLock()
-    end
-end
-
 function Piece:_placeIfLocked()
     if self:_isLocked() then
         self:_place()
@@ -434,7 +385,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
     self.horizontalMovement:step(inputs, config, dt)
-    self:_dropOrApplyGravityOrIncreaseLockTimer(dt, inputs.instantDrop, inputs.lock, inputs.softDrop)
+    self.verticalMovement:step(inputs, config, dt)
 
     if self:_placeIfLocked() then
         return true -- Delete the piece
