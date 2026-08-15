@@ -52,12 +52,17 @@ end
 
 -- Returns whether the piece has fallen enough to move down
 function T:tickFallTimer(dt, fallRate)
+    local result
+    self.fallTimer, result = debounce(self.fallTimer, fallRate, dt, fallRate)
+    return result == "repeat"
+    --[[
     self.fallTimer = self.fallTimer - dt
     if fallRate and self.fallTimer <= 0 then
         self.fallTimer = self.fallTimer + fallRate
         return true
     end
     return false
+    --]]
 end
 
 
@@ -68,8 +73,10 @@ end
 function T.new(piece)
     return setmetatable({
             piece = piece,
-            softDropDebounceTimer = false, -- For debounce()
-            fallTimer = 0, -- FIXME: Anticipated bug, piece will fall immeadiately upon spawning
+
+            -- For debounce()
+            softDropDebounceTimer = false,
+            fallTimer = false, -- FIXME: Anticipated bug, piece will fall immeadiately upon spawning
     }, T)
 end
 
@@ -81,7 +88,6 @@ function T:step(inputs, config, dt)
     -- Debounce soft drop input
     local debouncedSoftDrop
     self.softDropDebounceTimer, debouncedSoftDrop = debounce(self.softDropDebounceTimer, inputs.softDrop, dt, config.softDropRepeatRateSeconds, config.softDropRepeatDelaySeconds)
-
 
     -- Instant Drop & Hard Drop
     if inputs.lock or inputs.instantDrop then
