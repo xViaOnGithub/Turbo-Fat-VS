@@ -278,35 +278,6 @@ end
 -- == LEVEL 2: Complex Behaviours ==
 
 -- Returns success
--- TODO: return squish distance?
--- TODO: Optimize by only checking units when absolutely necessary (not running a full move every time--maybe check if each unit along the bottom is unblocked, seprately from the permanent block?)
--- TODO: Test dryRun and make sure it works
-function Piece:squish(dryRun)
-    local edgeUnits = self:_getEdgeUnits("down")
-    local tryDistance = 1
-    local blocked = {}
-    while true do
-        local allBlocked = true
-        for k,v in pairs(edgeUnits) do
-            if not blocked[k] then
-                allBlocked = false
-
-                local gridUnit = self.game:_getGridUnit(v.row + tryDistance, v.column)
-                blocked[k] = gridUnit ~= false
-            end
-        end
-
-        if allBlocked then
-            return nil
-        elseif self:_move(dryRun, 0, tryDistance) then
-            return tryDistance
-        end
-        
-        tryDistance = tryDistance + 1
-    end
-end
-
--- Returns success
 -- Set shapeOffset to "flip" to change to the shape halfway across the shapes array (works with odd shape totals)
 function Piece:rotate(shapeOffset)
     local shapesCount = #self.type.shapes

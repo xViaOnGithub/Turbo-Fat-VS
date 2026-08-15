@@ -16,6 +16,39 @@ function T:instantDrop()
     return dropDistance > 0
 end
 
+-- Returns success
+-- TODO: return squish distance?
+-- TODO: Optimize by only checking units when absolutely necessary (not running a full move every time--maybe check if each unit along the bottom is unblocked, seprately from the permanent block?)
+-- TODO: Test dryRun and make sure it works
+function T:squish(dryRun)
+    local piece = self.piece
+    local game = piece.game
+
+    local edgeUnits = piece:_getEdgeUnits("down")
+    local tryDistance = 1
+    local blocked = {}
+
+    while true do
+        local allBlocked = true
+        for k,v in pairs(edgeUnits) do
+            if not blocked[k] then
+                allBlocked = false
+
+                local gridUnit = game:_getGridUnit(v.row + tryDistance, v.column)
+                blocked[k] = gridUnit ~= false
+            end
+        end
+
+        if allBlocked then
+            return nil
+        elseif piece:_move(dryRun, 0, tryDistance) then
+            return tryDistance
+        end
+        
+        tryDistance = tryDistance + 1
+    end
+end
+
 
 ------------------------
 --  FOR USE IN Piece  --
@@ -44,15 +77,15 @@ function T:step(inputs, config, dt)
         local pieceMoved = self:instantDrop()
 
         -- Squish Drop
-        if inputs.softDrop and piece:squish() then
+        if inputs.softDrop and self:squish() then
             pieceMoved = true -- The initial squish implies downward movement
-            repeat self:instantDrop() until not piece:squish() -- Keep Instant Dropping until it can't squish any further down
+            repeat self:instantDrop() until not self:squish() -- Keep Instant Dropping until it can't squish any further down
         end
 
         -- Locking
         if inputs.lock then
             -- Lock instantly during a Hard Drop
-            piece:_onLockButtonPress() -- TODO: Rename
+            piece:_onLockButtonPress() -- TODO: Rename, also it's only used here so maybe just move it right into here?
         elseif pieceMoved then
             -- Reset lock if the piece was moved down
             piece:_resetLock()
@@ -65,18 +98,19 @@ function T:step(inputs, config, dt)
     -- On Ground; Squishing & Lock Timer 
     -- TODO: Also this post-squish gravity cooldown needs to be reset, when? 
     elseif piece:_onGround() then
-        if debouncedSoftDrop == "press" and piece:squish() then
+        if debouncedSoftDrop == "press" and self:squish() then
             piece:_resetLock()
             piece:setFallTimer(config.fallPostSquishDelaySeconds, config.fallRateSeconds) -- Post-squish gravity cooldown
             piece.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds -- Manually set the delay until the next soft drop repeat
         -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
-            -- self:_resetLock()
-            -- TODO: Add a little configurable cooldown for gravity after a squish 
+            -- TODO same as above (maybe this could be merged into instant squish's if loop?)
         else
             -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer
             piece:_tickLockTimer(dt)
         end
 
+
+    -- TODO: The final two conditions share code, maybe merge them under `else`?
 
     -- Soft Drop
     elseif debouncedSoftDrop then
