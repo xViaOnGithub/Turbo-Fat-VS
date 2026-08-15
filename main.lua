@@ -63,7 +63,7 @@ end
 
 -- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 local function drawGame(game, x, y, scaleX, scaleY)
-    local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance = game:getGridAndPiece()
+    local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance = game:getGridAndPiece()
 
     -- Draw grid
     for i,v in pairs(grid) do -- For every row
@@ -87,6 +87,12 @@ local function drawGame(game, x, y, scaleX, scaleY)
         if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
             love.graphics.setColor(1, 0, 0, 0.5) -- Translucent Red
             love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
+        end
+
+        -- WIP Squish drop preview
+        if pieceSquishDropDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
+            love.graphics.setColor(0, 0, 1, 0.5) -- Translucent blue
+            love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceSquishDropDistance) * scaleY ) + y, scaleX, scaleY)
         end
     end
 

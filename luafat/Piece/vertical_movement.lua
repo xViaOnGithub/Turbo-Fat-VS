@@ -18,10 +18,9 @@ end
 
 -- Returns success
 -- Assumes it starts on the ground
--- TODO: return squish distance?
 -- TODO: Optimize by only checking units when absolutely necessary (not running a full move every time--maybe check if each unit along the bottom is unblocked, seprately from the permanent block?)
 -- TODO: Test dryRun and make sure it works
-function T:squish(dryRun)
+function T:squish(dryRun, column, row)
     local piece = self.piece
     local game = piece.game
 
@@ -42,7 +41,7 @@ function T:squish(dryRun)
 
         if allBlocked then
             return nil
-        elseif piece:_move(dryRun, 0, tryDistance) then
+        elseif piece:_move(dryRun, 0, tryDistance, column, row) then
             return tryDistance
         end
 
@@ -141,5 +140,10 @@ function T:step(inputs, config, dt)
     end
 end
 
+--  WIP
+-- Returns how far the piece could move with a squish drop
+function T:getSquishDropDistance()
+    return 3 -- PLACEHOLDER
+end
 
 return T
