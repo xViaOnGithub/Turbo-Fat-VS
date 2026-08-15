@@ -19,7 +19,8 @@ local INPUTS_TEMPLATE = {
 }
 
 -- TODO: Makea sort of object for this (or maybe just for some of these?) called a SpeedRule that can be passed into a GameState by external scripts to change the speed mid-game
--- TODO: Should Piece be reading config directly from here...?
+-- TODO: Should Piece be reading config directly from it's parent GameState like it is right now...?
+-- TODO: Decide on defualt values, and tweak the test game instead of the default values when debugging
 local CONFIG_TEMPLATE = {
     maxUpwardKicks = 3, -- Must be whole number
 
@@ -28,12 +29,14 @@ local CONFIG_TEMPLATE = {
     maxLockActions = 15, -- 15 is the standard for Turbo Fat and that other game (https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/project/src/main/puzzlez/piece/piece-speeds.gd#L14)
 
     -- Speed
-    fallRateSeconds = 2, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
+    fallRateSeconds = 1, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
+    fallPostSquishDelaySeconds = 1.5,
     moveRepeatDelaySeconds = 0.35, -- How long a direction needs to be held until it starts repeating the movement. False to skip the initial delay
     moveRepeatRateSeconds = 0.04, -- How often to move when a driection is held down. False to disable subsequent repeats after initial repeat.
     moveRepeatDistance = 1, -- Distance in units to move the piece on a repeat
     softDropRepeatDelaySeconds = 0.35,
-    softDropRepeatRateSeconds = 0.04
+    softDropRepeatRateSeconds = 0.04,
+    softDropRepeatPostSquishDelaySeconds = 0.35,
 }
 
 ------------------------

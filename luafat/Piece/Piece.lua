@@ -50,7 +50,7 @@ function Piece.new(gameStatePrivate, pieceType)
         lockButton = false,
 
         -- Piece:_tickFallTimer()
-        fallTimer = 0, -- Counts up
+        fallTimer = 0, -- Counts up TODO Needs a new name, since it counts up
 
         -- == LEVEL 2 ==
         -- Piece:_resetUpwardKicksIfLowestRowSoFar()
@@ -64,8 +64,10 @@ function Piece.new(gameStatePrivate, pieceType)
     self.game = gameStatePrivate                          -- Pointer to the GameState that created it
     self.type = registry[pieceType]                -- Private data of it's PieceType
 
-    self.softDropButtonElapsed = 0
+    -- Owned by self._dropOrApplyGravityOrIncreaseLockTimer()
+    self.softDropDebounceTimer = 0
 
+    -- TODO: Everything above this line can be defined in one setmetatable function, and then the line below can ran after
     self.horizontalMovement = horizontalMovement.new(self)
 
     setmetatable(self, Piece)
@@ -254,6 +256,11 @@ function Piece:_resetFallTimer()
     self.fallTimer = 0
 end
 
+-- TODO: Make fall timer an actual timer that counts down so this can be replaces with a simple = statement, removing the fallRate arg in the process
+function Piece:setFallTimer(seconds, fallRate)
+    self.fallTimer = fallRate - seconds
+end
+
 function Piece:_tickLockTimer(dt)
     self.lockTimer = self.lockTimer + dt
 end
@@ -352,12 +359,13 @@ end
 
 -- Applies gravity if on the ground, otherwise increases the lock timer
 -- TODO: Rename?
+-- TODO: Move all of this an it's exclusive functions to it's own file, and have config passed as an argument
 function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDropAndLock, softDrop)
     local config = self.game.config
 
     -- Debounce soft drop
     local softDropPress
-    self.softDropButtonElapsed, softDropPress = debounce(self.softDropButtonElapsed, softDrop, dt, config.softDropRepeatRateSeconds, config.softDropRepeatDelaySeconds)
+    self.softDropDebounceTimer, softDropPress = debounce(self.softDropDebounceTimer, softDrop, dt, config.softDropRepeatRateSeconds, config.softDropRepeatDelaySeconds)
 
 
     if instantDropAndLock then
@@ -369,12 +377,13 @@ function Piece:_dropOrApplyGravityOrIncreaseLockTimer(dt, instantDrop, instantDr
     elseif self:_onGround() then
         if softDropPress == "press" and self:squish() then
             self:_resetLock()
-            -- TODO: Add a little configurable cooldown for gravity after a squish
+            self:setFallTimer(config.fallPostSquishDelaySeconds, self.game.config.fallRateSeconds) -- Post-squish gravity cooldown
+            self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds -- Manually set the delay until the next soft drop repeat
         -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
             -- self:_resetLock()
             -- TODO: Add a little configurable cooldown for gravity after a squish 
         else
-            -- TODO: Still on ground but squish was canceled, add squish timer to lock timer
+            -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer
             self:_tickLockTimer(dt)
         end
 
