@@ -7,10 +7,8 @@ T.__index = T
 --  INTERNAL  --
 ----------------
 
---------------------- MOVEMENT --
-
--- Moves as far directly downward as possible without squishing. 
--- Returns whether it was successful as a booleen.
+-- Moves as far directly downward as possible without squishing
+-- Returns whether it moved as a booleen
 function T:instantDrop()
     local piece = self.piece
     local dropDistance = piece:_maxSingleDirectionMoveDistance("down")
@@ -19,6 +17,7 @@ function T:instantDrop()
 end
 
 -- Returns success
+-- Assumes it starts on the ground
 -- TODO: return squish distance?
 -- TODO: Optimize by only checking units when absolutely necessary (not running a full move every time--maybe check if each unit along the bottom is unblocked, seprately from the permanent block?)
 -- TODO: Test dryRun and make sure it works
@@ -51,28 +50,16 @@ function T:squish(dryRun)
     end
 end
 
-
---------------------- GRAVITY --
-
 -- Returns whether the piece has fallen enough to move down
 function T:tickFallTimer(dt, fallRate)
-    self.fallTimer = self.fallTimer + dt
-    if fallRate and self.fallTimer >= fallRate then
-        self.fallTimer = self.fallTimer - fallRate
+    self.fallTimer = self.fallTimer - dt
+    if fallRate and self.fallTimer <= 0 then
+        self.fallTimer = self.fallTimer + fallRate
         return true
     end
     return false
 end
 
--- TODO: Is this used enough to justify itself
-function T:resetFallTimer()
-    self.fallTimer = 0
-end
-
--- TODO: Make fall timer an actual timer that counts down so this can be replaces with a simple = statement, removing the fallRate arg in the process
-function T:setFallTimer(seconds, fallRate)
-    self.fallTimer = fallRate - seconds
-end
 
 ------------------------
 --  FOR USE IN Piece  --
@@ -82,7 +69,7 @@ function T.new(piece)
     return setmetatable({
             piece = piece,
             softDropDebounceTimer = false, -- For debounce()
-            fallTimer = 0, -- Counts up TODO Needs a new name, and to count DOWN
+            fallTimer = 0, -- FIXME: Anticipated bug, piece will fall immeadiately upon spawning
     }, T)
 end
 
@@ -125,8 +112,8 @@ function T:step(inputs, config, dt)
     elseif piece:_onGround() then
         if debouncedSoftDrop == "press" and self:squish() then
             piece:_resetLock()
-            self:setFallTimer(config.fallPostSquishDelaySeconds, config.fallRateSeconds) -- Post-squish gravity cooldown
-            piece.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds -- Manually set the delay until the next soft drop repeat
+            self.fallTimer = config.fallPostSquishDelaySeconds
+            self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds -- Manually set the delay until the next soft drop repeat
         -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
             -- TODO same as above (maybe this could be merged into instant squish's if loop?)
         else
@@ -140,7 +127,7 @@ function T:step(inputs, config, dt)
     -- Soft Drop
     elseif debouncedSoftDrop then
         piece:_move(false, 0, 1)
-        self:resetFallTimer()
+        self.fallTimer = config.fallRateSeconds
         piece:_resetLock() -- TODO: Is this line needed?
 
 
