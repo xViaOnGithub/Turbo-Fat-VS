@@ -1,7 +1,6 @@
 -- TODO Just get rid of the levels thing...
 
 local registry = require("luafat.registry")
---local debounce = require("luafat.debounce") -- TODO remove if it is not still used after this file a split into multiple files.
 
 local horizontalMovement = require("luafat.Piece.horizontal_movement")
 local verticalMovement = require("luafat.Piece.vertical_movement")

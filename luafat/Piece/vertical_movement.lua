@@ -50,7 +50,6 @@ function T:squish(dryRun)
     end
 end
 
--- Returns whether the piece has fallen enough to move down
 function T:tickFallTimer(dt, fallRate)
     local result
     self.fallTimer, result = pulse(self.fallTimer, fallRate, dt, fallRate)
@@ -74,14 +73,12 @@ function T.new(piece)
     return setmetatable({
             piece = piece,
 
-            -- For debounce()
+            -- For pulse()
             softDropDebounceTimer = false,
-            fallTimer = false, -- FIXME: Anticipated bug, piece will fall immeadiately upon spawning
+            fallTimer = false
     }, T)
 end
 
--- Applies gravity if on the ground, otherwise increases the lock timer
--- TODO: Move all of this an it's exclusive functions to it's own file, and have config passed as an argument
 function T:step(inputs, config, dt)
     local piece = self.piece
 
@@ -116,7 +113,7 @@ function T:step(inputs, config, dt)
     -- On Ground; Squishing & Lock Timer 
     -- TODO: Also this post-squish gravity cooldown needs to be reset, when? 
     elseif piece:_onGround() then
-        if debouncedSoftDrop == "press" and self:squish() then
+        if debouncedSoftDrop == "start" and self:squish() then
             piece:_resetLock()
             self.fallTimer = config.fallPostSquishDelaySeconds
             self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds -- Manually set the delay until the next soft drop repeat

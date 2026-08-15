@@ -81,7 +81,7 @@ function T:_updateBuffer(direction, lastDirection, dt, config)
     local autoRepeat
     self.directionDebounce, autoRepeat = pulse(self.directionDebounce, direction, dt, config.moveRepeatRateSeconds, config.moveRepeatDelaySeconds)
 
-    if autoRepeat == "press" then
+    if autoRepeat == "start" then
         self.moveBuffer = direction -- One column in new direction
     elseif autoRepeat == "repeat" then
         self.moveBuffer = self.moveBuffer + (config.moveRepeatDistance * direction) -- Add columns in direction based on config

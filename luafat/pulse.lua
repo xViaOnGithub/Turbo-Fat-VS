@@ -3,7 +3,7 @@ HOW TO USE:
 foo, bar = pulse(foo, baz, dt, 2, 3)
 
 baz             -- Truey once baz becomes truey, 3 seconds in, and evey 2 seconds after that
-baz == "press"  -- Truey once when baz becomes active; Debounce
+baz == "start"  -- Truey once when baz becomes active; Debounce
 baz == "repeat" -- Truey once after 3 seconds, then once every two seconds
 baz == false    -- Truey when baz is active, but there is no "repeat" or "press"
 baz ~= nil      -- Truey when baz is truey
@@ -17,7 +17,7 @@ local function pulse(timer, isActive, dt, repeatDelay, initialRepeatDelay)
         return false, nil -- false instead of nil to maintain table shapes, so you're not constantly creating and destroying keys by using this function
 
     elseif type(timer) ~= "number" then -- Just began (timer was nil or false)
-        return initialRepeatDelay or repeatDelay or math.huge, "press"
+        return initialRepeatDelay or repeatDelay or math.huge, "start"
 
     else -- Was active step, too
         timer = timer - (dt or 0)
