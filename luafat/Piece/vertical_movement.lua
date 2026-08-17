@@ -108,10 +108,10 @@ function T:step(inputs, config, dt)
             piece:_tickLockTimer(dt)
         end
 
-
-    -- On Ground; Squishing & Lock Timer 
+    -- On Ground
     -- TODO: Also this post-squish gravity cooldown needs to be reset, when? 
     elseif piece:_onGround() then
+        -- Instant Squish
         if debouncedSoftDrop == "start" and self:squish() then
             piece:_resetLock()
             self.fallTimer = config.fallPostSquishDelaySeconds
@@ -119,24 +119,24 @@ function T:step(inputs, config, dt)
         -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
             -- TODO same as above (maybe this could be merged into instant squish's if loop?)
         else
-            -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer
+            -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer-- wait no actually this should be separate from locking entirely and just when not squishing
             piece:_tickLockTimer(dt)
         end
 
+    -- Piece is floating
+    else
+        -- Soft Drop
+        if debouncedSoftDrop then
+            piece:_move(false, 0, 1)
+            self.fallTimer = config.fallRateSeconds
+            piece:_resetLock()
+        end
 
-    -- TODO: The final two conditions share code, maybe merge them under `else`?
-
-    -- Soft Drop
-    elseif debouncedSoftDrop then
-        piece:_move(false, 0, 1)
-        self.fallTimer = config.fallRateSeconds
-        piece:_resetLock() -- TODO: Is this line needed?
-
-
-    -- Gravity
-    elseif self:tickFallTimer(dt, config.fallRateSeconds) then
-        piece:_move(false, 0, 1)
-        piece:_resetLock()
+        -- Gravity
+        if self:tickFallTimer(dt, config.fallRateSeconds) then
+            piece:_move(false, 0, 1)
+            piece:_resetLock()
+        end
     end
 end
 
