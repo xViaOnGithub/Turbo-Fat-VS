@@ -46,8 +46,6 @@ function Piece.new(gameStatePrivate, pieceType)
             column      = 1,
 
             -- == LEVEL 3: BASIC ACTIONS ==
-            lockTimer = 0, -- Counts up
-            lockActions = 0, -- Counts up
             lockButton = false,
 
             -- == LEVEL 2 ==
@@ -64,6 +62,9 @@ function Piece.new(gameStatePrivate, pieceType)
 
     self.horizontalMovement = horizontalMovement.new(self)
     self.verticalMovement = verticalMovement.new(self)
+
+    -- Initializes self.lockTimer, self lockActions
+    self._resetLock(self)
 
     return self
 end
@@ -130,7 +131,7 @@ end
 
 
 function Piece:_isLocked()
-    return self.lockButton or self.lockTimer >= self.game.config.lockTimerSeconds or self.lockActions >= self.game.config.lockActions
+    return self.lockButton or self.lockTimer <= 0 or self.lockActions >= self.game.config.lockActions
 end
 
 
@@ -228,8 +229,13 @@ function Piece:_lockAction(count, skipGroundCheck)
 end
 
 function Piece:_resetLock()
+    --[[
+    if not length then
+        error("reset lock function called without an arg", 2) -- DEBUG
+    end
+    --]]
     self.lockActions = 0
-    self.lockTimer   = 0
+    self.lockTimer   = self.game.config.lockTimerSeconds
 end
 
 function Piece:manualLock()
@@ -241,7 +247,7 @@ end
 
 
 function Piece:_tickLockTimer(dt)
-    self.lockTimer = self.lockTimer + dt
+    self.lockTimer = self.lockTimer - dt
 end
 
 
