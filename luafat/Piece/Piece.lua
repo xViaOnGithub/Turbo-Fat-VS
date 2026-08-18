@@ -130,7 +130,7 @@ end
 
 
 function Piece:_isLocked()
-    return self.lockButton or self.lockTimer >= self.game.config.lockDelaySeconds or self.lockActions >= self.game.config.maxLockActions
+    return self.lockButton or self.lockTimer >= self.game.config.lockTimerSeconds or self.lockActions >= self.game.config.lockActions
 end
 
 

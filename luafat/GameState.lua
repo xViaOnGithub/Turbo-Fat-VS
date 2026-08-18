@@ -25,8 +25,8 @@ local CONFIG_TEMPLATE = {
     maxUpwardKicks = 3, -- Must be whole number
 
     -- Locking
-    lockDelaySeconds = 1, -- 
-    maxLockActions = 15, -- 15 is the standard for Turbo Fat and that other game (https://github.com/Poobslag/turbofat/blob/b34a1dc14322d80b07aed0dc6d3042e24385ea73/project/src/main/puzzlez/piece/piece-speeds.gd#L14)
+    lockTimerSeconds = 1, -- number
+    lockActions = 15, -- Turbo Fat tweaks this based on level speed, and 15 is the standard for that other game
 
     -- Speed
     fallRateSeconds = 1, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
@@ -310,7 +310,7 @@ function GameState:getGridAndPiece()
     local private = registry[self]
 
     if private.currentPiece then
-        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockDelaySeconds), private.currentPiece:_maxSingleDirectionMoveDistance("down"), private.currentPiece.verticalMovement.getSquishDropDistance()
+        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockTimerSeconds), private.currentPiece:_maxSingleDirectionMoveDistance("down"), private.currentPiece.verticalMovement.getSquishDropDistance()
     else
         return private.grid, {}, 0, 0, 0
     end
