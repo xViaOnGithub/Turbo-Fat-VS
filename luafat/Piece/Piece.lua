@@ -345,7 +345,9 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     self.horizontalMovement:step(inputs, config, dt)
     self.verticalMovement:step(inputs, config, dt)
 
-    if self:_placeIfLocked() then
+    -- TODO: Lock updating
+
+    if self:_onGround() and self:_placeIfLocked() then -- TEMPORARY Bandage fix for piece can lock in mid-air, the source of the problem still needs to be adressed! TODO
         return true -- Delete the piece
     end
 
