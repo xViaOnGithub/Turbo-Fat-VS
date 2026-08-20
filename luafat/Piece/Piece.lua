@@ -343,9 +343,18 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
     self:_lockAction(self.horizontalMovement:step(inputs, config, dt),  true) -- TODO: remove ground check from this lock function
-    self.verticalMovement:step(inputs, config, dt)
 
-    -- TODO: Lock updating
+    -- TODO: lockInstruction needs a better name
+    local lockInstruction = self.verticalMovement:step(inputs, config, dt)
+    if lockInstruction == "tick" then
+        self:_tickLockTimer(dt)
+    elseif lockInstruction == "reset" then
+        self:_resetLock()
+    elseif lockInstruction == "manual" then
+        self:manualLock()
+    end
+
+    -- TODO: Lock updating here, seprately from the logic functions above
 
     if self:_onGround() and self:_placeIfLocked() then -- TEMPORARY Bandage fix for piece can lock in mid-air, the source of the problem still needs to be adressed! TODO
         return true -- Delete the piece

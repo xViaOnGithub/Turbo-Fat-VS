@@ -78,6 +78,13 @@ function T.new(piece)
     }, T)
 end
 
+-- Returns a what to do with the lock:
+--[[
+ - "tick" to decrement the lock timer
+ - "reset" to reset the lock
+ - "manual" to lock immeadiately from player input
+ - false to do nothing
+--]]
 function T:step(inputs, config, dt)
     local piece = self.piece
 
@@ -98,14 +105,11 @@ function T:step(inputs, config, dt)
 
         -- Locking
         if inputs.lock then
-            -- Lock instantly during a Hard Drop
-            piece:manualLock()
+            return "manual" -- Lock instantly during a Hard Drop
         elseif pieceMoved then
-            -- Reset lock if the piece was moved down
-            piece:_resetLock()
+            return "reset" -- Reset lock if the piece was moved down
         else
-            -- Piece didn't move, tick lock timer
-            piece:_tickLockTimer(dt)
+            return "tick" -- Piece didn't move, tick lock timer
         end
 
     -- On Ground
@@ -113,30 +117,35 @@ function T:step(inputs, config, dt)
     elseif piece:_onGround() then
         -- Instant Squish
         if debouncedSoftDrop == "start" and self:squish() then
-            piece:_resetLock()
             self.fallTimer = config.fallPostSquishDelaySeconds
-            self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds -- Manually set the delay until the next soft drop repeat
+            self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds
+            return "reset"
+        -- Manually set the delay until the next soft drop repeat
         -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
             -- TODO same as above (maybe this could be merged into instant squish's if loop?)
         else
             -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer-- wait no actually this should be separate from locking entirely and just when not squishing
-            piece:_tickLockTimer(dt)
+            return "tick"
         end
 
     -- Piece is floating
     else
+        local movedDown
+
         -- Soft Drop
         if debouncedSoftDrop then
             piece:_move(false, 0, 1)
             self.fallTimer = config.fallRateSeconds
-            piece:_resetLock()
+            movedDown = true
         end
 
         -- Gravity
         if self:tickFallTimer(dt, config.fallRateSeconds) then
             piece:_move(false, 0, 1)
-            piece:_resetLock()
+            movedDown = true
         end
+
+        return MovedDown and "reset"
     end
 end
 
