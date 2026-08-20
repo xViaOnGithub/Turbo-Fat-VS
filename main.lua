@@ -35,6 +35,7 @@ end
 
 
 function love.update(dt)
+    --[[
     players[1].game:step(dt, {
             left = controls.left:isPressed(),
             right = controls.right:isPressed(), 
@@ -45,7 +46,7 @@ function love.update(dt)
             softDrop = controls.down:isPressed(),
             lock = controls.up:isPressed()
         })
-    --[[
+    --]]
     players[1].game:step(dt, {
             left = love.keyboard.isDown("a"),
             right = love.keyboard.isDown("d"),
@@ -56,7 +57,6 @@ function love.update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
         })
-    --]]
 end
 
 
