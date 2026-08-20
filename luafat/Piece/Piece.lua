@@ -342,7 +342,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
     -- TODO: flip rollback
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
-    self.horizontalMovement:step(inputs, config, dt)
+    self:_lockAction(self.horizontalMovement:step(inputs, config, dt),  true) -- TODO: remove ground check from this lock function
     self.verticalMovement:step(inputs, config, dt)
 
     -- TODO: Lock updating
