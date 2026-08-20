@@ -48,6 +48,11 @@ function Piece.new(gameStatePrivate, pieceType)
             -- == LEVEL 3: BASIC ACTIONS ==
             lockButton = false,
 
+
+            -- -- debug
+            -- lockActions = 99999999,
+            -- lockTimer = 99999999,
+
             -- == LEVEL 2 ==
             -- Piece:_resetUpwardKicksIfLowestRowSoFar()
             furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
@@ -64,7 +69,7 @@ function Piece.new(gameStatePrivate, pieceType)
     self.verticalMovement = verticalMovement.new(self)
 
     -- Initializes self.lockTimer, self lockActions
-    self._resetLock(self)
+    self:_resetLock()
 
     return self
 end
@@ -219,21 +224,13 @@ function Piece:_onGround()
     return self:_maxSingleDirectionMoveDistance("down", 1) == 0
 end
 
--- Reset the lock timer, and add one lock action if on the ground
-function Piece:_lockAction(count, skipGroundCheck)
-    count = count or 1
-    if (not skipGroundCheck) and self:_onGround() then
-        self.lockActions = self.lockActions + count
-    end
-    self.lockTimer = 0
+-- Reset the lock timer, and add one lock action
+function Piece:_lockAction(count)
+    self.lockActions = self.lockActions + (count or 1)
+    self.lockTimer = self.game.config.lockTimerSeconds
 end
 
 function Piece:_resetLock()
-    --[[
-    if not length then
-        error("reset lock function called without an arg", 2) -- DEBUG
-    end
-    --]]
     self.lockActions = 0
     self.lockTimer   = self.game.config.lockTimerSeconds
 end
@@ -242,15 +239,9 @@ function Piece:manualLock()
     self.lockButton = true
 end
 
-
-
-
-
 function Piece:_tickLockTimer(dt)
     self.lockTimer = self.lockTimer - dt
 end
-
-
 
 function Piece:_place()
     for _, v in pairs(self:_getUnits()) do
@@ -292,7 +283,10 @@ function Piece:rotate(shapeOffset)
         if ( (not upwardKick) or (self.upwardKicks < self.game.config.maxUpwardKicks) ) and
             self:_move(false, offset.column, offset.row, nil, nil, newShape) then
             self.upwardKicks = self.upwardKicks + (upwardKick and 1 or 0) -- Track upward kicks
-            self:_lockAction()
+            if self:_onGround() then
+                self:_lockAction()
+            end
+
             return true
         end
     end
@@ -312,13 +306,6 @@ function Piece:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePres
     end
 end
 
-function Piece:_placeIfLocked()
-    if self:_isLocked() then
-        self:_place()
-        return true
-    end
-    return false
-end
 
 -- If the piece has moved further down than it has so far, reset the upward kick tracker
 function Piece:_resetUpwardKicksIfLowestRowSoFar()
@@ -341,8 +328,13 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     local config = self.game.config -- PLACEHOLDER for config being passed into the piece on creation
 
     -- TODO: flip rollback
+    -- TODO: Split this off into it's own script
     self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
-    self:_lockAction(self.horizontalMovement:step(inputs, config, dt),  true) -- TODO: remove ground check from this lock function
+
+    local lockActionsFromHz = self.horizontalMovement:step(inputs, config, dt)
+    if lockActionsFromHz then
+        self:_lockAction(lockActionsFromHz) -- TODO: remove ground check from this lock function
+    end
 
     -- TODO: lockInstruction needs a better name
     local lockInstruction = self.verticalMovement:step(inputs, config, dt)
@@ -356,7 +348,8 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
     -- TODO: Lock updating here, seprately from the logic functions above
 
-    if self:_onGround() and self:_placeIfLocked() then -- TEMPORARY Bandage fix for piece can lock in mid-air, the source of the problem still needs to be adressed! TODO
+    if self:_isLocked() then
+        self:_place()
         return true -- Delete the piece
     end
 
