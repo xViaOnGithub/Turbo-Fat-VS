@@ -88,6 +88,9 @@ function T:_updateBuffer(direction, lastDirection, dt, config)
     end
 end
 
+-- FIXME: Piece can exceed max lock actions by continuing to move even once it's too high
+-- Returns the change in columns
+-- TODO: Should accept an arg for max lockable actions it can take
 function T:_movePieceWithBuffer(piece)
     if self.moveBuffer == 0 then
         return
@@ -102,14 +105,16 @@ function T:_movePieceWithBuffer(piece)
         directionString = "left"
     end
 
+    -- TODO: distance gets signed but groundedDistance does not?? They should either both be signed, or neither gets signed 
     local distance, groundedDistance = piece:_maxSingleDirectionMoveDistance(directionString, math.abs(self.moveBuffer))
+    distance = distance * bufferSign
 
-    if distance > 0 then
-        piece:_move(false, distance * bufferSign)
-        piece:_lockAction(groundedDistance,  true)
-
-        self.moveBuffer = self.moveBuffer - (distance * bufferSign)
+    if distance ~= 0 then
+        piece:_move(false, distance)
+        self.moveBuffer = self.moveBuffer - distance
     end
+
+    return groundedDistance
 end
 
 
@@ -118,14 +123,17 @@ end
 --  FOR USE IN Piece  --
 ------------------------
 
--- TODO: Flag to skip actually moving and just calculate buffer
+-- Returns lockable actions taken
+-- TODO: should have a parameter for most lock actions it's allowed to take
 function T:step(inputs, config, dt)
     local direction = self:_getDirection(inputs, dt)
 
     self:_updateBuffer(direction, self.lastDirection, dt, config)
-    self:_movePieceWithBuffer(self.piece)
+    local lockActionsAdded = self:_movePieceWithBuffer(self.piece)
 
     self.lastDirection = direction
+
+    return lockActionsAdded
 end
 
 
