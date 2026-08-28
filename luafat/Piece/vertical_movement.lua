@@ -145,7 +145,7 @@ function T:step(inputs, config, dt)
             movedDown = true
         end
 
-        return MovedDown and "reset"
+        return movedDown and "reset"
     end
 end
 
