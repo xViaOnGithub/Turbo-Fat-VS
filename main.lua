@@ -93,7 +93,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
     for i,v in pairs(grid) do -- For every row
         for i2,v2 in pairs(v) do -- For every unit
             if v2 then
-                setColorFromFlavor(v2)
+                setColorFromFlavor(v2.flavor)
             else
                 love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
             end

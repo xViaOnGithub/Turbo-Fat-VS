@@ -174,6 +174,7 @@ function Private.new(public, pieceTypes, config)
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
 
     self.grid = generateGrid(9, 20) -- TODO: Make grid configurable and an object
+    self.gridPieces = setmetatable({}, {__mode='v'}) -- An array with weak values used to store metadata of placed pieces
 
 
     setmetatable(self, Private)
