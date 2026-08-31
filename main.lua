@@ -8,7 +8,7 @@ local controls, players
 
 
 
-function love.load()    
+function love.load()
     players = {
         {
             game = LuaFat.newGame(pieces),
@@ -107,14 +107,14 @@ local function drawGame(game, x, y, scaleX, scaleY)
     --]]
 
     -- Next 9 pieces
-    for i,pieceType,pieceCounter in game:eachBagItem() do
+    for i,pieceType,_,bagCounter in game:eachBagItem() do
         if i > 9 then break end
 
         -- Backround, color is based on counter
-        if pieceCounter % 2 == 0 then
-            love.graphics.setColor(0.25, 0.25, 0.25) -- Dark Gray
+        if bagCounter % 2 == 0 then
+            love.graphics.setColor(0.4, 0.4, 0.4)
         else
-            love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
+            love.graphics.setColor(0.5, 0.5, 0.5)
         end
         love.graphics.rectangle("fill", x + 200, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
 

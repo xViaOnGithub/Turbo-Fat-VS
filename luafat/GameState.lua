@@ -134,13 +134,18 @@ function Private:placeholderNewBag()
     -- Add that random key to the lists
     table.insert(types, extra)
 
+    self.bagCounter = (self.bagCounter or 0) + 1
+
     -- Add references to the cooresponding PieceTypes to the bag in a random order
     for i = 9, 1, -1 do
         local key = math.random(i) -- TODO: Save to use as the next seed, and save final seed between function calls, and allow setting initial seed? only if seed algorithym is consistant across platforms tho
+
         self.bagEntryCounter = (self.bagEntryCounter or 0) + 1
+
         table.insert(bag, {
                 pieceType = types[key],
-                counter = self.bagEntryCounter
+                pieceCounter = self.bagEntryCounter,
+                bagCounter = self.bagCounter
             })
         table.remove(types, key)
     end
@@ -322,7 +327,7 @@ end
 
 -- Use in a for loop
 -- Assumes bag is a flat array
--- Index, piece type, counter
+-- Index, piece type, what # piece it is, what # bag it is
 function GameState:eachBagItem()
     local bag = registry[self].bag
     local i = 0
@@ -330,7 +335,7 @@ function GameState:eachBagItem()
         i = i + 1
         if i <= #bag then
             local bagEntry = bag[i]
-            return i, bagEntry.pieceType, bagEntry.counter
+            return i, bagEntry.pieceType, bagEntry.pieceCounter, bagEntry.bagCounter
         end
     end
 end
