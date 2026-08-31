@@ -137,7 +137,11 @@ function Private:placeholderNewBag()
     -- Add references to the cooresponding PieceTypes to the bag in a random order
     for i = 9, 1, -1 do
         local key = math.random(i) -- TODO: Save to use as the next seed, and save final seed between function calls, and allow setting initial seed? only if seed algorithym is consistant across platforms tho
-        table.insert(bag, types[key])
+        self.bagEntryCounter = (self.bagEntryCounter or 0) + 1
+        table.insert(bag, {
+                pieceType = types[key],
+                counter = self.bagEntryCounter
+            })
         table.remove(types, key)
     end
 
@@ -169,7 +173,7 @@ function Private.new(public, pieceTypes, config)
 
     setmetatable(self, Private)
 
-    self:placeholderNewBag() -- Ran after the metatable is set
+    self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
     return self
 end
 
@@ -251,7 +255,7 @@ function GameState:step(dt, inputs)
             end
 
             -- PLACEHOLDER for bag logic
-            private.currentPiece = Piece.new(private, bag[1])
+            private.currentPiece = Piece.new(private, bag[1].pieceType)
             table.remove(bag, 1)
 
             -- PLACEHOLDER game over logic
@@ -318,13 +322,15 @@ end
 
 -- Use in a for loop
 -- Assumes bag is a flat array
+-- Index, piece type, counter
 function GameState:eachBagItem()
     local bag = registry[self].bag
     local i = 0
     return function()
         i = i + 1
         if i <= #bag then
-            return i, bag[i]
+            local bagEntry = bag[i]
+            return i, bagEntry.pieceType, bagEntry.counter
         end
     end
 end

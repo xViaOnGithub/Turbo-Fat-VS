@@ -100,18 +100,27 @@ local function drawGame(game, x, y, scaleX, scaleY)
     end
 
     ------------- Bag
+    --[[
     -- Backround
     love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
     love.graphics.rectangle("fill", x + 200, y, 3 * scaleX * 0.5, 35 * scaleY * 0.5)
+    --]]
 
     -- Next 9 pieces
-    love.graphics.setColor(1, 1, 0)
-    for i,v in game:eachBagItem() do
+    for i,pieceType,pieceCounter in game:eachBagItem() do
         if i > 9 then break end
+
+        -- Backround, color is based on counter
+        if pieceCounter % 2 == 0 then
+            love.graphics.setColor(0.25, 0.25, 0.25) -- Dark Gray
+        else
+            love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
+        end
+        love.graphics.rectangle("fill", x + 200, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
 
         -- Set color from flavor
         -- TODO: Use a dictionary instead of an elseif chain
-        local flavor = v:getFlavor()
+        local flavor = pieceType:getFlavor()
         if flavor == "bread" then
             love.graphics.setColor(1, 0.5, 0) -- Orange
         elseif flavor == "chocolate" then
@@ -124,7 +133,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
             love.graphics.setColor(1, 0, 1) -- Purple (Fallback)
         end
 
-        for c,r in v:eachUnitInShape() do
+        for c,r in pieceType:eachUnitInShape() do
             love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 200, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
         end
     end
