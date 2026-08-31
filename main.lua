@@ -60,6 +60,31 @@ function love.update(dt)
     --
 end
 
+
+-- TODO: All of this flavor color stuff is a PLACEHOLDER for flavor objects that will be assigned color metadata outside of the LuaFat module
+local fallbackColor = {1, 0, 1}  -- Magenta
+local flavorColors = setmetatable(
+    {
+        ["strawberry"] = {1, 0.5, 0.5}, -- Pink
+        ["chocolate"] = {0.5, 0.25, 0}, -- Brown
+        ["cream"] = {1, 1, 1}, -- White
+        ["bread"] = {1, 0.5, 0} -- Orange
+    },
+    {
+        __index = function() return fallbackColor end
+    })
+-- TODO: Test if this is safe with no flavor given
+local function setColorFromFlavor(flavor, factor, alpha)
+    factor = factor or 1
+    local color = flavorColors[flavor]
+    love.graphics.setColor(
+        color[1] * factor,
+        color[2] * factor,
+        color[3] * factor,
+        alpha or 1
+    )
+end
+
 -- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 local function drawGame(game, x, y, scaleX, scaleY)
     local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor = game:getGridAndPiece()
@@ -80,32 +105,16 @@ local function drawGame(game, x, y, scaleX, scaleY)
 
     ------------- Player Piece
 
-    -- Set color from flavor
-    -- BOILDERPLATE
-    -- TODO: Use a dictionary instead of an elseif chain
-    local pieceColor
-    if pieceFlavor == "bread" then
-        pieceColor = {1, 0.5, 0} -- Orange
-    elseif pieceFlavor == "chocolate" then
-        pieceColor = {0.5, 0.25, 0} -- Brown
-    elseif pieceFlavor == "strawberry" then
-        pieceColor = {1, 0.5, 0.5} -- Pink
-    elseif pieceFlavor == "cream" then
-        pieceColor = {1, 1, 1} -- While
-    else
-        pieceColor = {1, 0, 1} -- Purple (Fallback)
-    end
-
     -- Draw player piece
     for _,v in pairs(pieceUnits) do
-        --love.graphics.setColor(0, 1 * pieceLockTimer, 0) -- Starts Green, fades to Black
-        love.graphics.setColor(pieceColor[1]*(1-pieceLockTimer), pieceColor[2]*(1-pieceLockTimer), pieceColor[3]*(1-pieceLockTimer))
+        setColorFromFlavor(pieceFlavor, 1 - pieceLockTimer)
+        -- love.graphics.setColor(pieceColor[1]*(1-pieceLockTimer), pieceColor[2]*(1-pieceLockTimer), pieceColor[3]*(1-pieceLockTimer))
 
         love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY)
 
         -- Instant drop preview
         if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
-            love.graphics.setColor(pieceColor[1]*(1-pieceLockTimer), pieceColor[2]*(1-pieceLockTimer), pieceColor[3]*(1-pieceLockTimer), 0.5) -- Translucent
+            setColorFromFlavor(pieceFlavor, 1, 0.5)
             love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
         end
 
@@ -137,21 +146,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
         end
         love.graphics.rectangle("fill", x + 200, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
 
-        -- Set color from flavor
-        -- BOILDERPLATE
-        -- TODO: Use a dictionary instead of an elseif chain
-        local flavor = pieceType:getFlavor()
-        if flavor == "bread" then
-            love.graphics.setColor(1, 0.5, 0) -- Orange
-        elseif flavor == "chocolate" then
-            love.graphics.setColor(0.5, 0.25, 0) -- Brown
-        elseif flavor == "strawberry" then
-            love.graphics.setColor(1, 0.5, 0.5) -- Pink
-        elseif flavor == "cream" then
-            love.graphics.setColor(1, 1, 1) -- While
-        else
-            love.graphics.setColor(1, 0, 1) -- Purple (Fallback)
-        end
+        setColorFromFlavor(pieceType:getFlavor())
 
         for c,r in pieceType:eachUnitInShape() do
             love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 200, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
