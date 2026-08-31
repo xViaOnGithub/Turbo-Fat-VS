@@ -340,6 +340,34 @@ function GameState:eachBagItem()
     end
 end
 
+-- For use in for loop
+-- TODO: What happens if this is called but there are no rows in grid?
+function GameState:eachGridCell()
+    local grid = registry[self].grid
+    local rk, ck
+
+    -- Get the first grid row that exists
+    rk = next(grid)
+
+    return function()
+        local cell
+        ck, cell = next(grid[rk], ck)
+
+        -- Start iterating the next row if the current one is out of columns; Return if out of rows
+        while not ck do
+            rk = next(grid, rk) -- Next row
+            if not rk then return end -- Return if out of rows
+            ck, cell = next(grid[rk], ck) -- Next column
+        end
+
+        -- Returns column key, row key, is empty?, flavor
+        if cell then
+            return ck, rk, false, cell.flavor
+        else -- Cell is empty
+            return ck, rk, true
+        end 
+    end
+end
 
 
 return GameState

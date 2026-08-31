@@ -90,16 +90,15 @@ local function drawGame(game, x, y, scaleX, scaleY)
     local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor = game:getGridAndPiece()
 
     ------------- Grid
-    for i,v in pairs(grid) do -- For every row
-        for i2,v2 in pairs(v) do -- For every unit
-            if v2 then
-                setColorFromFlavor(v2.flavor)
-            else
-                love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
-            end
-
-            love.graphics.rectangle("fill", ( (i2 - 1) * scaleX ) + x, ( (i - 1) * scaleY ) + y, scaleX, scaleY)
+    for c,r,empty,flavor in game:eachGridCell() do
+        if empty then
+            -- Backround color
+            love.graphics.setColor(0.5, 0.5, 0.5)
+        else
+            setColorFromFlavor(flavor)
         end
+
+        love.graphics.rectangle("fill", ( (c - 1) * scaleX ) + x, ( (r - 1) * scaleY ) + y, scaleX, scaleY)
     end
 
 
