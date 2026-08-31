@@ -105,7 +105,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
 
         -- Instant drop preview
         if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
-            love.graphics.setColor(1, 0, 0, 0.5) -- Translucent Red
+            love.graphics.setColor(pieceColor[1]*(1-pieceLockTimer), pieceColor[2]*(1-pieceLockTimer), pieceColor[3]*(1-pieceLockTimer), 0.5) -- Translucent
             love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
         end
 
