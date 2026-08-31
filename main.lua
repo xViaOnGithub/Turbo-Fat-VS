@@ -60,13 +60,11 @@ function love.update(dt)
     --
 end
 
-
-
 -- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 local function drawGame(game, x, y, scaleX, scaleY)
-    local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance = game:getGridAndPiece()
+    local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor = game:getGridAndPiece()
 
-    -- Draw grid
+    ------------- Grid
     for i,v in pairs(grid) do -- For every row
         for i2,v2 in pairs(v) do -- For every unit
             if v2 then
@@ -79,9 +77,30 @@ local function drawGame(game, x, y, scaleX, scaleY)
         end
     end
 
+
+    ------------- Player Piece
+
+    -- Set color from flavor
+    -- BOILDERPLATE
+    -- TODO: Use a dictionary instead of an elseif chain
+    local pieceColor
+    if pieceFlavor == "bread" then
+        pieceColor = {1, 0.5, 0} -- Orange
+    elseif pieceFlavor == "chocolate" then
+        pieceColor = {0.5, 0.25, 0} -- Brown
+    elseif pieceFlavor == "strawberry" then
+        pieceColor = {1, 0.5, 0.5} -- Pink
+    elseif pieceFlavor == "cream" then
+        pieceColor = {1, 1, 1} -- While
+    else
+        pieceColor = {1, 0, 1} -- Purple (Fallback)
+    end
+
     -- Draw player piece
     for _,v in pairs(pieceUnits) do
-        love.graphics.setColor(0, 1 * pieceLockTimer, 0) -- Starts Green, fades to Black
+        --love.graphics.setColor(0, 1 * pieceLockTimer, 0) -- Starts Green, fades to Black
+        love.graphics.setColor(pieceColor[1]*(1-pieceLockTimer), pieceColor[2]*(1-pieceLockTimer), pieceColor[3]*(1-pieceLockTimer))
+
         love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY)
 
         -- Instant drop preview
@@ -119,6 +138,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
         love.graphics.rectangle("fill", x + 200, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
 
         -- Set color from flavor
+        -- BOILDERPLATE
         -- TODO: Use a dictionary instead of an elseif chain
         local flavor = pieceType:getFlavor()
         if flavor == "bread" then

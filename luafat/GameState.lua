@@ -319,14 +319,13 @@ function GameState:getGridAndPiece()
     local private = registry[self]
 
     if private.currentPiece then
-        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockTimerSeconds), private.currentPiece:_maxSingleDirectionMoveDistance("down"), private.currentPiece.verticalMovement.getSquishDropDistance()
+        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockTimerSeconds), private.currentPiece:_maxSingleDirectionMoveDistance("down"), private.currentPiece.verticalMovement.getSquishDropDistance(), private.currentPiece.type.flavor
     else
-        return private.grid, {}, 0, 0, 0
+        return private.grid, {}, 0, 0, 0, nil
     end
 end
 
 -- Use in a for loop
--- Assumes bag is a flat array
 -- Index, piece type, what # piece it is, what # bag it is
 function GameState:eachBagItem()
     local bag = registry[self].bag
@@ -339,6 +338,7 @@ function GameState:eachBagItem()
         end
     end
 end
+
 
 
 return GameState
