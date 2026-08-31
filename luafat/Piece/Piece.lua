@@ -246,7 +246,7 @@ end
 function Piece:_place()
     for _, v in pairs(self:_getUnits()) do
         if self.game:_getGridUnit(v.row, v.column) ~= nil then -- Don't write outside of the grid
-            self.game.grid[v.row][v.column] = true
+            self.game.grid[v.row][v.column] = self.type.flavor or true -- TODO: Instead of having fallback value "true", it should be mandatory for PieceTypes to have flavor objects(TODO) 
         end
     end
 end

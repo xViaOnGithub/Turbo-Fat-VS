@@ -93,7 +93,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
     for i,v in pairs(grid) do -- For every row
         for i2,v2 in pairs(v) do -- For every unit
             if v2 then
-                love.graphics.setColor(1, 1, 1) -- White
+                setColorFromFlavor(v2)
             else
                 love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
             end
@@ -108,7 +108,6 @@ local function drawGame(game, x, y, scaleX, scaleY)
     -- Draw player piece
     for _,v in pairs(pieceUnits) do
         setColorFromFlavor(pieceFlavor, 1 - pieceLockTimer)
-        -- love.graphics.setColor(pieceColor[1]*(1-pieceLockTimer), pieceColor[2]*(1-pieceLockTimer), pieceColor[3]*(1-pieceLockTimer))
 
         love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY)
 
@@ -128,11 +127,6 @@ local function drawGame(game, x, y, scaleX, scaleY)
     end
 
     ------------- Bag
-    --[[
-    -- Backround
-    love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
-    love.graphics.rectangle("fill", x + 200, y, 3 * scaleX * 0.5, 35 * scaleY * 0.5)
-    --]]
 
     -- Next 9 pieces
     for i,pieceType,_,bagCounter in game:eachBagItem() do
