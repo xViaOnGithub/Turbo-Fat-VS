@@ -360,9 +360,10 @@ function GameState:eachGridCell()
             ck, cell = next(grid[rk], ck) -- Next column
         end
 
-        -- Returns column key, row key, is empty?, flavor
+        -- Returns column key, row key, is empty?, flavor, up neighbor, down neighbor, left neighbor, right neighbor
+        -- TODO: Make neighbor detection it's own function to prevent boilerplate here
         if cell then
-            return ck, rk, false, cell.flavor
+            return ck, rk, false, cell.flavor, grid[rk-1] and grid[rk-1][ck] == cell, grid[rk+1] and grid[rk+1][ck] == cell, grid[rk][ck-1] == cell, grid[rk][ck+1] == cell
         else -- Cell is empty
             return ck, rk, true
         end 

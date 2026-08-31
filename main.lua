@@ -35,7 +35,7 @@ end
 
 
 function love.update(dt)
-    --[[
+    --[
     players[1].game:step(dt, {
             left = controls.left:isPressed(),
             right = controls.right:isPressed(), 
@@ -46,7 +46,7 @@ function love.update(dt)
             softDrop = controls.down:isPressed(),
             lock = controls.up:isPressed()
         })
-    --]]
+    --[[
     players[1].game:step(dt, {
             left = love.keyboard.isDown("a"),
             right = love.keyboard.isDown("d"),
@@ -57,7 +57,7 @@ function love.update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
         })
-    --
+    --]]
 end
 
 
@@ -90,15 +90,41 @@ local function drawGame(game, x, y, scaleX, scaleY)
     local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor = game:getGridAndPiece()
 
     ------------- Grid
-    for c,r,empty,flavor in game:eachGridCell() do
+    for c,r,empty,flavor,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
         if empty then
             -- Backround color
-            love.graphics.setColor(0.5, 0.5, 0.5)
+            love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
         else
             setColorFromFlavor(flavor)
         end
 
-        love.graphics.rectangle("fill", ( (c - 1) * scaleX ) + x, ( (r - 1) * scaleY ) + y, scaleX, scaleY)
+        local cellDrawOffsetX = (c - 1) * scaleX
+        local cellDrawOffsetY = (r - 1) * scaleY
+
+        love.graphics.rectangle("fill", cellDrawOffsetX + x, cellDrawOffsetY + y, scaleX, scaleY)
+
+
+        -- Draw lines connecting neighbors from same piece
+        love.graphics.setColor(0, 0, 0) -- Black
+        love.graphics.setLineWidth(5)
+        
+        
+        local centerX = x + cellDrawOffsetX + scaleX / 2
+        local centerY = y + cellDrawOffsetY + scaleY / 2
+        
+        if upNeighbor then
+            love.graphics.line(centerX, centerY, centerX, centerY - scaleY / 2)
+        end
+        -- WIP BELOW
+        if downNeighbor then
+            love.graphics.line(centerX, centerY, centerX, centerY + scaleY / 2)
+        end
+        if leftNeighbor then
+            love.graphics.line(centerX, centerY, centerX - scaleX / 2, centerY)
+        end
+        if rightNeighbor then
+            love.graphics.line(centerX, centerY, centerX + scaleX / 2, centerY)
+        end
     end
 
 
@@ -159,6 +185,7 @@ function love.draw()
 
     -- FPS Meter
     love.graphics.setColor(1, 0, 0)
+    love.graphics.setLineWidth(1)
     love.graphics.rectangle("line", 600, 30, (1 / 60) * 2000, 40) -- 60 fps line
     love.graphics.setColor(1, 1, 1)
     love.graphics.rectangle("fill", 600, 30, love.timer.getDelta() * 2000, 40)
