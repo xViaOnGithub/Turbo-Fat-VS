@@ -35,7 +35,7 @@ end
 
 
 function love.update(dt)
-    --
+    --[[
     players[1].game:step(dt, {
             left = controls.left:isPressed(),
             right = controls.right:isPressed(), 
@@ -46,7 +46,7 @@ function love.update(dt)
             softDrop = controls.down:isPressed(),
             lock = controls.up:isPressed()
         })
-    --[[
+    --]]
     players[1].game:step(dt, {
             left = love.keyboard.isDown("a"),
             right = love.keyboard.isDown("d"),
@@ -57,7 +57,7 @@ function love.update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
         })
-    --]]
+    --
 end
 
 
@@ -90,11 +90,13 @@ local function drawGame(game, x, y, scaleX, scaleY)
             love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
         end
 
+        --[[
         -- WIP Squish drop preview
         if pieceSquishDropDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
             love.graphics.setColor(0, 0, 1, 0.5) -- Translucent blue
             love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceSquishDropDistance) * scaleY ) + y, scaleX, scaleY)
         end
+        --]]
     end
 
     ------------- Bag
@@ -106,6 +108,22 @@ local function drawGame(game, x, y, scaleX, scaleY)
     love.graphics.setColor(1, 1, 0)
     for i,v in game:eachBagItem() do
         if i > 9 then break end
+
+        -- Set color from flavor
+        -- TODO: Use a dictionary instead of an elseif chain
+        local flavor = v:getFlavor()
+        if flavor == "bread" then
+            love.graphics.setColor(1, 0.5, 0) -- Orange
+        elseif flavor == "chocolate" then
+            love.graphics.setColor(0.5, 0.25, 0) -- Brown
+        elseif flavor == "strawberry" then
+            love.graphics.setColor(1, 0.5, 0.5) -- Pink
+        elseif flavor == "cream" then
+            love.graphics.setColor(1, 1, 1) -- While
+        else
+            love.graphics.setColor(1, 0, 1) -- Purple (Fallback)
+        end
+
         for c,r in v:eachUnitInShape() do
             love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 200, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
         end

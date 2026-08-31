@@ -466,7 +466,9 @@ pieces.T = LuaFat.newPiece(
         {nil,  true},
         {true, true, true},
     },
-    kickTables.T)
+    kickTables.T,
+    "bread"
+)
 
 
 pieces.U = LuaFat.newPiece(
@@ -474,7 +476,8 @@ pieces.U = LuaFat.newPiece(
         {true, nil, true},
         {true, true, true},
     },
-    kickTables.U
+    kickTables.U,
+    "bread"
 )
 
 -- TODO: Skip rotation here, make this it's only state
@@ -482,7 +485,9 @@ pieces.O = LuaFat.newPiece(
     {
         {true, true},
         {true, true},
-    }
+    },
+    nil,
+    "cream"
 )
 
 pieces.V = LuaFat.newPiece(
@@ -491,7 +496,8 @@ pieces.V = LuaFat.newPiece(
         {nil,  nil,  true},
         {nil,  nil,  true},
     },
-    kickTables.CKV
+    kickTables.CKV,
+    "cream"
 )
 
 pieces.Q = LuaFat.newPiece(
@@ -499,7 +505,8 @@ pieces.Q = LuaFat.newPiece(
         {true, true, true},
         {true, true},
     },
-    kickTables.Q
+    kickTables.Q,
+    "chocolate"
 )
 
 pieces.L = LuaFat.newPiece(
@@ -507,7 +514,8 @@ pieces.L = LuaFat.newPiece(
         {nil, nil, true},
         {true, true, true},
     },
-    kickTables.JLSZ
+    kickTables.JLSZ,
+    "chocolate"
 )
 
 pieces.P = LuaFat.newPiece(
@@ -515,7 +523,8 @@ pieces.P = LuaFat.newPiece(
         {true, true, true},
         {nil,  true, true},
     },
-    kickTables.P
+    kickTables.P,
+    "strawberry"
 )
 
 pieces.J = LuaFat.newPiece(
@@ -523,7 +532,8 @@ pieces.J = LuaFat.newPiece(
         {true},
         {true, true, true},
     },
-    kickTables.JLSZ
+    kickTables.JLSZ,
+    "strawberry"
 )
 
 -- TODO: S, Z, C, K 

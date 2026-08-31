@@ -64,7 +64,8 @@ function M.newGame(pieceTypes, config)
     return GameState.new(pieceTypes, config)
 end
 
-function M.newPiece(shape, kickTable)
+-- TODO: Make a flavor object
+function M.newPiece(shape, kickTable, flavor)
     -- TODO Adapt the old validation from above to this function for validation
 
     -- TODO: Improve/standardize this basic type check
@@ -79,7 +80,7 @@ function M.newPiece(shape, kickTable)
         error("bad argument #2: Expected a KickTable, got " .. type(kickTable), 2)
     end
     
-    return PieceType.new(shape, kickTable)
+    return PieceType.new(shape, kickTable, flavor)
 end
 
 function M.newKickTable(kicks)

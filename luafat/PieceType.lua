@@ -67,10 +67,11 @@ local Private = {}
 Private.__index = Private
 
 
-function Private.new(shape, kickTablePublic)
+function Private.new(shape, kickTablePublic, flavor)
     return setmetatable({
-        shapes = generateRotations(shape),
-        kickTable = registry[kickTablePublic]
+            shapes = generateRotations(shape),
+            kickTable = registry[kickTablePublic],
+            flavor = flavor
     }, Private)
 end
 
@@ -146,9 +147,9 @@ PieceType.__index = PieceType
 
 
 -- NOTE: when generating rotations, it treats the shape as a square with the width of the longer side. (Like a 2x3 will be treated as a 3x3 with a blank column to the right)
-function PieceType.new(shape, kickTable)
+function PieceType.new(shape, kickTable, flavor)
     local self = setmetatable({}, PieceType)
-    registry[self] = Private.new(shape, kickTable)
+    registry[self] = Private.new(shape, kickTable, flavor)
     return self
 end
 
@@ -174,6 +175,10 @@ function PieceType:eachUnitInShape(shapeIndex)
             return unit.column, unit.row
         end
     end
+end
+
+function PieceType:getFlavor()
+    return registry[self].flavor
 end
 
 return PieceType
