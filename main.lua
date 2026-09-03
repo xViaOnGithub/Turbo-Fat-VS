@@ -35,7 +35,7 @@ end
 
 
 function love.update(dt)
-    --[
+    --[[
     players[1].game:step(dt, {
             left = controls.left:isPressed(),
             right = controls.right:isPressed(), 
@@ -46,7 +46,7 @@ function love.update(dt)
             softDrop = controls.down:isPressed(),
             lock = controls.up:isPressed()
         })
-    --[[
+    --[[]]
     players[1].game:step(dt, {
             left = love.keyboard.isDown("a"),
             right = love.keyboard.isDown("d"),
@@ -65,10 +65,12 @@ end
 local fallbackColor = {1, 0, 1}  -- Magenta
 local flavorColors = setmetatable(
     {
-        ["strawberry"] = {1, 0.5, 0.5}, -- Pink
-        ["chocolate"] = {0.5, 0.25, 0}, -- Brown
-        ["cream"] = {1, 1, 1}, -- White
-        ["bread"] = {1, 0.5, 0} -- Orange
+        garbage = {1, 0, 1}, -- Deep Purple (PLACEHOLDER)
+
+        strawberry = {1, 0.5, 0.5}, -- Pink
+        chocolate = {0.5, 0.25, 0}, -- Brown
+        cream = {1, 1, 1}, -- White
+        bread = {1, 0.5, 0} -- Orange
     },
     {
         __index = function() return fallbackColor end
@@ -90,12 +92,12 @@ local function drawGame(game, x, y, scaleX, scaleY)
     local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor = game:getGridAndPiece()
 
     ------------- Grid
-    for c,r,empty,flavor,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
+    for c,r,empty,garbage,flavor,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
         if empty then
             -- Backround color
             love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
         else
-            setColorFromFlavor(flavor)
+            setColorFromFlavor((garbage and "garbage") or flavor)
         end
 
         local cellDrawOffsetX = (c - 1) * scaleX
@@ -111,11 +113,10 @@ local function drawGame(game, x, y, scaleX, scaleY)
         
         local centerX = x + cellDrawOffsetX + scaleX / 2
         local centerY = y + cellDrawOffsetY + scaleY / 2
-        
+
         if upNeighbor then
             love.graphics.line(centerX, centerY, centerX, centerY - scaleY / 2)
         end
-        -- WIP BELOW
         if downNeighbor then
             love.graphics.line(centerX, centerY, centerX, centerY + scaleY / 2)
         end
@@ -176,7 +177,7 @@ end
 
 function love.draw()
     for _, v in pairs(players) do
-        drawGame(v.game, 300, 0, 20, 18)
+        drawGame(v.game, 300, 0, 20, 17)
 
         -- Cleared row counter
         love.graphics.setColor(1, 1, 1) -- White
