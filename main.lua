@@ -66,6 +66,7 @@ local fallbackColor = {1, 0, 1}  -- Magenta
 local flavorColors = setmetatable(
     {
         garbage = {1, 0, 1}, -- Deep Purple (PLACEHOLDER)
+        box = {0.9, 1, 0.9}, -- Light Green (PLACEHOLDER)
 
         strawberry = {1, 0.5, 0.5}, -- Pink
         chocolate = {0.5, 0.25, 0}, -- Brown

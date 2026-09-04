@@ -69,6 +69,7 @@ end
 -- TODO: A more thorough was to determine whether an input is valid than just allowTypeMismatches. Maybe a list/range of allowed values, or maybe some sort of (metadata?) table of functions to test against?
 -- TODO: Copy recursively?
 -- WARNING: Is not recurvise; Will give direct access to the template's refrense pointers
+
 local function defaultsTable(tbl, template, allowTypeMismatches)
     local output = {}
 
@@ -96,6 +97,27 @@ local function defaultsTable(tbl, template, allowTypeMismatches)
 
     return output
 end
+
+
+--[[
+-- Returns a number
+-- TODO: Should this go to a utils script?
+local function getTableLength(t)
+    if type(t) ~= "table" then
+        error("bad arg #1: expected table, got " .. type(t), 2)
+    end
+
+    local count = 0
+    local k = next(t)
+    while k ~= nil do
+        count = count + 1
+        k = next(t, k)
+    end
+
+    return count
+end
+--]]
+        
 
 
 ---------------
@@ -179,7 +201,7 @@ function Private.new(public, pieceTypes, config)
 
     -- TODO: Currently unused
     -- An array with weak values containing the tables of all placed pieces
-    self.gridPieces = setmetatable({}, {__mode='v'}) 
+    self.gridPieces = setmetatable({}, {__mode='v'})
 
 
     setmetatable(self, Private)
@@ -208,6 +230,90 @@ function Private:runRowClearCallbacks()
         v()
     end
 end
+
+
+
+-- TODO Make customizable?
+-- DEBT super unoptinized
+-- TODO Return success? Return info on box created?
+function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
+    local grid = self.grid
+
+    -- TODO: Can these be merged?
+    local cellsChecked = {} -- Array of grid coordinate pairs
+    local pieceCellCountBox = {} -- A count of how many of each piece is found within the box, with cells' table references as keys
+
+    for ro = 0, width - 1 do
+        for co = 0, height - 1 do
+            local checkRow = row + ro
+            local checkColumn = column + co
+
+            local cell = self:_getGridUnit(checkRow, checkColumn)
+
+            if not cell or cell.isGarbage or cell.flavor == "box" then return end
+
+            pieceCellCountBox[cell] = (pieceCellCountBox[cell] or 0) + 1
+            table.insert(cellsChecked, {r = checkRow, c = checkColumn})
+        end
+    end
+
+    -- TODO: Check if the entirely of every piece found in the box is fully contained within it
+    for piece,inBox in pairs(pieceCellCountBox) do
+        if pieceCellCountGrid[piece] ~= inBox then return end
+    end
+
+    -- Fill boxes with a new "box" flavor peice
+    -- TODO: This should be done outside this function
+    local boxPiece = {flavor="box"}
+    for k,v in pairs(cellsChecked) do
+        grid[v.r][v.c] = boxPiece
+    end
+end
+
+-- WIP
+-- DEBT: Box detection is hard-coded and takes shortcuts (including repeated cell checks) to 
+-- TODO: Remove magic numbers, have params for min box size, min and max box pieces
+function Private:makeBoxes()
+    local grid = self.grid
+
+    -- if #grid < 3 then return end -- Grid is too short to make boxes in
+
+    -- Count the cells of each piece on the grid
+    local cellsPerPiece = {}
+    for _,row in ipairs(grid) do -- TODO: I iterate through the entire grid pretty often. Maybe there could be a function for this?
+        for _,cell in pairs(row) do
+            if type(cell) == "table" then
+                cellsPerPiece[cell] = (cellsPerPiece[cell] or 0) + 1
+            end
+        end
+    end
+
+    for ri,rv in ipairs(grid) do
+        for ck,_ in pairs(grid[ri]) do
+            --[[
+            TODO: This PLACEHOLDER solution only considers boxes possible with a standard bag, ideally this should be an automatic and customizable check.
+
+            For example, here is one possible issue that could come from the current approach:
+            1233
+            1223
+            1233
+
+            When placing 3, instead of a 4x3 box, it would make a 3x3 box. Ideally it should prioritize the largest possible box.
+            There is actually a real issue in the original game, where once piece mutators (sharks) get involed, what type of box if made in this situation depends on whether 1 is on the left or right, with left making a 4x3 and right making a 3x3
+            ]]
+            self:boxAtPosition(cellsPerPiece, ri, ck, 3, 3)
+            self:boxAtPosition(cellsPerPiece, ri, ck, 4, 3)
+            self:boxAtPosition(cellsPerPiece, ri, ck, 5, 3)
+            self:boxAtPosition(cellsPerPiece, ri, ck, 3, 4)
+            self:boxAtPosition(cellsPerPiece, ri, ck, 3, 5)
+            -- TODO: Make grid writing out of boxAtPosition() and move it here
+        end
+    end
+end
+
+
+
+
 
 -- Returns the indexes of the cleared rows, in order
 function Private:clearEmptyRows()
@@ -333,6 +439,7 @@ function GameState:step(dt, inputs)
         private.currentPiece = nil
     end
 
+    private:makeBoxes()
 
     local rowsCleared = private:clearEmptyRows()
     if #rowsCleared > 0 then
