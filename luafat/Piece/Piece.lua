@@ -243,9 +243,10 @@ function Piece:_tickLockTimer(dt)
     self.lockTimer = self.lockTimer - dt
 end
 
+-- TODO: DO NOT WRITE DIRECTLY TO THE GRID, MAKE AN EXTERNAL FUNCTION FOR THAT
 function Piece:_place()
     local group = {
-        flavor = self.type.flavor
+        flavors = {self.type.flavor}
     }
 
     for _, v in pairs(self:_getUnits()) do

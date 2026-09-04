@@ -65,6 +65,7 @@ end
 local fallbackColor = {1, 0, 1}  -- Magenta
 local flavorColors = setmetatable(
     {
+        -- Reserved
         garbage = {1, 0, 1}, -- Deep Purple (PLACEHOLDER)
         box = {0.9, 1, 0.9}, -- Light Green (PLACEHOLDER)
 
@@ -93,12 +94,20 @@ local function drawGame(game, x, y, scaleX, scaleY)
     local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor = game:getGridAndPiece()
 
     ------------- Grid
-    for c,r,empty,garbage,flavor,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
+    for c,r,empty,garbage,flavors,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
         if empty then
             -- Backround color
             love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
+        elseif garbage then
+            setColorFromFlavor("garbage")
+        elseif #flavors > 1 then -- Box
+            -- TODO: Color box based on what colors are inside, somehow?
+            setColorFromFlavor("box")
+        elseif #flavors == 1 then
+            setColorFromFlavor(flavors[1])
         else
-            setColorFromFlavor((garbage and "garbage") or flavor)
+            -- No flavor, use default fallback color
+            setColorFromFlavor()
         end
 
         local cellDrawOffsetX = (c - 1) * scaleX

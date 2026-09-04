@@ -250,7 +250,7 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
 
             local cell = self:_getGridUnit(checkRow, checkColumn)
 
-            if not cell or cell.isGarbage or cell.flavor == "box" then return end
+            if not cell or cell.isGarbage or #cell.flavors ~= 1 then return end
 
             pieceCellCountBox[cell] = (pieceCellCountBox[cell] or 0) + 1
             table.insert(cellsChecked, {r = checkRow, c = checkColumn})
@@ -264,7 +264,9 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
 
     -- Fill boxes with a new "box" flavor peice
     -- TODO: This should be done outside this function
-    local boxPiece = {flavor="box"}
+    local boxPiece = {
+        flavors = {"box"}
+    }
     for k,v in pairs(cellsChecked) do
         grid[v.r][v.c] = boxPiece
     end
@@ -500,10 +502,17 @@ function GameState:eachGridCell()
             ck, cell = next(grid[rk], ck) -- Next column
         end
 
-        -- Returns column key, row key, is empty?, is garbage?, flavor, up neighbor, down neighbor, left neighbor, right neighbor
+        -- Returns column key, row key, is empty?, is garbage?, flavors, up neighbor, down neighbor, left neighbor, right neighbor
         -- TODO: Make neighbor detection it's own function to prevent boilerplate here
         if cell then
-            return ck, rk, false, cell.isGarbage, cell.flavor, grid[rk-1] and grid[rk-1][ck] == cell, grid[rk+1] and grid[rk+1][ck] == cell, grid[rk][ck-1] == cell, grid[rk][ck+1] == cell
+            -- Send a copy of flavors instead of the actual array to prevent modifications
+            -- TODO: Cache this per unique piece to save resources?
+            local safeFlavorsCopy = {}
+            for _,v in pairs(cell.flavors) do
+                table.insert(safeFlavorsCopy, v)
+            end
+
+            return ck, rk, false, cell.isGarbage, safeFlavorsCopy, grid[rk-1] and grid[rk-1][ck] == cell, grid[rk+1] and grid[rk+1][ck] == cell, grid[rk][ck-1] == cell, grid[rk][ck+1] == cell
         else -- Cell is empty
             return ck, rk, true
         end 
