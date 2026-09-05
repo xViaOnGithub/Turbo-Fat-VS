@@ -43,7 +43,7 @@ local CONFIG_TEMPLATE = {
 --  HELPER FUNCTIONS  --
 ------------------------
 
---[[
+-- [[
 -- DEBUG
 local function printTableToError(tbl)
     local entries = {}
@@ -262,11 +262,17 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
         if pieceCellCountGrid[piece] ~= inBox then return end
     end
 
-    -- Fill boxes with a new "box" flavor peice
+    -- Get all the flavors from the pieces inside the box
+    local boxFlavors = {}
+    for piece,_ in pairs(pieceCellCountBox) do
+        -- Assumes each piece only has one flavor, which was enforced earlier
+        table.insert(boxFlavors, piece.flavors[1])
+
+    end
+
+    -- Fill boxes with the new box peice (duplicates are allowed)
     -- TODO: This should be done outside this function
-    local boxPiece = {
-        flavors = {"box"}
-    }
+    local boxPiece = {flavors = boxFlavors}
     for k,v in pairs(cellsChecked) do
         grid[v.r][v.c] = boxPiece
     end
@@ -342,7 +348,9 @@ function Private:clearEmptyRows()
 
         if fullRows[row] then
             for _,cell in pairs(row) do -- Columns within a row are not an array
-                cell.isGarbage = true
+                if cell.flavors and #cell.flavors == 1 then -- Only turn placed pieces with one flavor to garbage TODO: Should being able to become garbage be a flag? Maybe the existance of cell.isGarbage could imply that a piece can be turned into garbage?
+                    cell.isGarbage = true
+                end
             end
 
             -- Delete the row
