@@ -33,6 +33,14 @@ end
 -- CONSANTS --
 --------------
 
+--[[
+-- TODO: Make this configurable...? Or maybe it should be determined by a function that uses grid size
+local SPAWN_TABLES = {
+    center = {},
+    left = {},
+    right = {}
+}
+--]]
 
 -----------------------
 --                   --
@@ -47,8 +55,8 @@ function Piece.new(gameStatePrivate, pieceType)
     local self = setmetatable({
             -- TODO: Do these have a level? If so, it should be 3.
             shape       = 1,
-            row         = 1,
-            column      = 1,
+            row         = 4,
+            column      = 4,
 
             -- == LEVEL 3: BASIC ACTIONS ==
             lockButton = false,
