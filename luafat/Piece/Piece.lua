@@ -33,14 +33,23 @@ end
 -- CONSANTS --
 --------------
 
---[[
+-- TODO: Make configurable
+local SPAWN_COLUMN = 4
+local SPAWN_ROW = 4
+
 -- TODO: Make this configurable...? Or maybe it should be determined by a function that uses grid size
 local SPAWN_TABLES = {
-    center = {},
-    left = {},
-    right = {}
+    center = {
+        {row = 0,  column = 0 },
+        {row = 0,  column = -1},
+        {row = -1, column = 0 },
+        {row = -1, column = -1},
+        {row = 1,  column = 0 },
+        {row = 1,  column = -1}
+    }
+    -- left = {},
+    -- right = {}
 }
---]]
 
 -----------------------
 --                   --
@@ -55,8 +64,8 @@ function Piece.new(gameStatePrivate, pieceType)
     local self = setmetatable({
             -- TODO: Do these have a level? If so, it should be 3.
             shape       = 1,
-            row         = 4,
-            column      = 4,
+            row         = SPAWN_ROW,
+            column      = SPAWN_COLUMN,
 
             -- == LEVEL 3: BASIC ACTIONS ==
             lockButton = false,
@@ -356,7 +365,14 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         self.spawnWarmup = self.spawnWarmup - dt
 
         -- TODO: Store a copy of current movement and state
-        -- TODO: Try various spawn tables based on left and right inputs, have a config to decide whether left and right spawn tables are automatically used if center table is blocked (false matches Turbo Fat, true is less punishing)
+        -- WIP: Try various spawn tables based on left and right inputs, have a config to decide whether left and right spawn tables are automatically used if center table is blocked (false matches Turbo Fat, true is less punishing)
+        local spawnTable = SPAWN_TABLES.center
+        for k,v in pairs(spawnTable) do
+            if self:_move(false, v.column, v.row, SPAWN_COLUMN, SPAWN_ROW) then
+                break
+            end
+        end
+        -- TODO: Should anything be done if piece doesn't fit after spawn tables?
 
         -- Skip the rest of the piece's logic
         -- TODO: If a drop button is down, set the timer to 0 and move on to regular movement

@@ -422,11 +422,13 @@ function GameState:step(dt, inputs)
         private.currentPiece = Piece.new(private, bag[1].pieceType)
         table.remove(bag, 1)
 
+        --[[
         -- PLACEHOLDER game over logic
         -- TODO: Dont run that function from this script…!
         if not private.currentPiece:_move() then
             error("Game over!")
         end
+        --]]
     end
 
     -- Rotation Key Debounce
