@@ -29,6 +29,11 @@ end
 ]]
 
 
+--------------
+-- CONSANTS --
+--------------
+
+
 -----------------------
 --                   --
 -----------------------
@@ -63,6 +68,9 @@ function Piece.new(gameStatePrivate, pieceType)
             -- Pointers
             game = gameStatePrivate, -- Pointer to the GameState that created it
             ["type"] = registry[pieceType], -- Private data of it's PieceType
+
+            -- Pre-Spawn Timer
+            spawnWarmup = 1 -- TODO: Make this configurable
         }, Piece)
 
     self.horizontalMovement = horizontalMovement.new(self)
@@ -334,6 +342,20 @@ end
 -- TODO Run debounces all in one place (and just in Piece)
 function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
     local config = self.game.config -- PLACEHOLDER for config being passed into the piece on creation
+
+    -- TODO: Have configs that can make this work identially to Turbo Fat, including charging up initial DAS, 
+    if self.spawnWarmup > 0 then
+        self.spawnWarmup = self.spawnWarmup - dt
+
+        -- TODO: Store a copy of current movement and state
+        -- TODO: Try various spawn tables based on left and right inputs, have a config to decide whether left and right spawn tables are automatically used if center table is blocked (false matches Turbo Fat, true is less punishing)
+
+        -- Skip the rest of the piece's logic
+        -- TODO: If a drop button is down, set the timer to 0 and move on to regular movement
+        return false -- Don't delete piece
+    end
+
+    -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
 
     -- TODO: flip rollback
     -- TODO: Split this off into it's own script
