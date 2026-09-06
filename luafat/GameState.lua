@@ -182,7 +182,6 @@ function Private.new(public, pieceTypes, config)
 
         currentPiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
         pieceTypes = pieceTypes, -- PLACEHOLDER holds piecetypes of certain keys, all others will be ignored for now
-        newPieceCooldown = 0, -- PLACEHOLDER for a proper warm-up between pieces, so pressing lock doesnt immeadiately place like ten pieces
 
         -- Input debounces
         rotateDebounce        = false,
@@ -412,28 +411,21 @@ function GameState:step(dt, inputs)
 
     -- Get a new piece if there isn't one already
     -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
-    -- TODO: private.newPieceCooldown is just a placeholder for new piece objects having a warm-up period; usually a new piece should be created as soon as a step starts without one 
     if not private.currentPiece then
-        if private.newPieceCooldown > 0 then
-            private.newPieceCooldown = private.newPieceCooldown - dt
-        else
-            -- If the bag is empty, add a new bag immediately as a fail-safe.
-            if #bag == 0 then
-                -- TODO: warn()
-                private:placeholderNewBag()
-            end
+        -- If the bag is empty, add a new bag immediately as a fail-safe.
+        if #bag == 0 then
+            -- TODO: warn()
+            private:placeholderNewBag()
+        end
 
-            -- PLACEHOLDER for bag logic
-            private.currentPiece = Piece.new(private, bag[1].pieceType)
-            table.remove(bag, 1)
+        -- PLACEHOLDER for bag logic
+        private.currentPiece = Piece.new(private, bag[1].pieceType)
+        table.remove(bag, 1)
 
-            -- PLACEHOLDER game over logic
-            -- TODO: Dont run that function from this script…!
-            if not private.currentPiece:_move() then
-                error("Game over!")
-            end
-
-            private.newPieceCooldown = 0.5
+        -- PLACEHOLDER game over logic
+        -- TODO: Dont run that function from this script…!
+        if not private.currentPiece:_move() then
+            error("Game over!")
         end
     end
 
