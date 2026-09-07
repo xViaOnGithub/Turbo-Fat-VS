@@ -403,6 +403,18 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     if self.spawnWarmup > 0 then
         self.spawnWarmup = self.spawnWarmup - dt
 
+        -- Set shape from inputs
+        -- DEBT: This assumes the piece has 4 total states
+        if inputs.rotateFlip or (inputs.rotate and inputs.rotateReverse) then
+            self.shape = 3
+        elseif inputs.rotate then
+            self.shape = 2
+        elseif inputs.rotateReverse then
+            self.shape = 4
+        else
+            self.shape = 1
+        end
+
         -- Pick spawn table from inputs
         local spawnTable
         if inputs.left and not inputs.right then
