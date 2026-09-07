@@ -38,17 +38,56 @@ local SPAWN_COLUMN = 4
 local SPAWN_ROW = 4
 
 -- TODO: Make this configurable...? Or maybe it should be determined by a function that uses grid size
+-- TODO: Once this is (a) configurable (function), there should also be an way to choose whether to use these spawn tables from Turbo Fat, or used move forgiving combined spawn tables. THIS MIGHT BE OUTSIDE THE SCOPE OF THE MODULE. 
 local SPAWN_TABLES = {
     center = {
-        {row = 0,  column = 0 },
-        {row = 0,  column = -1},
-        {row = -1, column = 0 },
-        {row = -1, column = -1},
-        {row = 1,  column = 0 },
-        {row = 1,  column = -1}
+        {column = 0,  row = 0 },
+        {column = 0,  row = -1},
+
+        {column = -1, row = 0 },
+        {column = -1, row = -1},
+
+        {column = 1,  row = 0 },
+        {column = 1,  row = -1}
+    },
+    left = {
+        {column = -4, row = 0 },
+        {column = -4, row = -1},
+
+        {column = -3, row = 0 },
+        {column = -3, row = -1},
+
+        {column = -2, row = 0 },
+        {column = -2, row = -1},
+
+        {column = -1, row = 0 },
+        {column = -1, row = -1},
+
+        {column = 0,  row = 0 },
+        {column = 0,  row = -1},
+
+        {column = 1,  row = 0 },
+        {column = 1,  row = -1}
+    },
+    right = {
+        {column = 4,  row = 0 },
+        {column = 4,  row = -1},
+
+        {column = 3,  row = 0 },
+        {column = 3,  row = -1},
+
+        {column = 2,  row = 0 },
+        {column = 2,  row = -1},
+
+        {column = 1,  row = 0 },
+        {column = 1,  row = -1},
+
+        {column = 0,  row = 0 },
+        {column = 0,  row = -1},
+
+        {column = -1, row = 0 },
+        {column = -1, row = -1}
     }
-    -- left = {},
-    -- right = {}
 }
 
 -----------------------
@@ -364,9 +403,17 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     if self.spawnWarmup > 0 then
         self.spawnWarmup = self.spawnWarmup - dt
 
-        -- TODO: Store a copy of current movement and state
-        -- WIP: Try various spawn tables based on left and right inputs, have a config to decide whether left and right spawn tables are automatically used if center table is blocked (false matches Turbo Fat, true is less punishing)
-        local spawnTable = SPAWN_TABLES.center
+        -- Pick spawn table from inputs
+        local spawnTable
+        if inputs.left and not inputs.right then
+            spawnTable = SPAWN_TABLES.left
+        elseif inputs.right and not inputs.left then
+            spawnTable = SPAWN_TABLES.right
+        else
+            spawnTable = SPAWN_TABLES.center
+        end
+
+        -- Test each spawn table
         for k,v in pairs(spawnTable) do
             if self:_move(false, v.column, v.row, SPAWN_COLUMN, SPAWN_ROW) then
                 break
@@ -377,6 +424,12 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         -- Skip the rest of the piece's logic
         -- TODO: If a drop button is down, set the timer to 0 and move on to regular movement
         return false -- Don't delete piece
+    end
+
+    -- Game over from top-out if the piece is obstructed at the begining of the step
+    -- TODO: Should this only be done once after the spawn warmup ends? If so, what should be done if it happens after spawning?
+    if not self:_move(true) then
+        error("Piece spawning blocked; Game over!") -- TODO: Move Game Over logic back to GameState as a return code
     end
 
     -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
