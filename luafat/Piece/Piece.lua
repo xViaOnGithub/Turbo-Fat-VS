@@ -129,7 +129,7 @@ function Piece.new(gameStatePrivate, pieceType)
             ["type"] = registry[pieceType], -- Private data of it's PieceType
 
             -- Pre-Spawn
-            spawnWarmup = 1, -- TODO: Make this configurable
+            spawnWarmup = 1, -- TODO: Make this configurable, give better name that indicate it's a timer
             preSpawnSkipDebounceLock = false,
 
             firstStepTaken = false
@@ -438,6 +438,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         end
 
         -- Test each spawn table
+        -- FIXME: Piece will stay where it is if the current position is unobstructed and all positions of the spawn table are obstructed. Expected behaviour: piece always goes somewhere on spawn table, and is forced into final offset of spawn table of none are provided.
         for k,v in pairs(spawnTable) do
             if self:_move(false, v.column, v.row, SPAWN_COLUMN, SPAWN_ROW) then
                 break

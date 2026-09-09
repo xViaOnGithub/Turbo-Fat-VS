@@ -91,7 +91,7 @@ end
 
 -- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 local function drawGame(game, x, y, scaleX, scaleY)
-    local grid, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor = game:getGridAndPiece()
+    local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getPiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
 
     ------------- Grid
     for c,r,empty,garbage,flavors,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
@@ -139,25 +139,32 @@ local function drawGame(game, x, y, scaleX, scaleY)
 
     ------------- Player Piece
 
-    -- Draw player piece
-    for _,v in pairs(pieceUnits) do
-        setColorFromFlavor(pieceFlavor, 1 - pieceLockTimer)
-
-        love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY)
-
-        -- Instant drop preview
-        if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
-            setColorFromFlavor(pieceFlavor, 1, 0.5)
-            love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
+    if pieceExists then
+        -- Draw player piece
+        for _,v in pairs(pieceUnits) do
+            if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
+                love.graphics.setColor(1, 0, 0, 0.5)
+                love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY) -- TODO: Replace with Xs made from two lines
+            else
+                setColorFromFlavor(pieceFlavor, 1 - pieceLockTimer, piecePreSpawnTimer)
+        
+                love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY) -- TODO: Make the cell position code from grid rendering a function and reuse it to simplify this
+        
+                -- Instant drop preview
+                if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
+                    setColorFromFlavor(pieceFlavor, 1, 0.5)
+                    love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
+                end
+        
+                --[[
+                -- WIP Squish drop preview
+                if pieceSquishDropDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
+                    love.graphics.setColor(0, 0, 1, 0.5) -- Translucent blue
+                    love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceSquishDropDistance) * scaleY ) + y, scaleX, scaleY)
+                end
+                --]]
+            end
         end
-
-        --[[
-        -- WIP Squish drop preview
-        if pieceSquishDropDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
-            love.graphics.setColor(0, 0, 1, 0.5) -- Translucent blue
-            love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceSquishDropDistance) * scaleY ) + y, scaleX, scaleY)
-        end
-        --]]
     end
 
     ------------- Bag

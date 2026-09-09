@@ -451,14 +451,15 @@ end
 -- TODO: Maybe pass some of these as return values
 -- TODO: DO NOT EXPOSE PRIVATE TABLES
 -- TODO: This should be rewritten anyways to give what is needed for rendering and nothing else
-function GameState:getGridAndPiece()
+-- TODO: Needs better name
+-- Returns if there is a piece, lock timer, drop distance, squish drop distance, flavor, prespawn timer, obstructed
+function GameState:getPiece()
     local private = registry[self]
+    local piece = private.currentPiece
 
-    if private.currentPiece then
-        return private.grid, private.currentPiece:_getUnits(), 1 - (private.currentPiece.lockTimer / private.config.lockTimerSeconds), private.currentPiece:_maxSingleDirectionMoveDistance("down"), private.currentPiece.verticalMovement.getSquishDropDistance(), private.currentPiece.type.flavor
-    else
-        return private.grid, {}, 0, 0, 0, nil
-    end
+    if not piece then return false end
+    
+    return true, piece:_getUnits(), 1 - (piece.lockTimer / private.config.lockTimerSeconds), piece:_maxSingleDirectionMoveDistance("down"), piece.verticalMovement.getSquishDropDistance(), piece.type.flavor, 1 - (piece.spawnWarmup / 1--[[TODO: This magic number is also present as the start value of piece.spawnWarmup, which should be a config option!]]), not piece:_move(true)
 end
 
 -- Use in a for loop
