@@ -1,6 +1,7 @@
 -- TODO Just get rid of the levels thing...
 
 local registry = require("luafat.registry")
+local pulse = require("luafat.pulse")
 
 local horizontalMovement = require("luafat.Piece.horizontal_movement")
 local verticalMovement = require("luafat.Piece.vertical_movement")
@@ -33,9 +34,11 @@ end
 -- CONSANTS --
 --------------
 
--- TODO: Make configurable
+-- TODO: Add to config
 local SPAWN_COLUMN = 4
 local SPAWN_ROW = 4
+-- local PRE_SPAWN_DURATION_SECONDS = 
+local PRE_SPAWN_SKIP_DELAY_FROM_HOLDING_LOCK_SECONDS = 0.5 -- How long lock must be held from a piece spawning to hard drop it without letting go of lock first. Set higher than PRE_SPAWN_DURATION_SECONDS to disable this behavior. In Turbo Fat, this value depends on the level speed
 
 -- TODO: Make this configurable...? Or maybe it should be determined by a function that uses grid size
 -- TODO: Once this is (a) configurable (function), there should also be an way to choose whether to use these spawn tables from Turbo Fat, or used move forgiving combined spawn tables. THIS MIGHT BE OUTSIDE THE SCOPE OF THE MODULE. 
@@ -125,8 +128,11 @@ function Piece.new(gameStatePrivate, pieceType)
             game = gameStatePrivate, -- Pointer to the GameState that created it
             ["type"] = registry[pieceType], -- Private data of it's PieceType
 
-            -- Pre-Spawn Timer
-            spawnWarmup = 1 -- TODO: Make this configurable
+            -- Pre-Spawn
+            spawnWarmup = 1, -- TODO: Make this configurable
+            preSpawnSkipDebounceLock = false,
+
+            firstStepTaken = false
         }, Piece)
 
     self.horizontalMovement = horizontalMovement.new(self)
@@ -399,9 +405,15 @@ end
 function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
     local config = self.game.config -- PLACEHOLDER for config being passed into the piece on creation
 
+    -- Set a local flag if this is the first step
+    local firstStep = not self.firstStepTaken
+    self.firstStepTaken = true
+
     -- TODO: Have configs that can make this work identially to Turbo Fat, including charging up initial DAS, 
     if self.spawnWarmup > 0 then
         self.spawnWarmup = self.spawnWarmup - dt
+
+        
 
         -- Set shape from inputs
         -- DEBT: This assumes the piece has 4 total states
@@ -433,9 +445,17 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         end
         -- TODO: Should anything be done if piece doesn't fit after spawn tables?
 
-        -- Skip the rest of the piece's logic
-        -- TODO: If a drop button is down, set the timer to 0 and move on to regular movement
-        return false -- Don't delete piece
+        -- TODO: Also include soft drop and instant drop to cancel it
+        -- If a drop button is down, set the timer to 0 and move on to regular movement. Otherwise stop here
+        local skipFromLock
+        self.preSpawnSkipDebounceLock, skipFromLock = pulse(self.preSpawnSkipDebounceLock, inputs.lock, dt, PRE_SPAWN_SKIP_DELAY_FROM_HOLDING_LOCK_SECONDS)
+
+        if skipFromLock and not (firstStep and skipFromLock == "start") then
+            self.spawnWarmup = 0
+        else
+            -- Skip the rest of the piece's logic
+            return false -- Don't delete piece
+        end
     end
 
     -- Game over from top-out if the piece is obstructed at the begining of the step
