@@ -110,31 +110,29 @@ local function drawGame(game, x, y, scaleX, scaleY)
             setColorFromFlavor()
         end
 
-        local cellDrawOffsetX = (c - 1) * scaleX
-        local cellDrawOffsetY = (r - 1) * scaleY
+        local cellCornerX = (c - 1) * scaleX + x
+        local cellCornerY = (r - 1) * scaleY + y
 
-        love.graphics.rectangle("fill", cellDrawOffsetX + x, cellDrawOffsetY + y, scaleX, scaleY)
-
-
+        love.graphics.rectangle("fill", cellCornerX, cellCornerY, scaleX, scaleY)
+            
         -- Draw lines connecting neighbors from same piece
-        love.graphics.setColor(0, 0, 0) -- Black
-        love.graphics.setLineWidth(5)
-        
-        
-        local centerX = x + cellDrawOffsetX + scaleX / 2
-        local centerY = y + cellDrawOffsetY + scaleY / 2
+        if not empty then    
+            love.graphics.setColor(0, 0, 0) -- Black
+            love.graphics.setLineWidth(5)
 
-        if upNeighbor then
-            love.graphics.line(centerX, centerY, centerX, centerY - scaleY / 2)
-        end
-        if downNeighbor then
-            love.graphics.line(centerX, centerY, centerX, centerY + scaleY / 2)
-        end
-        if leftNeighbor then
-            love.graphics.line(centerX, centerY, centerX - scaleX / 2, centerY)
-        end
-        if rightNeighbor then
-            love.graphics.line(centerX, centerY, centerX + scaleX / 2, centerY)
+            -- TODO: Maybe write some sort of "draw a polygon with borders between these points" function? That would probably be useful for creatures later on, too.  Also check if LOVE2d already has that
+            if not upNeighbor then
+                love.graphics.line(cellCornerX, cellCornerY, cellCornerX + scaleX, cellCornerY)
+            end
+            if not downNeighbor then
+                love.graphics.line(cellCornerX, cellCornerY + scaleY, cellCornerX + scaleX, cellCornerY + scaleY)
+            end
+            if not leftNeighbor then
+                love.graphics.line(cellCornerX, cellCornerY, cellCornerX, cellCornerY + scaleY)
+            end
+            if not rightNeighbor then
+                love.graphics.line(cellCornerX + scaleX, cellCornerY, cellCornerX + scaleX, cellCornerY + scaleY)
+            end
         end
     end
 
