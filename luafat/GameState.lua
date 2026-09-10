@@ -187,13 +187,9 @@ function Private.new(public, pieceTypes, config)
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
 
     self.playfield = Playfield.new(self)
-    self.grid = self.playfield.grid -- PLACEHOLDER until all grid operations are moved to Playfield
-
-
-
-    -- TODO: Currently unused
-    -- An array with weak values containing the tables of all placed pieces
-    self.gridPieces = setmetatable({}, {__mode='v'})
+    -- PLACEHOLDER until all grid operations are moved to Playfield
+    self.grid = self.playfield.grid
+    self.gridPieces = self.playfield.gridPieces
 
 
     setmetatable(self, Private)
@@ -219,7 +215,7 @@ end
 -- DEBT super unoptinized
 -- TODO Return success? Return info on box created?
 function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
-    local grid = self.grid
+    local playfield = self.playfield
 
     -- TODO: Can these be merged?
     local cellsChecked = {} -- Array of grid coordinate pairs
@@ -230,12 +226,12 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
             local checkRow = row + ro
             local checkColumn = column + co
 
-            local cell = self.playfield:getCell(checkColumn, checkRow)
+            local cell = playfield:getCell(checkColumn, checkRow)
 
             if not cell or cell.isGarbage or #cell.flavors ~= 1 then return end
 
             pieceCellCountBox[cell] = (pieceCellCountBox[cell] or 0) + 1
-            table.insert(cellsChecked, {r = checkRow, c = checkColumn})
+            table.insert(cellsChecked, {row = checkRow, column = checkColumn})
         end
     end
 
@@ -255,9 +251,7 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
     -- Fill boxes with the new box peice (duplicates are allowed)
     -- TODO: This should be done outside this function
     local boxPiece = {flavors = boxFlavors}
-    for _,v in pairs(cellsChecked) do
-        grid[v.r][v.c] = boxPiece -- TODO: Replace this line (and the lines in place() from Piece with a new function in Playfield that fills cells with a new piece)
-    end
+    playfield:placePiece(boxPiece, cellsChecked)
 end
 
 -- WIP
