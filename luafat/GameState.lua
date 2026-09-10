@@ -447,19 +447,17 @@ function GameState:step(dt, inputs)
     end
 end
 
--- PLACEHOLDER solution for rendering
--- TODO: Maybe pass some of these as return values
--- TODO: DO NOT EXPOSE PRIVATE TABLES
--- TODO: This should be rewritten anyways to give what is needed for rendering and nothing else
+-- For rendering
 -- TODO: Needs better name
--- Returns if there is a piece, lock timer, drop distance, squish drop distance, flavor, prespawn timer, obstructed
 function GameState:getPiece()
     local private = registry[self]
     local piece = private.currentPiece
 
-    if not piece then return false end
-    
-    return true, piece:_getUnits(), 1 - (piece.lockTimer / private.config.lockTimerSeconds), piece:_maxSingleDirectionMoveDistance("down"), piece.verticalMovement.getSquishDropDistance(), piece.type.flavor, 1 - (piece.spawnWarmup / 1--[[TODO: This magic number is also present as the start value of piece.spawnWarmup, which should be a config option!]]), not piece:_move(true)
+    if piece then
+        return true, piece:getDataForRendering(private.config)
+    else
+        return false
+    end
 end
 
 -- Use in a for loop

@@ -442,6 +442,19 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     return false -- Don't delete the piece
 end
 
+-- Returns lock timer from 0-1, drop distance, squish drop distance, flavor, prespawn timer from 0-1, obstructed
+-- TODO: MAKE SURE NO TABLES ARE EXPOSED
+function Piece:getDataForRendering(config)
+    local units = self:_getUnits() -- TODO: Send a copy of the table instead of the real thing, or even better, make a custom for loop function that iterates through each unit of this piece like the one grid has
+    local lockTimer = 1 - (self.lockTimer / config.lockTimerSeconds) -- TODO: This should count down; Does it? TODO The varable name should imply this
+    local maxFallDistance = self:_maxSingleDirectionMoveDistance("down")
+    local squishDropDistance = self.verticalMovement.getSquishDropDistance()
+    local flavor = self.type.flavor
+    local preSpawnTimer = 1 - (self.spawnWarmup / 1--[[TODO: This magic number is also present as the start value of piece.spawnWarmup, which should be a config option!]]) -- TODO: Should this count up, or down? TODO The varable name should clearly convey which way it ticks
+    local obstructed = not self:_move(true)
+
+    return units, lockTimer, maxFallDistance, squishDropDistance, flavor, preSpawnTimer, obstructed
+end
 
 
 return Piece
