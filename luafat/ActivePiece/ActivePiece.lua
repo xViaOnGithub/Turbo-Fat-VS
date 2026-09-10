@@ -121,7 +121,7 @@ function Piece.new(gameStatePrivate, playfield, pieceType)
             ["type"] = registry[pieceType], -- Private data of it's PieceType
 
             -- Pre-Spawn
-            spawnWarmup = 1, -- TODO: Make this configurable, give better name that indicate it's a timer
+            spawnWarmup = 1, -- A timer when in pre-spawn, false when not in prespawn -- TODO: Make this configurable, give better name that indicate it's a timer
             preSpawnSkipDebounceLock = false,
 
             firstStepTaken = false,
@@ -345,7 +345,7 @@ end
 ----------------------------
 
 
--- Returns whether to delete the piece.
+-- Returns whether to delete the piece, and if it was blocked from spawning
 -- TODO: Instant gravity, see comment in CONFIG
 -- TODO accept inpur table directly in all the functions here
 -- TODO Run debounces all in one place (and just in Piece)
@@ -357,9 +357,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     self.firstStepTaken = true
 
     -- TODO: Have configs that can make this work identially to Turbo Fat, including charging up initial DAS, 
-    if self.spawnWarmup > 0 then
-        self.spawnWarmup = self.spawnWarmup - dt
-
+    if self.spawnWarmup then
         -- Set shape from inputs
         -- DEBT: This assumes the piece has 4 total states
         if inputs.rotateFlip or (inputs.rotate and inputs.rotateReverse) then
@@ -391,23 +389,27 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         end
         -- TODO: Should anything be done if piece doesn't fit after spawn tables?
 
+
+
         -- TODO: Also include soft drop and instant drop to cancel it
         -- If a drop button is down, set the timer to 0 and move on to regular movement. Otherwise stop here
         local skipFromLock
         self.preSpawnSkipDebounceLock, skipFromLock = pulse(self.preSpawnSkipDebounceLock, inputs.lock, dt, PRE_SPAWN_SKIP_DELAY_FROM_HOLDING_LOCK_SECONDS)
 
-        if skipFromLock and not (firstStep and skipFromLock == "start") then
-            self.spawnWarmup = 0
+        self.spawnWarmup = self.spawnWarmup - dt
+
+        if self.spawnWarmup <= 0 or skipFromLock and not (firstStep and skipFromLock == "start") then
+            self.spawnWarmup = false
+
+            -- Top-Out check
+            if not self:_move(true) then
+                error("Game over! (Active piece's spawn was blocked.)")
+                return -- TODO: Top-out return code instead of error
+            end
         else
             -- Skip the rest of the piece's logic
             return false -- Don't delete piece
         end
-    end
-
-    -- Game over from top-out if the piece is obstructed at the begining of the step
-    -- TODO: Should this only be done once after the spawn warmup ends? If so, what should be done if it happens after spawning?
-    if not self:_move(true) then
-        error("Piece spawning blocked; Game over!") -- TODO: Move Game Over logic back to GameState as a return code
     end
 
     -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
@@ -449,7 +451,7 @@ function Piece:getDataForRendering(config)
     local maxFallDistance = self:_maxSingleDirectionMoveDistance("down")
     local squishDropDistance = self.verticalMovement.getSquishDropDistance()
     local flavor = self.type.flavor
-    local preSpawnTimer = 1 - (self.spawnWarmup / 1--[[TODO: This magic number is also present as the start value of piece.spawnWarmup, which should be a config option!]]) -- TODO: Should this count up, or down? TODO The varable name should clearly convey which way it ticks
+    local preSpawnTimer = (self.spawnWarmup and 1 - (self.spawnWarmup / 1--[[TODO: This magic number is also present as the start value of piece.spawnWarmup, which should be a config option!]])) or 1 --TODO: This should count down instead of up, since it's a timer
     local obstructed = not self:_move(true)
 
     return units, lockTimer, maxFallDistance, squishDropDistance, flavor, preSpawnTimer, obstructed
