@@ -5,6 +5,7 @@ local pulse = require("luafat.pulse")
 
 local horizontalMovement = require("luafat.Piece.horizontal_movement")
 local verticalMovement = require("luafat.Piece.vertical_movement")
+local rotation = require("luafat.Piece.rotation")
 
 -----------------------
 --  HELPER FUNCTIONS --
@@ -137,6 +138,7 @@ function Piece.new(gameStatePrivate, pieceType)
 
     self.horizontalMovement = horizontalMovement.new(self)
     self.verticalMovement = verticalMovement.new(self)
+    self.rotation = rotation.new(self)
 
     -- Initializes self.lockTimer, self lockActions
     self:_resetLock()
@@ -373,17 +375,6 @@ function Piece:rotate(shapeOffset)
     return false
 end
 
--- TODO: This should handle the rotate debounce itself
-function Piece:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
-    if flipRotatePress or (rotatePress and reverseRotatePress) then
-        self:rotate("flip")
-    elseif rotatePress then
-        self:rotate(1) -- Usually clockwise
-    elseif reverseRotatePress then
-        self:rotate(-1) -- Usually counter-clockwise
-    end
-end
-
 
 -- If the piece has moved further down than it has so far, reset the upward kick tracker
 function Piece:_resetUpwardKicksIfLowestRowSoFar()
@@ -467,9 +458,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
     -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
 
-    -- TODO: flip rollback
-    -- TODO: Split this off into it's own script
-    self:_rotateFromInputs(rotatePress, reverseRotatePress, flipRotatePress)
+    self.rotation:step(rotatePress, reverseRotatePress, flipRotatePress)
 
     local lockActionsFromHz = self.horizontalMovement:step(inputs, config, dt)
     if lockActionsFromHz then
