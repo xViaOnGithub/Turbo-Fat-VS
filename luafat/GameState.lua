@@ -1,3 +1,5 @@
+-- GameState objects will be exposed outside of the module. 
+
 local registry = require("luafat.registry")
 local pulse = require("luafat.pulse")
 
@@ -169,7 +171,7 @@ function Private.new(public, pieceTypes, config)
     local self = {
         public = public,
 
-        currentPiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
+        activePiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
         pieceTypes = pieceTypes, -- PLACEHOLDER holds piecetypes of certain keys, all others will be ignored for now
 
         -- Input debounces
@@ -393,14 +395,14 @@ function GameState:step(dt, inputs)
 
     -- Get a new piece if there isn't one already
     -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
-    if not private.currentPiece then
+    if not private.activePiece then
         -- If the bag is empty, add a new bag immediately as a fail-safe.
         if #bag == 0 then
             -- TODO: warn()
             private:placeholderNewBag()
         end
 
-        private.currentPiece = ActivePiece.new(private, playfield, bag[1].pieceType)
+        private.activePiece = ActivePiece.new(private, playfield, bag[1].pieceType)
         table.remove(bag, 1)
     end
 
@@ -412,8 +414,8 @@ function GameState:step(dt, inputs)
     self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
 
     -- Step the piece, if it exists
-    if private.currentPiece and private.currentPiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress) then
-        private.currentPiece = nil
+    if private.activePiece and private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress) then
+        private.activePiece = nil
     end
 
     private:makeBoxes()
@@ -431,9 +433,9 @@ end
 
 -- For rendering
 -- TODO: Needs better name
-function GameState:getPiece()
+function GameState:getActivePiece()
     local private = registry[self]
-    local piece = private.currentPiece
+    local piece = private.activePiece
 
     if piece then
         return true, piece:getDataForRendering(private.config)

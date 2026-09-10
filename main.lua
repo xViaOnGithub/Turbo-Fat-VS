@@ -91,7 +91,7 @@ end
 
 -- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 local function drawGame(game, x, y, scaleX, scaleY)
-    local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getPiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
+    local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
 
     ------------- Grid
     for c,r,empty,garbage,flavors,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
