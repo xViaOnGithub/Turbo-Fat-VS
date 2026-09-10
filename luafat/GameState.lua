@@ -43,7 +43,7 @@ local CONFIG_TEMPLATE = {
 --  HELPER FUNCTIONS  --
 ------------------------
 
--- [[
+--[[
 -- DEBUG
 local function printTableToError(tbl)
     local entries = {}
@@ -271,7 +271,7 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
     -- Fill boxes with the new box peice (duplicates are allowed)
     -- TODO: This should be done outside this function
     local boxPiece = {flavors = boxFlavors}
-    for k,v in pairs(cellsChecked) do
+    for _,v in pairs(cellsChecked) do
         grid[v.r][v.c] = boxPiece
     end
 end
@@ -295,7 +295,7 @@ function Private:makeBoxes()
     end
 
     for ri,rv in ipairs(grid) do
-        for ck,_ in pairs(grid[ri]) do
+        for ck,_ in pairs(rv) do
             --[[
             TODO: This PLACEHOLDER solution only considers boxes possible with a standard bag, ideally this should be an automatic and customizable check.
 
@@ -358,7 +358,7 @@ function Private:clearEmptyRows()
     end
 
     -- Insert new empty rows at the top of the playfield
-    for i = 1, #fullRowIndexes do
+    for _ = 1, #fullRowIndexes do
         table.insert(grid, 1, {false,false,false,false,false,false,false,false,false}) -- TODO: This part shouldnt be hardcoded
     end
 
