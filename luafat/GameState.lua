@@ -1,7 +1,7 @@
 local registry = require("luafat.registry")
 local pulse = require("luafat.pulse")
 
-local Piece = require("luafat.Piece.Piece")
+local ActivePiece = require("luafat.ActivePiece.ActivePiece")
 local Playfield = require("luafat.Playfield")
 
 -----------------
@@ -400,7 +400,7 @@ function GameState:step(dt, inputs)
             private:placeholderNewBag()
         end
 
-        private.currentPiece = Piece.new(private, playfield, bag[1].pieceType)
+        private.currentPiece = ActivePiece.new(private, playfield, bag[1].pieceType)
         table.remove(bag, 1)
     end
 

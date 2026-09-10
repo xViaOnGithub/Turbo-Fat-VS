@@ -3,9 +3,9 @@
 local registry = require("luafat.registry")
 local pulse = require("luafat.pulse")
 
-local horizontalMovement = require("luafat.Piece.horizontal_movement")
-local verticalMovement = require("luafat.Piece.vertical_movement")
-local rotation = require("luafat.Piece.rotation")
+local horizontalMovement = require("luafat.ActivePiece.horizontal_movement")
+local verticalMovement = require("luafat.ActivePiece.vertical_movement")
+local rotation = require("luafat.ActivePiece.rotation")
 
 -----------------------
 --  HELPER FUNCTIONS --
