@@ -1,5 +1,3 @@
--- TODO Just get rid of the levels thing...
-
 local registry = require("luafat.registry")
 local pulse = require("luafat.pulse")
 
