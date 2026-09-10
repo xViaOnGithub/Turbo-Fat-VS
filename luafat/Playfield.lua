@@ -33,8 +33,11 @@ end
 -- TODO: have private data in registry like GameState and Piece
 function Playfield.new(gameStatePrivate)
     local self = {
-        game = gameStatePrivate,
-        grid = generateGrid(9, 20) -- TODO: Add to config
+        --game = gameStatePrivate,
+
+        -- TODO: Is there a better way to store these?
+        grid = generateGrid(9, 20), -- TODO: Add size to config
+        gridPieces = setmetatable({}, {__mode='k'}) -- Weak keys, keeps track of all placed pieces in the grid
     }
 
     return setmetatable(self, Playfield)
@@ -65,6 +68,7 @@ function Playfield:placePiece(pieceData, positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
             self.grid[v.row][v.column] = pieceData
+            self.gridPieces[pieceData] = true
         else
             error("Couldn't place piece " .. tostring(pieceData) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
         end

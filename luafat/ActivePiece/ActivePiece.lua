@@ -114,7 +114,6 @@ function Piece.new(config, gameStatePrivate, playfield, pieceType)
             upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should the (control of the) varible itself be level 3? TODO: Should be in rotation script, and should count down
 
             -- Pointers
-            game = gameStatePrivate, -- Pointer to the GameState that created it
             playfield = playfield, -- TODO: Have this be used instead of GameState for all cell operations
             config = config, -- DEBT: Sometimes config is passed into functions, sometimes it is stored in object creation and objects reference their own pointers to it; Since config is static (usually) it should always use a reference made on creation, like this one
             ["type"] = registry[pieceType], -- Private data of it's PieceType
@@ -323,8 +322,6 @@ function Piece:place()
     }
 
     playfield:placePiece(group, self:_getUnits())
-
-    table.insert(self.game.gridPieces, group) -- TODO: Move this logic to Playfield
 end
 
 
