@@ -460,6 +460,7 @@ end
 
 -- For use in for loop
 -- TODO: What happens if this is called but there are no rows in grid?
+-- TODO: Move this to Playfield
 function GameState:eachGridCell()
     local grid = registry[self].grid
     local rk, ck
