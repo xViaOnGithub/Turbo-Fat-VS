@@ -33,9 +33,8 @@ end
 --  INTERNAL  --
 ----------------
 
--- -1 for left, 1 for right, false for neither
+-- -1 for left, 1 for right, nil for neither
 function T:_getDirection(inputs, dt)
-    local direction
     local left = inputs.left
     local right = inputs.right
 
@@ -56,9 +55,9 @@ function T:_getDirection(inputs, dt)
     if left and right then
         -- Use the direction that has been held for longer. Use left if they are equal.
         if self.leftElapsed <= self.rightElapsed then
-            direction = -1
+            return -1
         else
-            direction = 1
+            return 1
         end
     else
         return (left and -1) or (right and 1)
