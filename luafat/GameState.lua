@@ -117,7 +117,6 @@ local function getTableLength(t)
     return count
 end
 --]]
-        
 
 
 ---------------
@@ -507,7 +506,7 @@ function GameState:eachGridCell()
             return ck, rk, false, cell.isGarbage, safeFlavorsCopy, grid[rk-1] and grid[rk-1][ck] == cell, grid[rk+1] and grid[rk+1][ck] == cell, grid[rk][ck-1] == cell, grid[rk][ck+1] == cell
         else -- Cell is empty
             return ck, rk, true
-        end 
+        end
     end
 end
 

@@ -38,7 +38,7 @@ function love.update(dt)
     --[[]]
     players[1].game:step(dt, {
             left = controls.left:isPressed(),
-            right = controls.right:isPressed(), 
+            right = controls.right:isPressed(),
             rotate = controls.rotate:isPressed(),
             rotateReverse = controls.reverseRotate:isPressed(),
             rotateFlip = controls.flipRotate:isPressed(),
@@ -114,9 +114,9 @@ local function drawGame(game, x, y, scaleX, scaleY)
         local cellCornerY = (r - 1) * scaleY + y
 
         love.graphics.rectangle("fill", cellCornerX, cellCornerY, scaleX, scaleY)
-            
+
         -- Draw lines connecting neighbors from same piece
-        if not empty then    
+        if not empty then
             love.graphics.setColor(0, 0, 0) -- Black
             love.graphics.setLineWidth(5)
 
@@ -147,15 +147,15 @@ local function drawGame(game, x, y, scaleX, scaleY)
                 love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY) -- TODO: Replace with Xs made from two lines
             else
                 setColorFromFlavor(pieceFlavor, 1 - pieceLockTimer, piecePreSpawnTimer)
-        
+
                 love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY) -- TODO: Make the cell position code from grid rendering a function and reuse it to simplify this
-        
+
                 -- Instant drop preview
                 if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
                     setColorFromFlavor(pieceFlavor, 1, 0.5)
                     love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
                 end
-        
+
                 --[[
                 -- WIP Squish drop preview
                 if pieceSquishDropDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?

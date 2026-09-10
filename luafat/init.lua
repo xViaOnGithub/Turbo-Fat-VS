@@ -79,7 +79,7 @@ function M.newPiece(shape, kickTable, flavor)
     if kickTable and ( not isValid(kickTable, KickTable) ) then
         error("bad argument #2: Expected a KickTable, got " .. type(kickTable), 2)
     end
-    
+
     return PieceType.new(shape, kickTable, flavor)
 end
 
