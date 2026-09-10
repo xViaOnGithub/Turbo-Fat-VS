@@ -2,6 +2,7 @@ local registry = require("luafat.registry")
 local pulse = require("luafat.pulse")
 
 local Piece = require("luafat.Piece.Piece")
+local Playfield = require("luafat.Playfield")
 
 -----------------
 --  CONSTANTS  --
@@ -53,17 +54,6 @@ local function printTableToError(tbl)
     error("\n" .. table.concat(entries, "\n"), 2)
 end
 --]]
-
-local function generateGrid(width, height)
-    local newGrid = {}
-    for h = 1, height, 1 do
-        newGrid[h] = {}
-        for w = 1, width, 1 do
-            newGrid[h][w] = false
-        end
-    end
-    return newGrid
-end
 
 -- Returns a NEW TABLE with all the keys of arg #1, with arg #2 values, with arg #1 values as a fallback
 -- TODO: A more thorough was to determine whether an input is valid than just allowTypeMismatches. Maybe a list/range of allowed values, or maybe some sort of (metadata?) table of functions to test against?
@@ -193,9 +183,10 @@ function Private.new(public, pieceTypes, config)
 
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
 
-    -- TODO: Make grid configurable and an object
-    -- The top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
-    self.grid = generateGrid(9, 20)
+    self.playfield = Playfield.new(self)
+    self.grid = self.playfield.grid -- PLACEHOLDER until all grid operations are moved to Playfield
+
+
 
     -- TODO: Currently unused
     -- An array with weak values containing the tables of all placed pieces
