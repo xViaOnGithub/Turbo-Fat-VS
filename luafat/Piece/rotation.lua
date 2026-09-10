@@ -1,5 +1,3 @@
--- local pulse = require("luafat.pulse")
-
 local T = {}
 T.__index = T
 
