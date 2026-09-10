@@ -110,20 +110,10 @@ function Piece.new(gameStatePrivate, pieceType)
             row         = SPAWN_ROW,
             column      = SPAWN_COLUMN,
 
-            -- == LEVEL 3: BASIC ACTIONS ==
-            lockButton = false,
-
-
-            -- -- debug
-            -- lockActions = 99999999,
-            -- lockTimer = 99999999,
-
-            -- == LEVEL 2 ==
-            -- Piece:_resetUpwardKicksIfLowestRowSoFar()
+            -- Owned by Piece:_resetUpwardKicksIfLowestRowSoFar()
             furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
 
-            -- TODO: What level is this ACTUALLY?
-            upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should the (control of the) varible itself be level 3?
+            upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should the (control of the) varible itself be level 3? TODO: Should be in rotation script, and should count down
 
             -- Pointers
             game = gameStatePrivate, -- Pointer to the GameState that created it
@@ -133,7 +123,12 @@ function Piece.new(gameStatePrivate, pieceType)
             spawnWarmup = 1, -- TODO: Make this configurable, give better name that indicate it's a timer
             preSpawnSkipDebounceLock = false,
 
-            firstStepTaken = false
+            firstStepTaken = false,
+
+            -- Locking TODO Make it's own script, and decouple lock from the other scripts
+            lockButton = false,
+            -- lockActions = 99999999,
+            -- lockTimer = 99999999,
         }, Piece)
 
     self.horizontalMovement = horizontalMovement.new(self)
@@ -147,11 +142,42 @@ function Piece.new(gameStatePrivate, pieceType)
 end
 
 
--- TODO: each level should have its own separate variables (level 4 should have none), and should only call the functions in the same level or previous level
+
+---------------- TODO MOVE ALL OF THIS INTO A LOCK SCRIPT
+-- TODO: Pass config into it instead of parsing GameState directly
+function Piece:_isLocked()
+    return self.lockButton or self.lockTimer <= 0 or self.lockActions >= self.game.config.lockActions
+end
+
+-- Returns a booleen.
+function Piece:_onGround()
+    return self:_maxSingleDirectionMoveDistance("down", 1) == 0
+end
+
+-- Reset the lock timer, and add one lock action
+function Piece:_lockAction(count)
+    self.lockActions = self.lockActions + (count or 1)
+    self.lockTimer = self.game.config.lockTimerSeconds
+end
+
+function Piece:_resetLock()
+    self.lockActions = 0
+    self.lockTimer   = self.game.config.lockTimerSeconds
+end
+
+function Piece:manualLock()
+    self.lockButton = true
+end
+
+function Piece:_tickLockTimer(dt)
+    self.lockTimer = self.lockTimer - dt
+end
+------------------------------------
 
 
--- == GETTERS & QUERIES ==
--- Doesn't have/change any data of it's own, can be used by 2 and 3
+----------------------------
+--  TODO: Unlabed  --
+----------------------------
 
 -- A wrapper for PieceType:getUnits() that defaults to passing the state of this piece into it.
 function Piece:_getUnits(column, row, shape)
@@ -207,13 +233,7 @@ function Piece:_getEdgeUnits(edge)
 end
 
 
-function Piece:_isLocked()
-    return self.lockButton or self.lockTimer <= 0 or self.lockActions >= self.game.config.lockActions
-end
 
-
-
--- == LEVEL 3: BASIC ACTIONS ==
 
 -- Assumes the piece fits in it's current position
 -- Limit is a natural number
@@ -291,29 +311,7 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape)
     return true
 end
 
--- Returns a booleen.
-function Piece:_onGround()
-    return self:_maxSingleDirectionMoveDistance("down", 1) == 0
-end
 
--- Reset the lock timer, and add one lock action
-function Piece:_lockAction(count)
-    self.lockActions = self.lockActions + (count or 1)
-    self.lockTimer = self.game.config.lockTimerSeconds
-end
-
-function Piece:_resetLock()
-    self.lockActions = 0
-    self.lockTimer   = self.game.config.lockTimerSeconds
-end
-
-function Piece:manualLock()
-    self.lockButton = true
-end
-
-function Piece:_tickLockTimer(dt)
-    self.lockTimer = self.lockTimer - dt
-end
 
 -- TODO: DO NOT WRITE DIRECTLY TO THE GRID, MAKE AN EXTERNAL FUNCTION FOR THAT
 function Piece:_place()
@@ -332,12 +330,6 @@ function Piece:_place()
 end
 
 
-
--- == LEVEL 2: Complex Behaviours ==
-
-
-
-
 -- If the piece has moved further down than it has so far, reset the upward kick tracker
 function Piece:_resetUpwardKicksIfLowestRowSoFar()
     if self.row > self.furthestRow then
@@ -347,9 +339,10 @@ function Piece:_resetUpwardKicksIfLowestRowSoFar()
 end
 
 
+----------------------------
+--  FOR USE IN GameState  --
+----------------------------
 
--- == LEVEL 1: Orchistrators ==
--- Does not own any data, only calls level 3 functions
 
 -- Returns whether to delete the piece.
 -- TODO: Instant gravity, see comment in CONFIG
