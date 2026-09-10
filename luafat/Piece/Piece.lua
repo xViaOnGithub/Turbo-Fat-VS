@@ -335,45 +335,7 @@ end
 
 -- == LEVEL 2: Complex Behaviours ==
 
--- Returns success
--- Set shapeOffset to "flip" to change to the shape halfway across the shapes array (works with odd shape totals)
-function Piece:rotate(shapeOffset)
-    local shapesCount = #self.type.shapes
 
-    if shapeOffset == "flip" then
-        local half = shapesCount / 2
-        if shapesCount % 2 == 0 then
-            shapeOffset = shapesCount / 2
-        elseif self.shape > half then
-            shapeOffset = math.ceil(half)
-        else
-            shapeOffset = math.floor(half)
-        end
-    end
-
-    -- Wrap around the shapes array if the new shape is below 1 or higher than the total amount of shapes
-    local newShape = (self.shape + shapeOffset) % shapesCount
-    if newShape == 0 then
-        newShape = shapesCount
-    end
-
-    -- Try kick tables, return true if any kick works
-    for _, offset in pairs(self.type:getKicks(self.shape, newShape)) do
-        local upwardKick = offset.row < 0
-        if ( (not upwardKick) or (self.upwardKicks < self.game.config.maxUpwardKicks) ) and
-            self:_move(false, offset.column, offset.row, nil, nil, newShape) then
-            self.upwardKicks = self.upwardKicks + (upwardKick and 1 or 0) -- Track upward kicks
-            if self:_onGround() then
-                self:_lockAction()
-            end
-
-            return true
-        end
-    end
-
-    -- No kicks or every kick failed
-    return false
-end
 
 
 -- If the piece has moved further down than it has so far, reset the upward kick tracker
