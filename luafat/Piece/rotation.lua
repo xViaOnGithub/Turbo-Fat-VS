@@ -10,7 +10,7 @@ T.__index = T
 
 -- Returns success
 -- Set shapeOffset to "flip" to change to the shape halfway across the shapes array (works with odd shape totals)
-function T:rotate(shapeOffset)
+function T:rotate(shapeOffset, config)
     local piece = self.piece
     local shapesCount = #piece.type.shapes
 
@@ -34,7 +34,7 @@ function T:rotate(shapeOffset)
     -- Try kick tables, return true if any kick works
     for _, offset in pairs(piece.type:getKicks(piece.shape, newShape)) do
         local upwardKick = offset.row < 0
-        if ( (not upwardKick) or (piece.upwardKicks < piece.game.config.maxUpwardKicks) ) and -- TODO: Pass config into this file instead of parsing the GameState
+        if ( (not upwardKick) or (piece.upwardKicks < config.maxUpwardKicks) ) and -- TODO: Pass config into this file instead of parsing the GameState
             piece:_move(false, offset.column, offset.row, nil, nil, newShape) then
             piece.upwardKicks = piece.upwardKicks + (upwardKick and 1 or 0) -- Track upward kicks
             if piece:_onGround() then
@@ -62,16 +62,15 @@ end
 
 --[[ TODO LIST
 - should handle inputs on it's own
-- should just take config, inputs, and maybe dt
 - needs flip rollback (window equivalent to 7ish frames at 60fps, also needs to be configurable)
 ]]
-function T:step(rotatePress, reverseRotatePress, flipRotatePress)
+function T:step(config, rotatePress, reverseRotatePress, flipRotatePress)
     if flipRotatePress or (rotatePress and reverseRotatePress) then
-        self:rotate("flip")
+        self:rotate("flip", config)
     elseif rotatePress then
-        self:rotate(1) -- Usually clockwise
+        self:rotate(1, config) -- Usually clockwise
     elseif reverseRotatePress then
-        self:rotate(-1) -- Usually counter-clockwise
+        self:rotate(-1, config) -- Usually counter-clockwise
     end
 end
 

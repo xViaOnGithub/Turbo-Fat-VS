@@ -420,7 +420,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
     -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
 
-    self.rotation:step(rotatePress, reverseRotatePress, flipRotatePress)
+    self.rotation:step(config, rotatePress, reverseRotatePress, flipRotatePress)
 
     local lockActionsFromHz = self.horizontalMovement:step(inputs, config, dt)
     if lockActionsFromHz then
