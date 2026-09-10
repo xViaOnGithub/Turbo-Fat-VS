@@ -150,19 +150,19 @@ local function drawGame(game, x, y, scaleX, scaleY)
 
                 love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY) -- TODO: Make the cell position code from grid rendering a function and reuse it to simplify this
 
+                -- GHOST PIECES
+
                 -- Instant drop preview
                 if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
                     setColorFromFlavor(pieceFlavor, 1, 0.5)
                     love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
                 end
 
-                --[[
-                -- WIP Squish drop preview
-                if pieceSquishDropDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
-                    love.graphics.setColor(0, 0, 1, 0.5) -- Translucent blue
+                -- Squish drop preview
+                if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then -- TODO: Would it be faster to check this once and set a flag?
+                    setColorFromFlavor(pieceFlavor, 1, 0.25)
                     love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceSquishDropDistance) * scaleY ) + y, scaleX, scaleY)
                 end
-                --]]
             end
         end
     end

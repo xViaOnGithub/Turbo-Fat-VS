@@ -16,10 +16,9 @@ function T:instantDrop()
     return dropDistance > 0
 end
 
--- Returns success
+-- Returns how far it went down, or nil if cant squish
 -- Assumes it starts on the ground
 -- TODO: Optimize by only checking units when absolutely necessary (not running a full move every time--maybe check if each unit along the bottom is unblocked, seprately from the permanent block?)
--- TODO: Test dryRun and make sure it works
 function T:squish(dryRun, column, row)
     local piece = self.piece
     local playfield = self.playfield
@@ -63,6 +62,19 @@ function T:tickFallTimer(dt, fallRate)
     --]]
 end
 
+-- Keeps instant dropping and squishing until it cannot move any lower
+-- Returns distance moved. 0 if none.
+function T:squishDrop(dryRun)
+    local piece = self.piece
+    local oldRow = piece.row
+    repeat self:instantDrop() until not self:squish()
+    local distanceMoved = piece.row - oldRow
+    if dryRun then
+        piece.row = oldRow -- Write directly instead of using move() to force the piece back into it's starting position, even if that position is obstructed
+    end
+    return distanceMoved
+end
+
 
 ------------------------
 --  FOR USE IN Piece  --
@@ -101,7 +113,7 @@ function T:step(inputs, config, dt)
         -- Squish Drop
         if inputs.softDrop and self:squish() then
             pieceMoved = true -- The initial squish implies downward movement
-            repeat self:instantDrop() until not self:squish() -- Keep Instant Dropping until it can't squish any further down
+            self:squishDrop()
         end
 
         -- Locking
@@ -150,10 +162,10 @@ function T:step(inputs, config, dt)
     end
 end
 
---  WIP
 -- Returns how far the piece could move with a squish drop
+-- FIXME: Sometimes inaccurate. Why?
 function T:getSquishDropDistance()
-    return 3 -- PLACEHOLDER
+    return self:squishDrop(true)
 end
 
 return T

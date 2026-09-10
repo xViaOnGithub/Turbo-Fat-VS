@@ -192,8 +192,8 @@ end
 -- Direction is "down", "left", or "right"
 -- TODO: Can be further optimized by tracking the size of overhangs to skip certain units after the piece has moved far enough that the overhang has make it to a grid unit that another piece unit occupied
 -- TODO: Should this be moved to PieceType? or not?
-function Piece:_getEdgeUnits(edge)
-    local units = self:_getUnits()
+function Piece:_getEdgeUnits(edge, column, row)
+    local units = self:_getUnits(column, row)
 
     local rowOffset = 0
     local colOffset = 0
@@ -240,9 +240,11 @@ end
 -- TODO: Can be further optimized, see comment on self:_getEdgeUnits()
 -- TODO: New args: column, row, noOffset
 -- TODO: argument to argument to skip (or to include?) grounded distance check
-function Piece:_maxSingleDirectionMoveDistance(direction, limit)
+-- Row and column default to current position
+function Piece:_maxSingleDirectionMoveDistance(direction, limit, row, column)
     limit = limit or math.huge
 
+    -- TODO Rename to direction instead of offset? 
     local columnOffset = 0
     local rowOffset = 0
 
@@ -256,7 +258,7 @@ function Piece:_maxSingleDirectionMoveDistance(direction, limit)
         error('bad arg #1: expected "left", "right", or "down"; got ' .. tostring(direction), 2)
     end
 
-    local edgeUnits = self:_getEdgeUnits(direction)
+    local edgeUnits = self:_getEdgeUnits(direction, row, column)
 
     local groundedDistance = 0
 
@@ -448,7 +450,7 @@ function Piece:getDataForRendering(config)
     local units = self:_getUnits() -- TODO: Send a copy of the table instead of the real thing, or even better, make a custom for loop function that iterates through each unit of this piece like the one grid has
     local lockTimer = 1 - (self.lockTimer / config.lockTimerSeconds) -- TODO: This should count down; Does it? TODO The varable name should imply this
     local maxFallDistance = self:_maxSingleDirectionMoveDistance("down")
-    local squishDropDistance = self.verticalMovement.getSquishDropDistance()
+    local squishDropDistance = self.verticalMovement:getSquishDropDistance()
     local flavor = self.type.flavor
     local preSpawnTimer = ( self.spawnWarmup and 1 - (self.spawnWarmup / config.preSpawnDurationSeconds) ) or 1 --TODO: This should count down instead of up, since it's a timer
     local obstructed = not self:_move(true)
