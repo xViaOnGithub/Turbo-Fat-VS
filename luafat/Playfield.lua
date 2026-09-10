@@ -3,10 +3,11 @@
 TODO List:
 - piece should query through this object's functions instead of GameState, and should have a pointer here
 - all grid manipulation should be here
+- consistantly use the column, row format
 ]]
 
-local T = {}
-T.__index = T
+local Playfield = {}
+Playfield.__index = Playfield
 
 
 ----------------
@@ -25,19 +26,37 @@ local function generateGrid(width, height)
 end
 
 
-
 ----------------------------
 --  FOR USE IN GameState  --
 ----------------------------
 
-function T.new(gameStatePrivate)
+-- TODO: have private data in registry like GameState and Piece
+function Playfield.new(gameStatePrivate)
     local self = {
         game = gameStatePrivate,
         grid = generateGrid(9, 20) -- TODO: Add to config
     }
 
-    return setmetatable(self, T)
+    return setmetatable(self, Playfield)
 end
 
 
-return T
+
+----------------------------
+--  FOR USE IN   --
+----------------------------
+
+-- Returns nil if the cell doesn't exist, or false if the cell is empty.
+function Playfield:getCell(column, row)
+    if self.grid[row] then
+        return self.grid[row][column]
+    else
+        return nil
+    end
+end
+
+
+
+-----
+
+return Playfield

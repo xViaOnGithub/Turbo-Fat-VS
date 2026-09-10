@@ -199,16 +199,6 @@ function Private.new(public, pieceTypes, config)
     return self
 end
 
--- Returns nil if the slot doesn't exist. Otherwise, returns grid units data.
--- Called by Piece, and when clearing lines
--- TODO: Should be column, row to be consistant with other functions
-function Private:_getGridUnit(row, column)
-    if self.grid[row] then
-        return self.grid[row][column]
-    else
-        return nil
-    end
-end
 
 -- == Running callbacks == --
 
@@ -237,7 +227,7 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
             local checkRow = row + ro
             local checkColumn = column + co
 
-            local cell = self:_getGridUnit(checkRow, checkColumn)
+            local cell = self.playfield:getCell(checkColumn, checkRow)
 
             if not cell or cell.isGarbage or #cell.flavors ~= 1 then return end
 
@@ -263,7 +253,7 @@ function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
     -- TODO: This should be done outside this function
     local boxPiece = {flavors = boxFlavors}
     for _,v in pairs(cellsChecked) do
-        grid[v.r][v.c] = boxPiece
+        grid[v.r][v.c] = boxPiece -- TODO: Replace this line (and the lines in place() from Piece with a new function in Playfield that fills cells with a new piece)
     end
 end
 
@@ -375,6 +365,7 @@ end
 
 -- == CALLBACKS ==
 
+-- TODO: Pass the cells and row index
 function GameState:onRowClear(functionToRun)
     local private = registry[self]
     if type(functionToRun) == "function" then
@@ -394,6 +385,7 @@ end
 function GameState:step(dt, inputs)
     local private = registry[self]
     local bag = private.bag
+    local playfield = private.playfield
 
     -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
     dt = dt or 0.0167 -- About ~59.9/sec
@@ -408,7 +400,7 @@ function GameState:step(dt, inputs)
             private:placeholderNewBag()
         end
 
-        private.currentPiece = Piece.new(private, bag[1].pieceType)
+        private.currentPiece = Piece.new(private, playfield, bag[1].pieceType)
         table.remove(bag, 1)
     end
 

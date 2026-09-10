@@ -103,7 +103,7 @@ local Piece = {}
 Piece.__index = Piece
 
 
-function Piece.new(gameStatePrivate, pieceType)
+function Piece.new(gameStatePrivate, playfield, pieceType)
     local self = setmetatable({
             -- TODO: Do these have a level? If so, it should be 3.
             shape       = 1,
@@ -117,6 +117,7 @@ function Piece.new(gameStatePrivate, pieceType)
 
             -- Pointers
             game = gameStatePrivate, -- Pointer to the GameState that created it
+            playfield = playfield, -- TODO: Have this be used instead of GameState for all cell operations
             ["type"] = registry[pieceType], -- Private data of it's PieceType
 
             -- Pre-Spawn
@@ -268,13 +269,13 @@ function Piece:_maxSingleDirectionMoveDistance(direction, limit)
             local c = v.column + (columnOffset * distance)
 
             -- Check for obstruction
-            if not obstructed and self.game:_getGridUnit(r, c) ~= false then
+            if not obstructed and self.playfield:getCell(c, r) ~= false then
                 obstructed = true
             end
 
             -- Check for ground under it
             -- TODO: This can be more efficient by running self:_getEdgeUnits() on the horizontal edge units to get the bottom ones out of those and only check those for groundedness
-            if not grounded and self.game:_getGridUnit(r + 1, c) ~= false then
+            if not grounded and self.playfield:getCell(r + 1, c) ~= false then
                 grounded = true
             end
         end
@@ -299,7 +300,7 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape)
 
     -- Return false if any unit of the piece is obstructed or out of bounds.
     for _, v in pairs(self:_getUnits(newColumn, newRow, newShape)) do
-        if self.game:_getGridUnit(v.row, v.column) ~= false then
+        if self.playfield:getCell(v.column, v.row) ~= false then
             return false
         end
     end
@@ -320,7 +321,7 @@ function Piece:_place()
     }
 
     for _, v in pairs(self:_getUnits()) do
-        if self.game:_getGridUnit(v.row, v.column) ~= nil then -- Don't write outside of the grid
+        if self.playfield:getCell(v.column, v.row) ~= nil then -- Don't write outside of the grid
             self.game.grid[v.row][v.column] = group
         end
     end
