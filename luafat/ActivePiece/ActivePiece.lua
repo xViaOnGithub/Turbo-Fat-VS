@@ -403,12 +403,12 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
             -- Top-Out check
             if not self:_move(true) then
-                error("Game over! (Active piece's spawn was blocked.)")
-                return -- TODO: Top-out return code instead of error
+                -- TODO: Reset pre-spawn timer
+                return "obstructed spawn"
             end
         else
             -- Skip the rest of the piece's logic
-            return false -- Don't delete piece
+            return
         end
     end
 
@@ -435,12 +435,12 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
     if self:_isLocked() then
         self:_place()
-        return true -- Delete the piece
+        return "placed" -- Delete the piece
     end
 
     self:_resetUpwardKicksIfLowestRowSoFar()
 
-    return false -- Don't delete the piece
+    return
 end
 
 -- Returns lock timer from 0-1, drop distance, squish drop distance, flavor, prespawn timer from 0-1, obstructed

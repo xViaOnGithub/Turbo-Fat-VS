@@ -383,7 +383,7 @@ end
 
 -- ==
 
--- WIP
+-- Returns true if topped out
 function GameState:step(dt, inputs)
     local private = registry[self]
     local bag = private.bag
@@ -413,9 +413,13 @@ function GameState:step(dt, inputs)
     self.reverseRotateDebounce, reverseRotatePress = pulse(self.reverseRotateDebounce, inputs.rotateReverse)
     self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
 
-    -- Step the piece, if it exists
-    if private.activePiece and private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress) then
-        private.activePiece = nil
+    -- Step the piece
+    local pieceStatus = private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
+    if pieceStatus == "placed" then
+        private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
+    elseif pieceStatus == "obstructed spawn" then -- Topped out
+        -- TODO: This should run a callback and set an internal flag so it can clear (part?) of the row at the begining of the next step (if there is one)
+        error("Piece spawn was blocked; Game over!")
     end
 
     private:makeBoxes()
