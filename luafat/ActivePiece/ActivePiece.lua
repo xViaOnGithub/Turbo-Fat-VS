@@ -103,7 +103,7 @@ local Piece = {}
 Piece.__index = Piece
 
 
-function Piece.new(gameStatePrivate, playfield, pieceType)
+function Piece.new(config, gameStatePrivate, playfield, pieceType)
     local self = setmetatable({
             -- TODO: Do these have a level? If so, it should be 3.
             shape       = 1,
@@ -118,10 +118,11 @@ function Piece.new(gameStatePrivate, playfield, pieceType)
             -- Pointers
             game = gameStatePrivate, -- Pointer to the GameState that created it
             playfield = playfield, -- TODO: Have this be used instead of GameState for all cell operations
+            config = config, -- DEBT: Sometimes config is passed into functions, sometimes it is stored in object creation and objects reference their own pointers to it; Since config is static (usually) it should always use a reference made on creation, like this one
             ["type"] = registry[pieceType], -- Private data of it's PieceType
 
             -- Pre-Spawn
-            spawnWarmup = 1, -- A timer when in pre-spawn, false when not in prespawn -- TODO: Make this configurable, give better name that indicate it's a timer
+            spawnWarmup = config.preSpawnDurationSeconds, -- A timer when in pre-spawn, deleted upon spawning -- TODO: give name that indicate it's a timer or flag
             preSpawnSkipDebounceLock = false,
 
             firstStepTaken = false,
@@ -163,7 +164,7 @@ end
 
 function Piece:_resetLock()
     self.lockActions = 0
-    self.lockTimer   = self.game.config.lockTimerSeconds
+    self.lockTimer   = self.config.lockTimerSeconds
 end
 
 function Piece:manualLock()
@@ -350,7 +351,7 @@ end
 -- TODO accept inpur table directly in all the functions here
 -- TODO Run debounces all in one place (and just in Piece)
 function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
-    local config = self.game.config -- PLACEHOLDER for config being passed into the piece on creation
+    local config = self.config -- PLACEHOLDER for config being passed into the piece on creation
 
     -- Set a local flag if this is the first step
     local firstStep = not self.firstStepTaken
@@ -399,17 +400,17 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         self.spawnWarmup = self.spawnWarmup - dt
 
         if self.spawnWarmup <= 0 or skipFromLock and not (firstStep and skipFromLock == "start") then
-            self.spawnWarmup = false
+            self.spawnWarmup = nil
 
             -- Top-Out check
             if not self:_move(true) then
-                -- TODO: Reset pre-spawn timer
+                -- Go back into pre-spawn
+                self.spawnWarmup = config.preSpawnDurationSeconds
                 return "obstructed spawn"
             end
-        else
-            -- Skip the rest of the piece's logic
-            return
         end
+
+        if self.spawnWarmup then return end -- Stop if pre-spawn hasn't ended yet
     end
 
     -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
@@ -451,7 +452,7 @@ function Piece:getDataForRendering(config)
     local maxFallDistance = self:_maxSingleDirectionMoveDistance("down")
     local squishDropDistance = self.verticalMovement.getSquishDropDistance()
     local flavor = self.type.flavor
-    local preSpawnTimer = (self.spawnWarmup and 1 - (self.spawnWarmup / 1--[[TODO: This magic number is also present as the start value of piece.spawnWarmup, which should be a config option!]])) or 1 --TODO: This should count down instead of up, since it's a timer
+    local preSpawnTimer = ( self.spawnWarmup and 1 - (self.spawnWarmup / config.preSpawnDurationSeconds) ) or 1 --TODO: This should count down instead of up, since it's a timer
     local obstructed = not self:_move(true)
 
     return units, lockTimer, maxFallDistance, squishDropDistance, flavor, preSpawnTimer, obstructed

@@ -40,6 +40,7 @@ local CONFIG_TEMPLATE = {
     softDropRepeatDelaySeconds = 0.35,
     softDropRepeatRateSeconds = 0.04,
     softDropRepeatPostSquishDelaySeconds = 0.35,
+    preSpawnDurationSeconds = 1 -- Number, at least 0 (0 would run pre-spawn movement once and then immeadiately begin regular movement)
 }
 
 ------------------------
@@ -388,6 +389,7 @@ function GameState:step(dt, inputs)
     local private = registry[self]
     local bag = private.bag
     local playfield = private.playfield
+    local config = private.config
 
     -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
     dt = dt or 0.0167 -- About ~59.9/sec
@@ -402,7 +404,7 @@ function GameState:step(dt, inputs)
             private:placeholderNewBag()
         end
 
-        private.activePiece = ActivePiece.new(private, playfield, bag[1].pieceType)
+        private.activePiece = ActivePiece.new(config, private, playfield, bag[1].pieceType)
         table.remove(bag, 1)
     end
 
