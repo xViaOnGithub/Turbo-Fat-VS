@@ -144,9 +144,8 @@ end
 
 
 ---------------- TODO MOVE ALL OF THIS INTO A LOCK SCRIPT
--- TODO: Pass config into it instead of parsing GameState directly
 function Piece:_isLocked()
-    return self.lockButton or self.lockTimer <= 0 or self.lockActions >= self.game.config.lockActions
+    return self.lockButton or self.lockTimer <= 0 or self.lockActions >= self.config.lockActions
 end
 
 -- Returns a booleen.
@@ -157,7 +156,7 @@ end
 -- Reset the lock timer, and add one lock action
 function Piece:_lockAction(count)
     self.lockActions = self.lockActions + (count or 1)
-    self.lockTimer = self.game.config.lockTimerSeconds
+    self.lockTimer = self.config.lockTimerSeconds
 end
 
 function Piece:_resetLock()
@@ -325,8 +324,7 @@ function Piece:place()
 
     playfield:placePiece(group, self:_getUnits())
 
-    -- TODO: Use a GameState function to set this instead of modifying GameState directly
-    table.insert(self.game.gridPieces, group)
+    table.insert(self.game.gridPieces, group) -- TODO: Move this logic to Playfield
 end
 
 
