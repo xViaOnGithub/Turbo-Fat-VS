@@ -22,7 +22,7 @@ end
 -- TODO: Test dryRun and make sure it works
 function T:squish(dryRun, column, row)
     local piece = self.piece
-    local game = piece.game
+    local playfield = self.playfield
 
     local edgeUnits = piece:_getEdgeUnits("down")
     local tryDistance = 1
@@ -34,8 +34,8 @@ function T:squish(dryRun, column, row)
             if not blocked[k] then
                 allBlocked = false
 
-                local gridUnit = game:_getGridUnit(v.row + tryDistance, v.column) -- TODO: Keep this separate so it can be queried for flags later
-                blocked[k] = gridUnit ~= false
+                local cell = playfield:getCell(v.column, v.row + tryDistance)
+                blocked[k] = cell ~= false
             end
         end
 
@@ -71,6 +71,7 @@ end
 function T.new(piece)
     return setmetatable({
             piece = piece,
+            playfield = piece.playfield,
 
             -- For pulse()
             softDropDebounceTimer = false,
