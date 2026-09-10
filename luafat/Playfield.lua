@@ -55,6 +55,22 @@ function Playfield:getCell(column, row)
     end
 end
 
+------------------------------
+--  FOR USE IN ActivePiece  --
+------------------------------
+
+-- positionsTable should be an array of tables with two keys, row and column
+function Playfield:placePiece(pieceData, positionsTable)
+    -- TODO: Validate pieceData, perhaps add it's fields to PieceType, or maybe make a PieceFlavor class?
+    for _,v in ipairs(positionsTable) do
+        if self:getCell(v.column, v.row) ~= nil then
+            self.grid[v.row][v.column] = pieceData
+        else
+            error("Couldn't place piece " .. tostring(pieceData) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
+        end
+    end
+end
+
 
 
 -----

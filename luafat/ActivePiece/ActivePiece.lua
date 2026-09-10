@@ -316,16 +316,14 @@ end
 
 
 -- TODO: DO NOT WRITE DIRECTLY TO THE GRID, MAKE AN EXTERNAL FUNCTION FOR THAT
-function Piece:_place()
+function Piece:place()
+    local playfield = self.playfield
+
     local group = {
         flavors = {self.type.flavor}
     }
 
-    for _, v in pairs(self:_getUnits()) do
-        if self.playfield:getCell(v.column, v.row) ~= nil then -- Don't write outside of the grid
-            self.game.grid[v.row][v.column] = group
-        end
-    end
+    playfield:placePiece(group, self:_getUnits())
 
     -- TODO: Use a GameState function to set this instead of modifying GameState directly
     table.insert(self.game.gridPieces, group)
@@ -435,7 +433,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     -- TODO: Lock updating here, seprately from the logic functions above
 
     if self:_isLocked() then
-        self:_place()
+        self:place()
         return "placed" -- Delete the piece
     end
 
