@@ -9,31 +9,26 @@ local controls, players
 
 
 function love.load()
-    players = {
-        {
-            game = LuaFat.newGame(pieces),
-            clearedRows = 0
-        },
-        {
+    players = {}
+    for i = 1, 2 do
+        local newPlayer = {
             game = LuaFat.newGame(pieces),
             clearedRows = 0
         }
-    }
 
-    players[1].game:onRowClear(function(rowIndexesCleared)
-            players[1].clearedRows = players[1].clearedRows + #rowIndexesCleared
-
+        newPlayer.game:onRowClear(function(rowIndexesCleared)
+            newPlayer.clearedRows = newPlayer.clearedRows + #rowIndexesCleared
             for _,row in ipairs(rowIndexesCleared) do
-                print("Player 1 cleared row " .. row)
+                print("Cleared row " .. row)
             end
-    end)
-    players[2].game:onRowClear(function(rowIndexesCleared)
-            players[2].clearedRows = players[2].clearedRows + #rowIndexesCleared
+        end)
 
-            for _,row in ipairs(rowIndexesCleared) do
-                print("Player 2 cleared row " .. row)
-            end
-    end)
+        newPlayer.game:onTopOut(function()
+            print("Topped out! Oh no!")
+        end)
+
+        table.insert(players, newPlayer)
+    end
 
     controls = {
         left = Touchcontrols.newButton(0, 1, 25, -75, 50),

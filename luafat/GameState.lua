@@ -182,6 +182,7 @@ function Private.new(public, pieceTypes, config)
 
         -- Callbacks
         rowClearCallbacks = {},
+        topOutCallbacks = {},
 
         toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
     }
@@ -201,7 +202,7 @@ end
 -- == Running callbacks == --
 
 function Private:runRowClearCallbacks(clearedRowIndexes)
-    for _, v in pairs(self.rowClearCallbacks) do
+    for _, v in ipairs(self.rowClearCallbacks) do
         local clearedRowIndexesSafe = {}
         for _,rowIndex in ipairs(clearedRowIndexes) do
             table.insert(clearedRowIndexesSafe, rowIndex)
@@ -211,6 +212,13 @@ function Private:runRowClearCallbacks(clearedRowIndexes)
     end
 end
 
+function Private:runTopOutCallbacks()
+    for _, v in ipairs(self.topOutCallbacks) do
+        v()
+    end
+end
+
+------------------------------
 
 
 -- TODO Make customizable?
@@ -324,6 +332,15 @@ function GameState:onRowClear(functionToRun)
     end
 end
 
+-- Example: GameState:onTopOut(function() ... end)
+function GameState:onTopOut(functionToRun)
+    local private = registry[self]
+    if type(functionToRun) == "function" then
+        table.insert(private.topOutCallbacks, functionToRun)
+    else
+        error( "Expected function, got " .. type(functionToRun), 2)
+    end
+end
 
 
 -- ==
@@ -344,7 +361,6 @@ function GameState:step(dt, inputs)
         -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
         playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
         private.toppedOut = false
-        -- error("Piece spawn was blocked; Game over!") -- DEBUG
     end
     
     
@@ -373,9 +389,8 @@ function GameState:step(dt, inputs)
     if pieceStatus == "placed" then
         private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
     elseif pieceStatus == "obstructed spawn" then -- Topped out
-        -- TODO: This should run a callback and set an internal flag so it can clear (part?) of the row at the begining of the next step (if there is one)
         private.toppedOut = true
-        -- TODO: Top-out callback
+        private:runTopOutCallbacks()
     end
 
     private:makeBoxes()
