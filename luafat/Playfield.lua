@@ -1,10 +1,4 @@
 -- In the grid, the top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows
---[[
-TODO List:
-- piece should query through this object's functions instead of GameState, and should have a pointer here
-- all grid manipulation should be here
-- consistantly use the column, row format
-]]
 
 local Playfield = {}
 Playfield.__index = Playfield
