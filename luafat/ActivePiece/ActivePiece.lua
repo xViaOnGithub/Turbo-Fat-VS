@@ -111,7 +111,8 @@ function Piece.new(config, gameStatePrivate, playfield, pieceType)
             -- Owned by Piece:_resetUpwardKicksIfLowestRowSoFar()
             furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
 
-            upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should the (control of the) varible itself be level 3? TODO: Should be in rotation script, and should count down
+            -- TODO: This should be in the rotation script!
+            upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should be in rotation script, and should count down
 
             -- Pointers
             playfield = playfield, -- TODO: Have this be used instead of GameState for all cell operations
@@ -408,7 +409,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
     -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
 
-    self.rotation:step(config, rotatePress, reverseRotatePress, flipRotatePress)
+    self.rotation:step(inputs, dt, rotatePress, reverseRotatePress, flipRotatePress)
 
     local lockActionsFromHz = self.horizontalMovement:step(inputs, config, dt)
     if lockActionsFromHz then

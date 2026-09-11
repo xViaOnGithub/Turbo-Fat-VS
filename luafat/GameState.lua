@@ -26,6 +26,7 @@ local INPUTS_TEMPLATE = {
 -- TODO: Decide on defualt values, and tweak the test game instead of the default values when debugging
 local CONFIG_TEMPLATE = {
     maxUpwardKicks = 3, -- Must be whole number
+    rotateFlipComboWindowSeconds = 0.12, -- How long the player has to flip the piece by pressing rotate and rotate reverse at the same time. Number above zero, ~0.1166 in Turbo Fat
 
     -- Locking
     lockTimerSeconds = 1, -- number
