@@ -13,6 +13,10 @@ function love.load()
         {
             game = LuaFat.newGame(pieces),
             clearedRows = 0
+        },
+        {
+            game = LuaFat.newGame(pieces),
+            clearedRows = 0
         }
     }
 
@@ -20,7 +24,14 @@ function love.load()
             players[1].clearedRows = players[1].clearedRows + #rowIndexesCleared
 
             for _,row in ipairs(rowIndexesCleared) do
-                print("Cleared row " .. row)
+                print("Player 1 cleared row " .. row)
+            end
+    end)
+    players[2].game:onRowClear(function(rowIndexesCleared)
+            players[2].clearedRows = players[2].clearedRows + #rowIndexesCleared
+
+            for _,row in ipairs(rowIndexesCleared) do
+                print("Player 2 cleared row " .. row)
             end
     end)
 
@@ -39,8 +50,8 @@ end
 
 
 function love.update(dt)
-    --[[
     players[1].game:step(dt, {
+            --[[
             left = controls.left:isPressed(),
             right = controls.right:isPressed(),
             rotate = controls.rotate:isPressed(),
@@ -49,9 +60,7 @@ function love.update(dt)
             -- instantDrop = controls.down:isPressed(),
             softDrop = controls.down:isPressed(),
             lock = controls.up:isPressed()
-        })
-    --]]
-    players[1].game:step(dt, {
+            --]]
             left = love.keyboard.isDown("a"),
             right = love.keyboard.isDown("d"),
             rotate = love.keyboard.isDown("e"),
@@ -61,7 +70,16 @@ function love.update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
         })
-    --]]
+    players[2].game:step(dt, {
+            left = love.keyboard.isDown("a"),
+            right = love.keyboard.isDown("d"),
+            rotate = love.keyboard.isDown("e"),
+            rotateReverse = love.keyboard.isDown("q"),
+            rotateFlip = love.keyboard.isDown("f"),
+            softDrop = love.keyboard.isDown("s"),
+            instantDrop = love.keyboard.isDown("x"),
+            lock = love.keyboard.isDown("w")
+        })
 end
 
 
@@ -195,8 +213,8 @@ end
 
 
 function love.draw()
-    for _, v in pairs(players) do
-        drawGame(v.game, 300, 0, 20, 17)
+    for i, v in pairs(players) do
+        drawGame(v.game, (i-1)*300, 0, 20, 17)
 
         -- Cleared row counter
         love.graphics.setColor(1, 1, 1) -- White
