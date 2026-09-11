@@ -90,6 +90,32 @@ function Playfield:eachCell(getNeighbors)
     end
 end
 
+-- Accepts an array of indexes
+function Playfield:clearRows(rowIndexes)
+    local grid = self.grid
+
+    -- Make a table where the row indexes are keys, since that's easier to test for
+    local rowIndexesAsKeys = {}
+    for _,v in ipairs(rowIndexes) do
+        rowIndexesAsKeys[v] = true
+    end
+
+    for ri,rv in ipairs(grid) do
+        if rowIndexesAsKeys[ri] then
+            -- Turn any single-favored pieces in this line into garbage
+            for _,cell in pairs(rv) do
+                if cell and cell.flavors and #cell.flavors == 1 then -- Only turn placed pieces with one flavor to garbage TODO: Should being able to become garbage be a flag? Maybe the existance of cell.isGarbage could imply that a piece can be turned into garbage?
+                    cell.isGarbage = true
+                end
+            end
+
+            -- Delete the row and insert a new one at the begining
+            table.remove(grid, ri)
+            table.insert(grid, 1, {false,false,false,false,false,false,false,false,false}) -- TODO: This part shouldnt be hardcoded
+        end
+    end
+end
+
 -- Returns the indexes of the cleared rows, in order, as an array
 function Playfield:clearEmptyRows()
     local grid = self.grid
@@ -110,27 +136,7 @@ function Playfield:clearEmptyRows()
         end
     end
 
-    -- TODO: Should any of the below code use the iterator??
-    for i = #grid, 1, -1 do -- Rows are stored in an array; Loop backwards to safely delete entires while iterating
-        local row = grid[i]
-
-        if fullRows[row] then
-            for _,cell in pairs(row) do -- Columns within a row are not an array
-                if cell.flavors and #cell.flavors == 1 then -- Only turn placed pieces with one flavor to garbage TODO: Should being able to become garbage be a flag? Maybe the existance of cell.isGarbage could imply that a piece can be turned into garbage?
-                    cell.isGarbage = true
-                end
-            end
-
-            -- Delete the row
-            -- The garbage collector will catch placed pieces that are fully deleted
-            table.remove(grid, i)
-        end
-    end
-
-    -- Insert new empty rows at the top of the playfield
-    for _ = 1, #fullRowIndexes do
-        table.insert(grid, 1, {false,false,false,false,false,false,false,false,false}) -- TODO: This part shouldnt be hardcoded
-    end
+    self:clearRows(fullRowIndexes)
 
     return fullRowIndexes
 end
