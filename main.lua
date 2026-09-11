@@ -16,8 +16,12 @@ function love.load()
         }
     }
 
-    players[1].game:onRowClear(function()
-            players[1].clearedRows = players[1].clearedRows + 1
+    players[1].game:onRowClear(function(rowIndexesCleared)
+            players[1].clearedRows = players[1].clearedRows + #rowIndexesCleared
+
+            for _,row in ipairs(rowIndexesCleared) do
+                print("Cleared row " .. row)
+            end
     end)
 
     controls = {

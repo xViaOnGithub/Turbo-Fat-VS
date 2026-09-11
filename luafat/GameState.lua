@@ -198,11 +198,14 @@ end
 
 -- == Running callbacks == --
 
--- TODO: Pass the index of the row into it
--- TODO: Should this be part of Private:clearEmptyRows()?
-function Private:runRowClearCallbacks()
+function Private:runRowClearCallbacks(clearedRowIndexes)
     for _, v in pairs(self.rowClearCallbacks) do
-        v()
+        local clearedRowIndexesSafe = {}
+        for _,rowIndex in ipairs(clearedRowIndexes) do
+            table.insert(clearedRowIndexesSafe, rowIndex)
+        end
+
+        v(clearedRowIndexesSafe)
     end
 end
 
@@ -308,7 +311,8 @@ end
 
 -- == CALLBACKS ==
 
--- TODO: Pass the cells and row index
+-- Example: GameState:onRowClear(function(row) ... end)
+-- TODO: Pass the cells too
 function GameState:onRowClear(functionToRun)
     local private = registry[self]
     if type(functionToRun) == "function" then
@@ -368,7 +372,7 @@ function GameState:step(dt, inputs)
 
     local rowsCleared = playfield:clearEmptyRows()
     if #rowsCleared > 0 then
-        private:runRowClearCallbacks()
+        private:runRowClearCallbacks(rowsCleared)
     end
 
     -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
