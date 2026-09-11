@@ -459,39 +459,26 @@ function GameState:eachBagItem()
 end
 
 -- For use in for loop
--- TODO: What happens if this is called but there are no rows in grid?
--- TODO: Move this to Playfield
-function GameState:eachGridCell()
-    local grid = registry[self].grid
-    local rk, ck
+-- A wrapper for Playfield:eachCell() that is safe to expose outside the module
+-- Returns column, row, is empty?, is garbage?, flavors (array), up neighbor, down neighbor, left neighbor, right neighbor
+function GameState:eachPlayfieldCell()
+    local playfield = registry[self].playfield
 
-    -- Get the first grid row that exists
-    rk = next(grid)
+    local nextCell = playfield:eachCell(true)
 
     return function()
-        local cell
-        ck, cell = next(grid[rk], ck)
+        local column, row, cell, up, down, left, right = nextCell()
 
-        -- Start iterating the next row if the current one is out of columns; Return if out of rows
-        while not ck do
-            rk = next(grid, rk) -- Next row
-            if not rk then return end -- Return if out of rows
-            ck, cell = next(grid[rk], ck) -- Next column
-        end
-
-        -- Returns column key, row key, is empty?, is garbage?, flavors, up neighbor, down neighbor, left neighbor, right neighbor
-        -- TODO: Make neighbor detection it's own function to prevent boilerplate here
         if cell then
-            -- Send a copy of flavors instead of the actual array to prevent modifications
-            -- TODO: Cache this per unique piece to save resources?
-            local safeFlavorsCopy = {}
-            for _,v in pairs(cell.flavors) do
-                table.insert(safeFlavorsCopy, v)
+            -- Make a copy of the flavors array to clone
+            local flavorsSafe = {}
+            for _,v in pairs(cell.flavors) do -- TODO: If flavors is a required field, that should probably be enforced in placePiece()
+                table.insert(flavorsSafe, v)
             end
 
-            return ck, rk, false, cell.isGarbage, safeFlavorsCopy, grid[rk-1] and grid[rk-1][ck] == cell, grid[rk+1] and grid[rk+1][ck] == cell, grid[rk][ck-1] == cell, grid[rk][ck+1] == cell
+            return column, row, false, cell.isGarbage, flavorsSafe, up, down, left, right
         else -- Cell is empty
-            return ck, rk, true
+            return column, row, true
         end
     end
 end

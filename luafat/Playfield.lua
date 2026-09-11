@@ -37,7 +37,7 @@ function Playfield.new(gameStatePrivate)
 
         -- TODO: Is there a better way to store these?
         grid = generateGrid(9, 20), -- TODO: Add size to config
-        gridPieces = setmetatable({}, {__mode='k'}) -- Weak keys, keeps track of all placed pieces in the grid
+        gridPieces = setmetatable({}, {__mode='k'}) -- Weak keys, keeps track of all placed pieces in the grid; TODO: Is this actually used...?
     }
 
     return setmetatable(self, Playfield)
@@ -58,10 +58,6 @@ function Playfield:getCell(column, row)
     end
 end
 
-------------------------------
---  FOR USE IN ActivePiece  --
-------------------------------
-
 -- positionsTable should be an array of tables with two keys, row and column
 function Playfield:placePiece(pieceData, positionsTable)
     -- TODO: Validate pieceData, perhaps add it's fields to PieceType, or maybe make a PieceFlavor class?
@@ -75,6 +71,36 @@ function Playfield:placePiece(pieceData, positionsTable)
     end
 end
 
+-- For use in a for loop
+-- NOTE: This function exposes piece tables; It is NOT immeadiately safe to pass outside the module!
+function Playfield:eachCell(getNeighbors)
+    local grid = self.grid
+
+    local row = 1
+    local column
+
+    return function()
+        local cell
+        column, cell = next(grid[row], column)
+
+        -- Start iterating the next row if the current one is out of columns; Return if out of rows
+        while not column do
+            row = row + 1 -- Next row
+            if row > #grid then return end -- Return if out of rows
+            column, cell = next(grid[row], column) -- Next column
+        end
+
+        if getNeighbors then
+            local upNeighbor    = cell == self:getCell(column, row - 1)
+            local downNeighbor  = cell == self:getCell(column, row + 1)
+            local leftNeighbor  = cell == self:getCell(column - 1, row)
+            local rightNeighbor = cell == self:getCell(column + 1, row)
+            return column, row, cell, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor
+        else
+            return column, row, cell
+        end
+    end
+end
 
 
 -----

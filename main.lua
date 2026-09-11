@@ -94,7 +94,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
     local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
 
     ------------- Grid
-    for c,r,empty,garbage,flavors,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachGridCell() do
+    for c,r,empty,garbage,flavors,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
         if empty then
             -- Backround color
             love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
