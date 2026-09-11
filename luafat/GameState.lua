@@ -187,9 +187,6 @@ function Private.new(public, pieceTypes, config)
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
 
     self.playfield = Playfield.new(self)
-    -- PLACEHOLDER until all grid operations are moved to Playfield
-    self.grid = self.playfield.grid
-    self.gridPieces = self.playfield.gridPieces
 
 
     setmetatable(self, Private)
