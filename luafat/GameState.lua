@@ -182,6 +182,8 @@ function Private.new(public, pieceTypes, config)
 
         -- Callbacks
         rowClearCallbacks = {},
+
+        toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
     }
 
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
@@ -324,11 +326,8 @@ end
 
 
 
-
-
 -- ==
 
--- Returns true if topped out
 function GameState:step(dt, inputs)
     local private = registry[self]
     local bag = private.bag
@@ -338,7 +337,17 @@ function GameState:step(dt, inputs)
     -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
     dt = dt or 0.0167 -- About ~59.9/sec
     inputs = defaultsTable(inputs, INPUTS_TEMPLATE)
-
+    
+    
+    -- Clear rows to make room if topped out last step
+    if private.toppedOut then
+        -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
+        playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
+        private.toppedOut = false
+        -- error("Piece spawn was blocked; Game over!") -- DEBUG
+    end
+    
+    
     -- Get a new piece if there isn't one already
     -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
     if not private.activePiece then
@@ -365,12 +374,13 @@ function GameState:step(dt, inputs)
         private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
     elseif pieceStatus == "obstructed spawn" then -- Topped out
         -- TODO: This should run a callback and set an internal flag so it can clear (part?) of the row at the begining of the next step (if there is one)
-        error("Piece spawn was blocked; Game over!")
+        private.toppedOut = true
+        -- TODO: Top-out callback
     end
 
     private:makeBoxes()
 
-    local rowsCleared = playfield:clearEmptyRows()
+    local rowsCleared = playfield:clearFullRows()
     if #rowsCleared > 0 then
         private:runRowClearCallbacks(rowsCleared)
     end

@@ -96,8 +96,8 @@ function Playfield:clearRows(rowIndexes)
 
     -- Make a table where the row indexes are keys, since that's easier to test for
     local rowIndexesAsKeys = {}
-    for _,v in ipairs(rowIndexes) do
-        rowIndexesAsKeys[v] = true
+    for _,ri in ipairs(rowIndexes) do
+        rowIndexesAsKeys[ri] = true
     end
 
     for ri,rv in ipairs(grid) do
@@ -117,9 +117,8 @@ function Playfield:clearRows(rowIndexes)
 end
 
 -- Returns the indexes of the cleared rows, in order, as an array
-function Playfield:clearEmptyRows()
+function Playfield:clearFullRows()
     local grid = self.grid
-    local fullRows = setmetatable({}, {__mode="k"}) -- Weak keys
     local fullRowIndexes = {} -- For output and checking how many rows to re-add
 
     -- Store the index of every full row
@@ -131,7 +130,6 @@ function Playfield:clearEmptyRows()
         end
 
         if not emptyCellFound then
-            fullRows[rv] = true
             table.insert(fullRowIndexes, ri)
         end
     end
