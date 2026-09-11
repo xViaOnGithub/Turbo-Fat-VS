@@ -214,7 +214,7 @@ end
 -- TODO Make customizable?
 -- DEBT super unoptinized
 -- TODO Return success? Return info on box created?
-function Private:boxAtPosition(pieceCellCountGrid, row, column, width, height)
+function Private:boxAtPosition(pieceCellCountGrid, column, row, width, height)
     local playfield = self.playfield
 
     -- TODO: Can these be merged?
@@ -270,7 +270,7 @@ function Private:makeBoxes()
         end
     end
 
-    for row,column,cell in playfield:eachCell() do
+    for column,row,cell in playfield:eachCell() do
         --[[
         TODO: This PLACEHOLDER solution only considers boxes possible with a standard bag, ideally this should be an automatic and customizable check.
 
@@ -282,11 +282,11 @@ function Private:makeBoxes()
         When placing 3, instead of a 4x3 box, it would make a 3x3 box. Ideally it should prioritize the largest possible box.
         There is actually a real issue in the original game, where once piece mutators (sharks) get involed, what type of box if made in this situation depends on whether 1 is on the left or right, with left making a 4x3 and right making a 3x3
         ]]
-        self:boxAtPosition(cellsPerPiece, row, column, 3, 3)
-        self:boxAtPosition(cellsPerPiece, row, column, 4, 3)
-        self:boxAtPosition(cellsPerPiece, row, column, 5, 3)
-        self:boxAtPosition(cellsPerPiece, row, column, 3, 4)
-        self:boxAtPosition(cellsPerPiece, row, column, 3, 5)
+        self:boxAtPosition(cellsPerPiece, column, row, 3, 3)
+        self:boxAtPosition(cellsPerPiece, column, row, 4, 3)
+        self:boxAtPosition(cellsPerPiece, column, row, 5, 3)
+        self:boxAtPosition(cellsPerPiece, column, row, 3, 4)
+        self:boxAtPosition(cellsPerPiece, column, row, 3, 5)
         -- TODO: Make grid writing out of boxAtPosition() and move it here
     end
 end
