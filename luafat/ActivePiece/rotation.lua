@@ -51,6 +51,7 @@ end
 
 -- Returns whether to flip the piece from pressing the regular and reverse rotate buttons at the same time
 -- There is a time window tis can be done within, and the piece will teleport back to where it was before the combo started upon success
+-- TODO: Doesn't roll back the lock yet
 function T:flipCombo(inputs, config, dt)
     local piece = self.piece
 
