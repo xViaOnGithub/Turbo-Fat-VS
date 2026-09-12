@@ -103,7 +103,6 @@ Piece.__index = Piece
 
 function Piece.new(config, gameStatePrivate, playfield, pieceType)
     local self = setmetatable({
-            -- TODO: Do these have a level? If so, it should be 3.
             shape       = 1,
             row         = SPAWN_ROW,
             column      = SPAWN_COLUMN,
@@ -175,7 +174,7 @@ end
 
 
 ----------------------------
---  TODO: Unlabed  --
+--  TODO: Unlabled  --
 ----------------------------
 
 -- A wrapper for PieceType:getUnits() that defaults to passing the state of this piece into it.
@@ -237,7 +236,7 @@ end
 -- Assumes the piece fits in it's current position
 -- Limit is a natural number
 -- TODO: Can be further optimized, see comment on self:_getEdgeUnits()
--- TODO: New args: column, row, noOffset
+-- TODO: New args: noOffset
 -- TODO: argument to argument to skip (or to include?) grounded distance check
 -- Row and column default to current position
 function Piece:_maxSingleDirectionMoveDistance(direction, limit, row, column)
@@ -313,15 +312,9 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape)
 end
 
 
-
--- TODO: DO NOT WRITE DIRECTLY TO THE GRID, MAKE AN EXTERNAL FUNCTION FOR THAT
 function Piece:place()
     local playfield = self.playfield
-
-    local group = {
-        flavors = {self.type.flavor}
-    }
-
+    local group = {flavors = {self.type.flavor}}
     playfield:placePiece(group, self:_getUnits())
 end
 
