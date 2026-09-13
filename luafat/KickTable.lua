@@ -1,4 +1,3 @@
-local registry = require("luafat.registry")
 local public = require("luafat.public")
 
 ---------------
