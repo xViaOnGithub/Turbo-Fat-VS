@@ -1,6 +1,5 @@
 -- GameState objects will be exposed outside of the module. 
 
-local registry = require("luafat.registry") -- TODO: DEPRICATED
 local public = require("luafat.public") -- TODO: Needs a better name or to change for it works
 local pulse = require("luafat.pulse")
 
