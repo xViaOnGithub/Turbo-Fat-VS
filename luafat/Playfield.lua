@@ -1,4 +1,5 @@
--- In the grid, the top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows
+-- In the grid, the top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
+-- TODO: Make cell groups their own class!
 
 local Playfield = {}
 Playfield.__index = Playfield
@@ -31,13 +32,15 @@ function Playfield.new(gameStatePrivate)
 
         -- TODO: Is there a better way to store these?
         grid = generateGrid(9, 20), -- TODO: Add size to config
-        gridPieces = setmetatable({}, {__mode='k'}) -- Weak keys, keeps track of all placed pieces in the grid; TODO: Is this actually used...?
+        --[[
+        self.publicCellGroupMetadata = setmetatable({}, {__mode='k'}) -- Holds public cell group metadata (will be a reference in the CellGroup class once it's added)
+        --]]
     }
 
     return setmetatable(self, Playfield)
 end
 
--- Returns nil if the cell doesn't exist, or false if the cell is empty.
+-- Returns a cell group, nil if the cell doesn't exist, or false if the cell is empty.
 function Playfield:getCell(column, row)
     if self.grid[row] then
         return self.grid[row][column]
@@ -47,16 +50,23 @@ function Playfield:getCell(column, row)
 end
 
 -- positionsTable should be an array of tables with two keys, row and column
-function Playfield:placePiece(pieceData, positionsTable)
-    -- TODO: Validate pieceData, perhaps add it's fields to PieceType, or maybe make a PieceFlavor class?
+-- TODO: New cell group data should be created in this function, using some sort if template. Maybe it could be part of or derived from PieceType...?
+-- TODO: Rename to reflect new "cell group" terminology
+function Playfield:placePiece(newCellGroup, positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
-            self.grid[v.row][v.column] = pieceData
-            self.gridPieces[pieceData] = true
+            self.grid[v.row][v.column] = newCellGroup
         else
-            error("Couldn't place piece " .. tostring(pieceData) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
+            error("Couldn't place cell group " .. tostring(newCellGroup) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
         end
     end
+
+    --[[
+    -- Create a public table can assign
+    self.publicCellGroupMetadata[newCellGroup] = {}
+
+    -- TODO: Maybe add some sort of callback here so external scripts can attach their metadata to the cell group on place?
+    --]]
 end
 
 -- For use in a for loop
@@ -68,24 +78,25 @@ function Playfield:eachCell(getNeighbors)
     local column
 
     return function()
-        local cell
-        column, cell = next(grid[row], column)
+        local cellGroup
+        column, cellGroup = next(grid[row], column)
 
         -- Start iterating the next row if the current one is out of columns; Return if out of rows
         while not column do
             row = row + 1 -- Next row
             if row > #grid then return end -- Return if out of rows
-            column, cell = next(grid[row], column) -- Next column
+            column, cellGroup = next(grid[row], column) -- Next column
         end
 
         if getNeighbors then
-            local upNeighbor    = cell == self:getCell(column, row - 1)
-            local downNeighbor  = cell == self:getCell(column, row + 1)
-            local leftNeighbor  = cell == self:getCell(column - 1, row)
-            local rightNeighbor = cell == self:getCell(column + 1, row)
-            return column, row, cell, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor
+            -- TODO: Make this it's own function? Playfield:getCellGroupNeighbors()?
+            local upNeighbor    = cellGroup == self:getCell(column, row - 1)
+            local downNeighbor  = cellGroup == self:getCell(column, row + 1)
+            local leftNeighbor  = cellGroup == self:getCell(column - 1, row)
+            local rightNeighbor = cellGroup == self:getCell(column + 1, row)
+            return column, row, cellGroup, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor
         else
-            return column, row, cell
+            return column, row, cellGroup
         end
     end
 end
@@ -103,9 +114,9 @@ function Playfield:clearRows(rowIndexes)
     for ri,rv in ipairs(grid) do
         if rowIndexesAsKeys[ri] then
             -- Turn any single-favored pieces in this line into garbage
-            for _,cell in pairs(rv) do
-                if cell and cell.flavors and #cell.flavors == 1 then -- Only turn placed pieces with one flavor to garbage TODO: Should being able to become garbage be a flag? Maybe the existance of cell.isGarbage could imply that a piece can be turned into garbage?
-                    cell.isGarbage = true
+            for _,cellGroup in pairs(rv) do
+                if cellGroup and cellGroup.flavors and #cellGroup.flavors == 1 then -- Only turn cell groups with one flavor to garbage TODO: Should being able to become garbage be a flag? Maybe the existance of cellGroup.isGarbage could imply that a piece can be turned into garbage?
+                    cellGroup.isGarbage = true
                 end
             end
 
@@ -125,8 +136,8 @@ function Playfield:clearFullRows()
     for ri,rv in ipairs(grid) do
         local emptyCellFound
 
-        for _, cell in pairs(rv) do
-            emptyCellFound = emptyCellFound or not cell
+        for _, cellGroup in pairs(rv) do
+            emptyCellFound = emptyCellFound or not cellGroup
         end
 
         if not emptyCellFound then
