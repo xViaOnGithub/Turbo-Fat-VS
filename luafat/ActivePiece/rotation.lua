@@ -12,6 +12,7 @@ T.__index = T
 -- Set shapeOffset to "flip" to change to the shape halfway across the shapes array (works with odd shape totals)
 function T:rotate(shapeOffset, config)
     local piece = self.piece
+    local lock = self.lock
     local shapesCount = #piece.type.shapes
 
     if shapeOffset == "flip" then
@@ -37,10 +38,7 @@ function T:rotate(shapeOffset, config)
         if ( (not upwardKick) or (piece.upwardKicks < config.maxUpwardKicks) ) and -- TODO: Pass config into this file instead of parsing the GameState
             piece:_move(false, offset.column, offset.row, nil, nil, newShape) then
             piece.upwardKicks = piece.upwardKicks + (upwardKick and 1 or 0) -- Track upward kicks
-            if piece:_onGround() then
-                piece:_lockAction()
-            end
-
+            if piece:_onGround() then lock:action() end
             return true
         end
     end
@@ -103,6 +101,7 @@ function T.new(piece)
     return setmetatable({
             piece = piece,
             config = piece.config,
+            lock = piece.lock,
 
             -- Flip rollback
             rotateDownElapsed = 0,

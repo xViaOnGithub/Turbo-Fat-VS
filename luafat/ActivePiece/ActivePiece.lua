@@ -126,10 +126,13 @@ function Piece.new(config, gameStatePrivate, playfield, pieceType)
             firstStepTaken = false,
         }, Piece)
 
+    -- Initialize lock first; Movement scripts below rely on it
+    self.lock = lock.new(self)
+
+    -- Movement scripts
     self.horizontalMovement = horizontalMovement.new(self)
     self.verticalMovement = verticalMovement.new(self)
     self.rotation = rotation.new(self)
-    self.lock = lock.new(self)
 
     return self
 end
@@ -206,6 +209,7 @@ end
 -- TODO: New args: noOffset
 -- TODO: argument to argument to skip (or to include?) grounded distance check
 -- Row and column default to current position
+-- TODO: Is GroundedDistance used? 
 function Piece:_maxSingleDirectionMoveDistance(direction, limit, row, column)
     limit = limit or math.huge
 
@@ -241,7 +245,7 @@ function Piece:_maxSingleDirectionMoveDistance(direction, limit, row, column)
 
             -- Check for ground under it
             -- TODO: This can be more efficient by running self:_getEdgeUnits() on the horizontal edge units to get the bottom ones out of those and only check those for groundedness
-            if not grounded and self.playfield:getCell(r + 1, c) ~= false then
+            if not grounded and self.playfield:getCell(r + 1, c) ~= false then -- FIXME: Args are swapped
                 grounded = true
             end
         end
@@ -367,26 +371,9 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         if self.spawnWarmup then return end -- Stop if pre-spawn hasn't ended yet
     end
 
-    -- TODO: Make a config that makes manual lock freeze the piece but keeps ticking the lock timer, and can be fully locked by pressing lock again (or maybe holding it?), or cancelled by soft dropping (which needs to not squish immeadiately)
-
     self.rotation:step(inputs, dt, rotatePress, reverseRotatePress, flipRotatePress)
-
-    local lockActionsFromHz = self.horizontalMovement:step(inputs, config, dt)
-    if lockActionsFromHz then
-        self.lock:action(lockActionsFromHz)
-    end
-
-    -- TODO: lockInstruction needs a better name
-    local lockInstruction = self.verticalMovement:step(inputs, config, dt)
-    if lockInstruction == "tick" then
-        self.lock:tickTimer(dt)
-    elseif lockInstruction == "reset" then
-        self.lock:reset()
-    elseif lockInstruction == "manual" then
-        self.lock:setManual()
-    end
-
-    -- TODO: Lock updating here, seprately from the logic functions above
+    self.horizontalMovement:step(inputs, config, dt)
+    self.verticalMovement:step(inputs, config, dt)
 
     if self.lock:isLocked() then
         self:place()

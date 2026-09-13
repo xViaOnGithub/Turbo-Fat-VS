@@ -1,3 +1,5 @@
+-- TODO: This fine and it's comments need to be cleared up
+
 local pulse = require("luafat.pulse")
 
 local T = {}
@@ -84,6 +86,7 @@ function T.new(piece)
     return setmetatable({
             piece = piece,
             playfield = piece.playfield,
+            lock = piece.lock,
 
             -- For pulse()
             softDropDebounceTimer = false,
@@ -91,15 +94,10 @@ function T.new(piece)
     }, T)
 end
 
--- Returns a what to do with the lock:
---[[
- - "tick" to decrement the lock timer
- - "reset" to reset the lock
- - "manual" to lock immeadiately from player input
- - false to do nothing
---]]
+
 function T:step(inputs, config, dt)
     local piece = self.piece
+    local lock = self.lock
 
     -- Debounce soft drop input
     local debouncedSoftDrop
@@ -118,11 +116,17 @@ function T:step(inputs, config, dt)
 
         -- Locking
         if inputs.lock then
-            return "manual" -- Lock instantly during a Hard Drop
+            -- Activate manual lock during a Hard Drop
+            lock:setManual()
+            return
         elseif pieceMoved then
-            return "reset" -- Reset lock if the piece was moved down
+            -- Reset lock if the piece was moved down
+            lock:reset()
+            return
         else
-            return "tick" -- Piece didn't move, tick lock timer
+            -- Piece didn't move, tick lock timer
+            lock:tickTimer(dt)
+            return
         end
 
     -- On Ground
@@ -132,13 +136,15 @@ function T:step(inputs, config, dt)
         if debouncedSoftDrop == "start" and self:squish() then
             self.fallTimer = config.fallPostSquishDelaySeconds
             self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds
-            return "reset"
+            lock:reset()
+            return
         -- Manually set the delay until the next soft drop repeat
         -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
             -- TODO same as above (maybe this could be merged into instant squish's if loop?)
         else
             -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer-- wait no actually this should be separate from locking entirely and just when not squishing
-            return "tick"
+            lock:tickTimer(dt)
+            return
         end
 
     -- Piece is floating
@@ -158,7 +164,8 @@ function T:step(inputs, config, dt)
             movedDown = true
         end
 
-        return movedDown and "reset"
+        if movedDown then lock:reset() end
+        return
     end
 end
 

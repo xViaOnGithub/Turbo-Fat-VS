@@ -27,10 +27,9 @@ function T:isLocked()
     return self.manual or self.timer <= 0 or self.actions >= self.config.lockActions
 end
 
--- -------------------------------------------
--- --  FOR USE IN ActivePiece's subscripts  --
--- -------------------------------------------
--- TODO: Move uses of these out of ActivePiece and into other scripts in the folder
+-------------------------------------------
+--  FOR USE IN ActivePiece's subscripts  --
+-------------------------------------------
 -- TODO: Should this be a seprate table? eg. lockController
 
 -- Reset the lock timer, and add one lock action, returns whether it is locked

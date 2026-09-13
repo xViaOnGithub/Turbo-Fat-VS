@@ -14,6 +14,9 @@ end
 
 function T.new(piece)
     return setmetatable({
+            piece = piece,
+            lock = piece.lock,
+
             moveBuffer = 0,
 
             -- self:_getDirection()
@@ -24,7 +27,6 @@ function T.new(piece)
             directionDebounce = false,
 
             -- self:step()
-            piece = piece,
             lastDirection = false
     }, T)
 end
@@ -87,14 +89,10 @@ function T:_updateBuffer(direction, lastDirection, dt, config)
     end
 end
 
--- FIXME: Piece can exceed max lock actions by continuing to move even once it's too high
--- Returns the change in columns
--- TODO: Should accept an arg for max lockable actions it can take
 function T:_movePieceWithBuffer(piece)
-    if self.moveBuffer == 0 then
-        return
-    end
+    local lock = self.lock
 
+    if self.moveBuffer == 0 then return end
     local bufferSign = sign(self.moveBuffer)
 
     local directionString
@@ -104,16 +102,17 @@ function T:_movePieceWithBuffer(piece)
         directionString = "left"
     end
 
-    -- TODO: distance gets signed but groundedDistance does not?? They should either both be signed, or neither gets signed 
-    local distance, groundedDistance = piece:_maxSingleDirectionMoveDistance(directionString, math.abs(self.moveBuffer))
-    distance = distance * bufferSign
+    local distance = piece:_maxSingleDirectionMoveDistance(directionString, math.abs(self.moveBuffer))
+    distance = distance 
 
-    if distance ~= 0 then
-        piece:_move(false, distance)
-        self.moveBuffer = self.moveBuffer - distance
+    for i = 1, distance do
+        if piece:_move(false, bufferSign) then
+            self.moveBuffer = self.moveBuffer - bufferSign
+            if piece:_onGround() and lock:action() then break end -- Add a lock action if on ground; Break if the piece locks 
+        else
+            break
+        end
     end
-
-    return groundedDistance
 end
 
 
@@ -122,18 +121,13 @@ end
 --  FOR USE IN Piece  --
 ------------------------
 
--- Returns lockable actions taken
--- TODO: should have a parameter for most lock actions it's allowed to take
 function T:step(inputs, config, dt)
     local direction = self:_getDirection(inputs, dt)
-
     self:_updateBuffer(direction, self.lastDirection, dt, config)
-    local lockActionsAdded = self:_movePieceWithBuffer(self.piece)
-
+    self:_movePieceWithBuffer(self.piece)
     self.lastDirection = direction
-
-    return lockActionsAdded
 end
 
+---
 
 return T
