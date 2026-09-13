@@ -114,19 +114,19 @@ end
 --]]
 
 
----------------
---  PRIVATE  --
----------------
+-----------------
+--  GameState  --
+-----------------
 
-local Private = {}
-Private.__index = Private
+local GameState = {}
+GameState.__index = GameState
 
 
 -- TODO: Clean this up
 
 -- No good very bad PLACEHOLDER function
 -- TODO: Clean this up and make it data-driven
-function Private:placeholderNewBag()
+function GameState:placeholderNewBag()
     local bag = self.bag or {}
     local types = {
         self.pieceTypes.T,
@@ -170,7 +170,7 @@ function Private:placeholderNewBag()
 end
 
 
-function Private.new(public, pieceTypes, config)
+function GameState.new(public, pieceTypes, config)
     local self = {
         public = public,
 
@@ -194,7 +194,7 @@ function Private.new(public, pieceTypes, config)
     self.playfield = Playfield.new(self)
 
 
-    setmetatable(self, Private)
+    setmetatable(self, GameState)
 
     self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
     return self
@@ -203,7 +203,7 @@ end
 
 -- == Running callbacks == --
 
-function Private:runRowClearCallbacks(clearedRowIndexes)
+function GameState:runRowClearCallbacks(clearedRowIndexes)
     for _, v in ipairs(self.rowClearCallbacks) do
         local clearedRowIndexesSafe = {}
         for _,rowIndex in ipairs(clearedRowIndexes) do
@@ -214,7 +214,7 @@ function Private:runRowClearCallbacks(clearedRowIndexes)
     end
 end
 
-function Private:runTopOutCallbacks()
+function GameState:runTopOutCallbacks()
     for _, v in ipairs(self.topOutCallbacks) do
         v()
     end
@@ -226,7 +226,7 @@ end
 -- TODO Make customizable?
 -- DEBT super unoptinized
 -- TODO Return success? Return info on box created?
-function Private:boxAtPosition(pieceCellCountGrid, column, row, width, height)
+function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
     local playfield = self.playfield
 
     -- TODO: Can these be merged?
@@ -269,7 +269,7 @@ end
 -- WIP
 -- DEBT: Box detection is hard-coded and takes shortcuts (including repeated cell checks) to 
 -- TODO: Remove magic numbers, have params for min box size, min and max box pieces
-function Private:makeBoxes()
+function GameState:makeBoxes()
     local playfield = self.playfield
 
     -- if #grid < 3 then return end -- Grid is too short to make boxes in
@@ -315,7 +315,7 @@ Public.__index = Public
 function Public.new(pieceType, config)
     local self = {}
     setmetatable(self, Public)
-    registry[self] = Private.new(self, pieceType, config)
+    registry[self] = GameState.new(self, pieceType, config)
 
     return self
 end
