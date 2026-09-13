@@ -5,8 +5,7 @@ local T = {}
 
 -- Returns the new public table
 function T.createPublic(private, metatable)
-    -- local public = {__metatable = metatable}
-    local public = setmetatable({}, metatable)
+    local public = (metatable and setmetatable({}, metatable)) or {}
     privateOf[public] = private -- So getPrivate() can find the private
     return public
 end
