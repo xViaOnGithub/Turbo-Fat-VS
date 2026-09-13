@@ -120,23 +120,13 @@ end
 local Public = {}
 Public.__index = Public
 
---[[
-function Public.new()
-    local self = {}
-    setmetatable(self, Public)
-    -- registry[self] = GameState.new(self, pieceType, config)
-
-    return self
-end
---]]
-
 
 -- == CALLBACKS ==
 
 -- Example: Public:onRowClear(function(row) ... end)
 -- TODO: Pass the cells too
 function Public:onRowClear(functionToRun)
-    local private = public[self]
+    local private = public.getPrivate(self)
     if type(functionToRun) == "function" then
         table.insert(private.rowClearCallbacks, functionToRun)
     else
@@ -146,7 +136,7 @@ end
 
 -- Example: Public:onTopOut(function() ... end)
 function Public:onTopOut(functionToRun)
-    local private = public[self]
+    local private = public.getPrivate(self)
     if type(functionToRun) == "function" then
         table.insert(private.topOutCallbacks, functionToRun)
     else
@@ -158,7 +148,7 @@ end
 -- ==
 
 function Public:step(dt, inputs)
-    local private = public[self]
+    local private = public.getPrivate(self)
     local bag = private.bag
     local playfield = private.playfield
     local config = private.config
@@ -221,7 +211,7 @@ end
 -- For rendering
 -- TODO: Needs better name
 function Public:getActivePiece()
-    local private = public[self]
+    local private = public.getPrivate(self)
     local piece = private.activePiece
 
     if piece then
@@ -234,7 +224,8 @@ end
 -- Use in a for loop
 -- Index, piece type, what # piece it is, what # bag it is
 function Public:eachBagItem()
-    local bag = public[self].bag
+    local private = public.getPrivate(self)
+    local bag = private.bag
     local i = 0
     return function()
         i = i + 1
@@ -249,7 +240,8 @@ end
 -- A wrapper for Playfield:eachCell() that is safe to expose outside the module
 -- Returns column, row, is empty?, is garbage?, flavors (array), up neighbor, down neighbor, left neighbor, right neighbor
 function Public:eachPlayfieldCell()
-    local playfield = public[self].playfield
+    local private = public.getPrivate(self)
+    local playfield = private.playfield
 
     local nextCell = playfield:eachCell(true)
 
@@ -350,8 +342,7 @@ function GameState.new(pieceTypes, config)
     setmetatable(self, GameState)
     
     -- Make a public table for this object to expose
-    self.public = setmetatable({}, Public)
-    public[self.public] = self
+    self.public = public.createPublic(self, Public)
 
     self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
     return self
