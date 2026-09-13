@@ -3,7 +3,7 @@
 -- TODO: Description and credits (and maybe license too? if that's allowed. might need to be at the end of the file or its own section so its clear where)
 -- For now, here's a link the original game's GitHub repository: https://github.com/Poobslag/turbofat
 
-local registry = require("luafat.registry")
+local public = require("luafat.public")
 
 local GameState = require("luafat.GameState")
 local PieceType = require("luafat.PieceType")
@@ -16,7 +16,7 @@ local M = {}
 -------- object type validation
 
 local function isValid(instance, class)
-    return instance and getmetatable(instance) == class and registry[instance]
+    return instance and getmetatable(public.getPrivate(instance)) == class
 end
 
 
@@ -65,6 +65,7 @@ function M.newGame(pieceTypes, config)
 end
 
 -- TODO: Make a flavor object
+-- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER TABLE IT IS GIVEN WITH NO FILTERING OR COPYING
 function M.newPiece(shape, kickTable, flavor)
     -- TODO Adapt the old validation from above to this function for validation
 
@@ -83,6 +84,7 @@ function M.newPiece(shape, kickTable, flavor)
     return PieceType.new(shape, kickTable, flavor)
 end
 
+-- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER TABLE IT IS GIVEN WITH NO FILTERING OR COPYING 
 function M.newKickTable(kicks)
     -- TODO: Improve/standardize this basic type check
     if type(kicks) ~= "table" then
@@ -93,7 +95,7 @@ function M.newKickTable(kicks)
 
     -- TODO: Validate kicks
 
-    return KickTable.new(kicks)
+    return KickTable.new(kicks).public -- TODO: Should this really be parsing the KickTable directly? 
 end
 
 
