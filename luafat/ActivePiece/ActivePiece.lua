@@ -4,6 +4,7 @@ local pulse = require("luafat.pulse")
 local horizontalMovement = require("luafat.ActivePiece.horizontal_movement")
 local verticalMovement = require("luafat.ActivePiece.vertical_movement")
 local rotation = require("luafat.ActivePiece.rotation")
+local lock = require("luafat.ActivePiece.lock")
 
 -----------------------
 --  HELPER FUNCTIONS --
@@ -123,67 +124,25 @@ function Piece.new(config, gameStatePrivate, playfield, pieceType)
             preSpawnSkipDebounceLock = false,
 
             firstStepTaken = false,
-
-            -- Locking TODO Make it's own script, and decouple lock from the other scripts
-            lockButton = false,
-            -- lockActions = 99999999,
-            -- lockTimer = 99999999,
         }, Piece)
 
     self.horizontalMovement = horizontalMovement.new(self)
     self.verticalMovement = verticalMovement.new(self)
     self.rotation = rotation.new(self)
-
-    -- Initializes self.lockTimer, self lockActions
-    self:_resetLock()
+    self.lock = lock.new(self)
 
     return self
 end
 
-
-
----------------- TODO MOVE ALL OF THIS INTO A LOCK SCRIPT
-function Piece:_isLocked()
-    return self.lockButton or self.lockTimer <= 0 or self.lockActions >= self.config.lockActions
-end
 
 -- Returns a booleen.
 function Piece:_onGround()
     return self:_maxSingleDirectionMoveDistance("down", 1) == 0
 end
 
--- Reset the lock timer, and add one lock action
-function Piece:_lockAction(count)
-    self.lockActions = self.lockActions + (count or 1)
-    self.lockTimer = self.config.lockTimerSeconds
-end
-
-function Piece:_resetLock()
-    self.lockActions = 0
-    self.lockTimer   = self.config.lockTimerSeconds
-end
-
-function Piece:manualLock()
-    self.lockButton = true
-end
-
-function Piece:_tickLockTimer(dt)
-    self.lockTimer = self.lockTimer - dt
-end
-------------------------------------
-
-
 ----------------------------
 --  TODO: Unlabled  --
 ----------------------------
-
--- A wrapper for PieceType:getUnits() that defaults to passing the state of this piece into it.
-function Piece:_getUnits(column, row, shape)
-    return self.type:getUnits(
-        shape or self.shape,
-        column or self.column,
-        row or self.row)
-end
 
 -- Direction is "down", "left", or "right"
 -- Assumes higher row indexes are down, and higher column indexes are right
@@ -231,6 +190,14 @@ function Piece:_getEdgeUnits(edge, column, row)
 end
 
 
+
+-- A wrapper for PieceType:getUnits() that defaults to passing the state of this piece into it.
+function Piece:_getUnits(column, row, shape)
+    return self.type:getUnits(
+        shape or self.shape,
+        column or self.column,
+        row or self.row)
+end
 
 
 -- Assumes the piece fits in it's current position
@@ -406,22 +373,22 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
 
     local lockActionsFromHz = self.horizontalMovement:step(inputs, config, dt)
     if lockActionsFromHz then
-        self:_lockAction(lockActionsFromHz) -- TODO: remove ground check from this lock function
+        self.lock:action(lockActionsFromHz)
     end
 
     -- TODO: lockInstruction needs a better name
     local lockInstruction = self.verticalMovement:step(inputs, config, dt)
     if lockInstruction == "tick" then
-        self:_tickLockTimer(dt)
+        self.lock:tickTimer(dt)
     elseif lockInstruction == "reset" then
-        self:_resetLock()
+        self.lock:reset()
     elseif lockInstruction == "manual" then
-        self:manualLock()
+        self.lock:setManual()
     end
 
     -- TODO: Lock updating here, seprately from the logic functions above
 
-    if self:_isLocked() then
+    if self.lock:isLocked() then
         self:place()
         return "placed" -- Delete the piece
     end
@@ -435,7 +402,7 @@ end
 -- TODO: MAKE SURE NO TABLES ARE EXPOSED
 function Piece:getDataForRendering(config)
     local units = self:_getUnits() -- TODO: Send a copy of the table instead of the real thing, or even better, make a custom for loop function that iterates through each unit of this piece like the one grid has
-    local lockTimer = 1 - (self.lockTimer / config.lockTimerSeconds) -- TODO: This should count down; Does it? TODO The varable name should imply this
+    local lockTimer = 1 - (self.lock.timer / config.lockTimerSeconds) -- TODO: Don't read directly!!
     local maxFallDistance = self:_maxSingleDirectionMoveDistance("down")
     local squishDropDistance = self.verticalMovement:getSquishDropDistance()
     local flavor = self.type.flavor
