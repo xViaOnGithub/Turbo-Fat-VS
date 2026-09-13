@@ -1,6 +1,7 @@
 -- GameState objects will be exposed outside of the module. 
 
-local registry = require("luafat.registry")
+local registry = require("luafat.registry") -- TODO: DEPRICATED
+local public = require("luafat.public")
 local pulse = require("luafat.pulse")
 
 local ActivePiece = require("luafat.ActivePiece.ActivePiece")
@@ -307,13 +308,13 @@ end
 --  PUBLIC  --
 --------------
 
-local GameState = {}
-GameState.__index = GameState
+local Public = {}
+Public.__index = Public
 
 
-function GameState.new(pieceType, config)
+function Public.new(pieceType, config)
     local self = {}
-    setmetatable(self, GameState)
+    setmetatable(self, Public)
     registry[self] = Private.new(self, pieceType, config)
 
     return self
@@ -322,9 +323,9 @@ end
 
 -- == CALLBACKS ==
 
--- Example: GameState:onRowClear(function(row) ... end)
+-- Example: Public:onRowClear(function(row) ... end)
 -- TODO: Pass the cells too
-function GameState:onRowClear(functionToRun)
+function Public:onRowClear(functionToRun)
     local private = registry[self]
     if type(functionToRun) == "function" then
         table.insert(private.rowClearCallbacks, functionToRun)
@@ -333,8 +334,8 @@ function GameState:onRowClear(functionToRun)
     end
 end
 
--- Example: GameState:onTopOut(function() ... end)
-function GameState:onTopOut(functionToRun)
+-- Example: Public:onTopOut(function() ... end)
+function Public:onTopOut(functionToRun)
     local private = registry[self]
     if type(functionToRun) == "function" then
         table.insert(private.topOutCallbacks, functionToRun)
@@ -346,7 +347,7 @@ end
 
 -- ==
 
-function GameState:step(dt, inputs)
+function Public:step(dt, inputs)
     local private = registry[self]
     local bag = private.bag
     local playfield = private.playfield
@@ -409,7 +410,7 @@ end
 
 -- For rendering
 -- TODO: Needs better name
-function GameState:getActivePiece()
+function Public:getActivePiece()
     local private = registry[self]
     local piece = private.activePiece
 
@@ -422,7 +423,7 @@ end
 
 -- Use in a for loop
 -- Index, piece type, what # piece it is, what # bag it is
-function GameState:eachBagItem()
+function Public:eachBagItem()
     local bag = registry[self].bag
     local i = 0
     return function()
@@ -437,7 +438,7 @@ end
 -- For use in for loop
 -- A wrapper for Playfield:eachCell() that is safe to expose outside the module
 -- Returns column, row, is empty?, is garbage?, flavors (array), up neighbor, down neighbor, left neighbor, right neighbor
-function GameState:eachPlayfieldCell()
+function Public:eachPlayfieldCell()
     local playfield = registry[self].playfield
 
     local nextCell = playfield:eachCell(true)
@@ -460,4 +461,4 @@ function GameState:eachPlayfieldCell()
 end
 
 
-return GameState
+return Public
