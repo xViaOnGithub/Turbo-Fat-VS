@@ -1,7 +1,7 @@
 -- GameState objects will be exposed outside of the module. 
 
 local registry = require("luafat.registry") -- TODO: DEPRICATED
-local public = require("luafat.public")
+local public = require("luafat.public") -- TODO: Needs a better name or to change for it works
 local pulse = require("luafat.pulse")
 
 local ActivePiece = require("luafat.ActivePiece.ActivePiece")
@@ -113,6 +113,162 @@ local function getTableLength(t)
 end
 --]]
 
+--------------
+--  PUBLIC  --
+--------------
+
+local Public = {}
+Public.__index = Public
+
+--[[
+function Public.new()
+    local self = {}
+    setmetatable(self, Public)
+    -- registry[self] = GameState.new(self, pieceType, config)
+
+    return self
+end
+--]]
+
+
+-- == CALLBACKS ==
+
+-- Example: Public:onRowClear(function(row) ... end)
+-- TODO: Pass the cells too
+function Public:onRowClear(functionToRun)
+    local private = public[self]
+    if type(functionToRun) == "function" then
+        table.insert(private.rowClearCallbacks, functionToRun)
+    else
+        error( "Expected function, got " .. type(functionToRun), 2)
+    end
+end
+
+-- Example: Public:onTopOut(function() ... end)
+function Public:onTopOut(functionToRun)
+    local private = public[self]
+    if type(functionToRun) == "function" then
+        table.insert(private.topOutCallbacks, functionToRun)
+    else
+        error( "Expected function, got " .. type(functionToRun), 2)
+    end
+end
+
+
+-- ==
+
+function Public:step(dt, inputs)
+    local private = public[self]
+    local bag = private.bag
+    local playfield = private.playfield
+    local config = private.config
+
+    -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
+    dt = dt or 0.0167 -- About ~59.9/sec
+    inputs = defaultsTable(inputs, INPUTS_TEMPLATE)
+    
+    
+    -- Clear rows to make room if topped out last step
+    if private.toppedOut then
+        -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
+        playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
+        private.toppedOut = false
+    end
+    
+    
+    -- Get a new piece if there isn't one already
+    -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
+    if not private.activePiece then
+        -- If the bag is empty, add a new bag immediately as a fail-safe.
+        if #bag == 0 then
+            -- TODO: warn()
+            private:placeholderNewBag()
+        end
+
+        private.activePiece = ActivePiece.new(config, private, playfield, bag[1].pieceType)
+        table.remove(bag, 1)
+    end
+
+    -- Rotation Key Debounce
+    -- TODO: This should probably be handled by the piece, since it'll need to know how long each was pressed for if it's gonna get rollbacks, and its probably better to put pulse() near where its results are used
+    local rotatePress, reverseRotatePress, flipRotatePress
+    self.rotateDebounce, rotatePress = pulse(self.rotateDebounce, inputs.rotate)
+    self.reverseRotateDebounce, reverseRotatePress = pulse(self.reverseRotateDebounce, inputs.rotateReverse)
+    self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
+
+    -- Step the piece
+    local pieceStatus = private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
+    if pieceStatus == "placed" then
+        private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
+    elseif pieceStatus == "obstructed spawn" then -- Topped out
+        private.toppedOut = true
+        private:runTopOutCallbacks()
+    end
+
+    private:makeBoxes()
+
+    local rowsCleared = playfield:clearFullRows()
+    if #rowsCleared > 0 then
+        private:runRowClearCallbacks(rowsCleared)
+    end
+
+    -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
+    while #bag < 9 do -- TODO: Move this magic number to config
+        private:placeholderNewBag()
+    end
+end
+
+-- For rendering
+-- TODO: Needs better name
+function Public:getActivePiece()
+    local private = public[self]
+    local piece = private.activePiece
+
+    if piece then
+        return true, piece:getDataForRendering(private.config)
+    else
+        return false
+    end
+end
+
+-- Use in a for loop
+-- Index, piece type, what # piece it is, what # bag it is
+function Public:eachBagItem()
+    local bag = public[self].bag
+    local i = 0
+    return function()
+        i = i + 1
+        if i <= #bag then
+            local bagEntry = bag[i]
+            return i, bagEntry.pieceType, bagEntry.pieceCounter, bagEntry.bagCounter
+        end
+    end
+end
+
+-- For use in for loop
+-- A wrapper for Playfield:eachCell() that is safe to expose outside the module
+-- Returns column, row, is empty?, is garbage?, flavors (array), up neighbor, down neighbor, left neighbor, right neighbor
+function Public:eachPlayfieldCell()
+    local playfield = public[self].playfield
+
+    local nextCell = playfield:eachCell(true)
+
+    return function()
+        local column, row, cell, up, down, left, right = nextCell()
+
+        if cell then
+            -- Make a copy of the flavors array to clone
+            local flavorsSafe = {}
+            for _,v in pairs(cell.flavors) do -- TODO: If flavors is a required field, that should probably be enforced in placePiece()
+                table.insert(flavorsSafe, v)
+            end
+
+            return column, row, false, cell.isGarbage, flavorsSafe, up, down, left, right
+        else -- Cell is empty
+            return column, row, true
+        end
+    end
+end
 
 -----------------
 --  GameState  --
@@ -170,10 +326,8 @@ function GameState:placeholderNewBag()
 end
 
 
-function GameState.new(public, pieceTypes, config)
+function GameState.new(pieceTypes, config)
     local self = {
-        public = public,
-
         activePiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
         pieceTypes = pieceTypes, -- PLACEHOLDER holds piecetypes of certain keys, all others will be ignored for now
 
@@ -193,8 +347,11 @@ function GameState.new(public, pieceTypes, config)
 
     self.playfield = Playfield.new(self)
 
-
     setmetatable(self, GameState)
+    
+    -- Make a public table for this object to expose
+    self.public = setmetatable({}, Public)
+    public[self.public] = self
 
     self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
     return self
@@ -304,161 +461,4 @@ function GameState:makeBoxes()
 end
 
 
---------------
---  PUBLIC  --
---------------
-
-local Public = {}
-Public.__index = Public
-
-
-function Public.new(pieceType, config)
-    local self = {}
-    setmetatable(self, Public)
-    registry[self] = GameState.new(self, pieceType, config)
-
-    return self
-end
-
-
--- == CALLBACKS ==
-
--- Example: Public:onRowClear(function(row) ... end)
--- TODO: Pass the cells too
-function Public:onRowClear(functionToRun)
-    local private = registry[self]
-    if type(functionToRun) == "function" then
-        table.insert(private.rowClearCallbacks, functionToRun)
-    else
-        error( "Expected function, got " .. type(functionToRun), 2)
-    end
-end
-
--- Example: Public:onTopOut(function() ... end)
-function Public:onTopOut(functionToRun)
-    local private = registry[self]
-    if type(functionToRun) == "function" then
-        table.insert(private.topOutCallbacks, functionToRun)
-    else
-        error( "Expected function, got " .. type(functionToRun), 2)
-    end
-end
-
-
--- ==
-
-function Public:step(dt, inputs)
-    local private = registry[self]
-    local bag = private.bag
-    local playfield = private.playfield
-    local config = private.config
-
-    -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
-    dt = dt or 0.0167 -- About ~59.9/sec
-    inputs = defaultsTable(inputs, INPUTS_TEMPLATE)
-    
-    
-    -- Clear rows to make room if topped out last step
-    if private.toppedOut then
-        -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
-        playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
-        private.toppedOut = false
-    end
-    
-    
-    -- Get a new piece if there isn't one already
-    -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
-    if not private.activePiece then
-        -- If the bag is empty, add a new bag immediately as a fail-safe.
-        if #bag == 0 then
-            -- TODO: warn()
-            private:placeholderNewBag()
-        end
-
-        private.activePiece = ActivePiece.new(config, private, playfield, bag[1].pieceType)
-        table.remove(bag, 1)
-    end
-
-    -- Rotation Key Debounce
-    -- TODO: This should probably be handled by the piece, since it'll need to know how long each was pressed for if it's gonna get rollbacks, and its probably better to put pulse() near where its results are used
-    local rotatePress, reverseRotatePress, flipRotatePress
-    self.rotateDebounce, rotatePress = pulse(self.rotateDebounce, inputs.rotate)
-    self.reverseRotateDebounce, reverseRotatePress = pulse(self.reverseRotateDebounce, inputs.rotateReverse)
-    self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
-
-    -- Step the piece
-    local pieceStatus = private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
-    if pieceStatus == "placed" then
-        private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
-    elseif pieceStatus == "obstructed spawn" then -- Topped out
-        private.toppedOut = true
-        private:runTopOutCallbacks()
-    end
-
-    private:makeBoxes()
-
-    local rowsCleared = playfield:clearFullRows()
-    if #rowsCleared > 0 then
-        private:runRowClearCallbacks(rowsCleared)
-    end
-
-    -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
-    while #bag < 9 do -- TODO: Move this magic number to config
-        private:placeholderNewBag()
-    end
-end
-
--- For rendering
--- TODO: Needs better name
-function Public:getActivePiece()
-    local private = registry[self]
-    local piece = private.activePiece
-
-    if piece then
-        return true, piece:getDataForRendering(private.config)
-    else
-        return false
-    end
-end
-
--- Use in a for loop
--- Index, piece type, what # piece it is, what # bag it is
-function Public:eachBagItem()
-    local bag = registry[self].bag
-    local i = 0
-    return function()
-        i = i + 1
-        if i <= #bag then
-            local bagEntry = bag[i]
-            return i, bagEntry.pieceType, bagEntry.pieceCounter, bagEntry.bagCounter
-        end
-    end
-end
-
--- For use in for loop
--- A wrapper for Playfield:eachCell() that is safe to expose outside the module
--- Returns column, row, is empty?, is garbage?, flavors (array), up neighbor, down neighbor, left neighbor, right neighbor
-function Public:eachPlayfieldCell()
-    local playfield = registry[self].playfield
-
-    local nextCell = playfield:eachCell(true)
-
-    return function()
-        local column, row, cell, up, down, left, right = nextCell()
-
-        if cell then
-            -- Make a copy of the flavors array to clone
-            local flavorsSafe = {}
-            for _,v in pairs(cell.flavors) do -- TODO: If flavors is a required field, that should probably be enforced in placePiece()
-                table.insert(flavorsSafe, v)
-            end
-
-            return column, row, false, cell.isGarbage, flavorsSafe, up, down, left, right
-        else -- Cell is empty
-            return column, row, true
-        end
-    end
-end
-
-
-return Public
+return GameState

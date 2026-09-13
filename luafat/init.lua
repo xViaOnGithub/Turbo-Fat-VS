@@ -61,7 +61,7 @@ function M.newGame(pieceTypes, config)
     end
     ]]
 
-    return GameState.new(pieceTypes, config)
+    return GameState.new(pieceTypes, config).public -- TODO: Should this really be parsing GameState directly? 
 end
 
 -- TODO: Make a flavor object
