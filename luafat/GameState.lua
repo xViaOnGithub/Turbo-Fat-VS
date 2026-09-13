@@ -174,6 +174,7 @@ function Public:step(dt, inputs)
             private:placeholderNewBag()
         end
 
+        -- TODO: What if bag is empty?
         private.activePiece = ActivePiece.new(config, private, playfield, bag[1].pieceType)
         table.remove(bag, 1)
     end
@@ -186,6 +187,7 @@ function Public:step(dt, inputs)
     self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
 
     -- Step the piece
+    -- TODO: What if there is no piece?
     local pieceStatus = private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
     if pieceStatus == "placed" then
         private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
@@ -230,7 +232,8 @@ function Public:eachBagItem()
         i = i + 1
         if i <= #bag then
             local bagEntry = bag[i]
-            return i, bagEntry.pieceType, bagEntry.pieceCounter, bagEntry.bagCounter
+
+            return i, bagEntry.pieceType.public, bagEntry.pieceCounter, bagEntry.bagCounter
         end
     end
 end
@@ -344,6 +347,7 @@ function GameState.new(pieceTypes, config)
     self.public = public.createPublic(self, Public)
 
     self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
+
     return self
 end
 

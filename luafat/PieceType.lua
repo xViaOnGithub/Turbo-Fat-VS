@@ -1,4 +1,3 @@
-local registry = require("luafat.registry")
 local public = require("luafat.public")
 
 -----------------------
@@ -60,27 +59,68 @@ local function generateRotations(shape)
 end
 
 
+--------------
+--  PUBLIC  --
+--------------
+
+local Public = {}
+Public.__index = Public
+
+
+-- For use in for loop. Passes column and row
+-- `for c,r in PieceType:eachUnitInShape() do`
+function Public:eachUnitInShape(shapeIndex)
+    local private = public.getPrivate(self)
+    local shapes = private.shapes
+    shapeIndex = shapeIndex or 1
+
+    if type(shapeIndex) ~= "number" then
+        error("bad arg #1: expected number, got " .. type(shapeIndex), 2)
+    elseif not shapes[shapeIndex] then
+        error("bad arg #1: no shape at index " .. shapeIndex, 2)
+    end
+
+    local shape = private:getUnits(shapeIndex)
+    local i = 0
+
+    return function()
+        i = i + 1
+        local unit = shape[i]
+        if unit then
+            return unit.column, unit.row
+        end
+    end
+end
+
+function Public:getFlavor()
+    local private = public.getPrivate(self)
+    return private.flavor
+end
+
 ---------------
 --  PRIVATE  --
 ---------------
 
-local Private = {}
-Private.__index = Private
+local PieceType = {}
+PieceType.__index = PieceType
 
 
-function Private.new(shape, kickTable, flavor)
-    return setmetatable({
+-- NOTE: when generating rotations, it treats the shape as a square with the width of the longer side. (Like a 2x3 will be treated as a 3x3 with a blank column to the right)
+function PieceType.new(shape, kickTable, flavor)
+    local self = setmetatable({
             shapes = generateRotations(shape),
             kickTable = kickTable,
             flavor = flavor
-    }, Private)
+    }, PieceType)
+    self.public = public.createPublic(self, Public)
+    return self
 end
 
 -- Create an array of column/row pairs of every unit of a given shape index.
 -- position defaults to 1, 1
 -- TODO: Would it be better to pre-generate these on creation? Note that if it is, the public version of this will need to somehow restrict access or work differently entirely
 -- TODO: Error if invalid shape index
-function Private:getUnits(shapeIndex, columnPosition, rowPosition)
+function PieceType:getUnits(shapeIndex, columnPosition, rowPosition)
     local units = {}
 
     local co = (columnPosition or 1) - 1
@@ -101,7 +141,7 @@ end
 
 -- TODO: Should this skip adding duplicate kicks?
 -- TODO: Would it be better to pre-generate these on creation?
-function Private:getKicks(before, after)
+function PieceType:getKicks(before, after)
     -- Fallback kicks for no kick table
     if not self.kickTable then
         return {{column=0,row=0}}
@@ -137,49 +177,5 @@ function Private:getKicks(before, after)
     return kicks
 end
 
-
-
---------------
---  PUBLIC  --
---------------
-
-local PieceType = {}
-PieceType.__index = PieceType
-
-
--- NOTE: when generating rotations, it treats the shape as a square with the width of the longer side. (Like a 2x3 will be treated as a 3x3 with a blank column to the right)
-function PieceType.new(shape, kickTable, flavor)
-    local self = setmetatable({}, PieceType)
-    registry[self] = Private.new(shape, kickTable, flavor)
-    return self
-end
-
--- For use in for loop. Passes column and row
--- `for c,r in PieceType:eachUnitInShape() do`
-function PieceType:eachUnitInShape(shapeIndex)
-    local shapes = registry[self].shapes
-    shapeIndex = shapeIndex or 1
-
-    if type(shapeIndex) ~= "number" then
-        error("bad arg #1: expected number, got " .. type(shapeIndex), 2)
-    elseif not shapes[shapeIndex] then
-        error("bad arg #1: no shape at index " .. shapeIndex, 2)
-    end
-
-    local shape = registry[self]:getUnits(shapeIndex)
-    local i = 0
-
-    return function()
-        i = i + 1
-        local unit = shape[i]
-        if unit then
-            return unit.column, unit.row
-        end
-    end
-end
-
-function PieceType:getFlavor()
-    return registry[self].flavor
-end
 
 return PieceType

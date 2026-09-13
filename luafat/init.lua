@@ -61,7 +61,19 @@ function M.newGame(pieceTypes, config)
     end
     ]]
 
-    return GameState.new(pieceTypes, config).public -- TODO: Should this really be parsing GameState directly? 
+    -- TODO: Completely missing any validation
+    local privatePieceTypes = {}
+    for k,v in pairs(pieceTypes) do
+        privatePieceTypes[k] = public.getPrivate(v)
+    end
+
+    -- error(getmetatable(public.getPrivate(pieceTypes.J)) == PieceType)
+
+    -- error(public.getPrivate(pieceTypes.J).flavor)
+    -- error(privatePieceTypes["J"].flavor)
+
+    -- error(getmetatable(privatePieceTypes["J"]).getUnits ~= nil)
+    return GameState.new(privatePieceTypes, config).public -- TODO: Should this really be parsing GameState directly? 
 end
 
 -- TODO: Make a flavor object
@@ -81,7 +93,7 @@ function M.newPiece(shape, kickTable, flavor)
         error("bad argument #2: Expected a KickTable, got " .. type(kickTable), 2)
     end
 
-    return PieceType.new(shape, public.getPrivate(kickTable), flavor)
+    return PieceType.new(shape, public.getPrivate(kickTable), flavor).public -- TODO: Should this really be parsing the PieceType directly?
 end
 
 -- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER TABLE IT IS GIVEN WITH NO FILTERING OR COPYING 
