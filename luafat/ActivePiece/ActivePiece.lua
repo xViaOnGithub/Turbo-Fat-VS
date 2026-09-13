@@ -206,60 +206,39 @@ end
 -- Assumes the piece fits in it's current position
 -- Limit is a natural number
 -- TODO: Can be further optimized, see comment on self:_getEdgeUnits()
--- TODO: New args: noOffset
 -- TODO: argument to argument to skip (or to include?) grounded distance check
 -- Row and column default to current position
--- TODO: Is GroundedDistance used? 
+-- TODO: Use columnOffset, rowOffset, column, row, shape format for args
 function Piece:_maxSingleDirectionMoveDistance(direction, limit, row, column)
     limit = limit or math.huge
 
-    -- TODO Rename to direction instead of offset? 
-    local columnOffset = 0
-    local rowOffset = 0
-
+    local columnDirection = 0
+    local rowDirection = 0
     if direction == "left" then
-        columnOffset = -1
+        columnDirection = -1
     elseif direction == "right" then
-        columnOffset = 1
+        columnDirection = 1
     elseif direction == "down" then
-        rowOffset = 1
+        rowDirection = 1
     else
         error('bad arg #1: expected "left", "right", or "down"; got ' .. tostring(direction), 2)
     end
 
     local edgeUnits = self:_getEdgeUnits(direction, row, column)
 
-    local groundedDistance = 0
-
     for distance = 1, limit do
-        local obstructed, grounded
-
         for _, v in ipairs(edgeUnits) do
-            local r = v.row + (rowOffset * distance)
-            local c = v.column + (columnOffset * distance)
-
-            -- Check for obstruction
-            if not obstructed and self.playfield:getCell(c, r) ~= false then
-                obstructed = true
+            -- Return if cell is obstructed or out of bounds
+            if self.playfield:getCell(
+                    v.column + (columnDirection * distance),
+                    v.row + (rowDirection * distance)
+                ) ~= false then
+                return distance - 1
             end
-
-            -- Check for ground under it
-            -- TODO: This can be more efficient by running self:_getEdgeUnits() on the horizontal edge units to get the bottom ones out of those and only check those for groundedness
-            if not grounded and self.playfield:getCell(r + 1, c) ~= false then -- FIXME: Args are swapped
-                grounded = true
-            end
-        end
-
-        if obstructed then
-            return (distance - 1), groundedDistance
-        end
-
-        if grounded then
-            groundedDistance = groundedDistance + 1
         end
     end
 
-    return limit, groundedDistance
+    return limit
 end
 
 -- Moves the piece by an offset, if the final location is unobstructed and within the grid. Returns success as a booleen.
