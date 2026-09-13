@@ -65,7 +65,7 @@ function M.newGame(pieceTypes, config)
 end
 
 -- TODO: Make a flavor object
--- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER TABLE IT IS GIVEN WITH NO FILTERING OR COPYING
+-- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER IT IS GIVEN WITH NO FILTERING OR COPYING
 function M.newPiece(shape, kickTable, flavor)
     -- TODO Adapt the old validation from above to this function for validation
 
@@ -81,7 +81,7 @@ function M.newPiece(shape, kickTable, flavor)
         error("bad argument #2: Expected a KickTable, got " .. type(kickTable), 2)
     end
 
-    return PieceType.new(shape, kickTable, flavor)
+    return PieceType.new(shape, public.getPrivate(kickTable), flavor)
 end
 
 -- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER TABLE IT IS GIVEN WITH NO FILTERING OR COPYING 

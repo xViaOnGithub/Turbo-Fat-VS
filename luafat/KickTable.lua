@@ -5,7 +5,7 @@ local public = require("luafat.public")
 --  PRIVATE  --
 ---------------
 
-local KickTable = {}
+local KickTable = {private = true}
 KickTable.__index = KickTable
 
 function KickTable.new(kicks)
@@ -13,7 +13,6 @@ function KickTable.new(kicks)
         kicks = kicks -- Store the raw kick offsets and shape transitions
     }, KickTable)
     self.public = public.createPublic(self)
-    registry[self] = true -- DEBUG until I fix validation
     return self
 end
 

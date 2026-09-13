@@ -1,4 +1,5 @@
 local registry = require("luafat.registry")
+local public = require("luafat.public")
 
 -----------------------
 --  HELPER FUNCTIONS --
@@ -67,10 +68,10 @@ local Private = {}
 Private.__index = Private
 
 
-function Private.new(shape, kickTablePublic, flavor)
+function Private.new(shape, kickTable, flavor)
     return setmetatable({
             shapes = generateRotations(shape),
-            kickTable = registry[kickTablePublic],
+            kickTable = kickTable,
             flavor = flavor
     }, Private)
 end
@@ -108,7 +109,7 @@ function Private:getKicks(before, after)
 
     local kicks = {}
 
-    for _, v in pairs(self.kickTable) do
+    for _, v in pairs(self.kickTable.kicks) do
         local shapeMatch
 
         -- Check all the valid shape transitions until it finds one that matches, then set a flag
