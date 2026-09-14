@@ -1,3 +1,5 @@
+local CellGroup = require("luafat.CellGroup")
+
 -- In the grid, the top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
 -- TODO: Make cell groups their own class!
 
@@ -52,7 +54,9 @@ end
 -- positionsTable should be an array of tables with two keys, row and column
 -- TODO: New cell group data should be created in this function, using some sort if template. Maybe it could be part of or derived from PieceType...?
 -- TODO: Rename to reflect new "cell group" terminology
-function Playfield:placePiece(newCellGroup, positionsTable)
+function Playfield:placePiece(newCellGroupData, positionsTable)
+    local newCellGroup = CellGroup.new(newCellGroupData)
+
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
             self.grid[v.row][v.column] = newCellGroup
