@@ -16,11 +16,20 @@ function love.load()
             clearedRows = 0
         }
 
-        newPlayer.game:onRowClear(function(rowIndexesCleared)
-            newPlayer.clearedRows = newPlayer.clearedRows + #rowIndexesCleared
-            for _,row in ipairs(rowIndexesCleared) do
-                print("Cleared row " .. row)
+        newPlayer.game:onRowClear(function(rowIndex, eachRowCell)
+            newPlayer.clearedRows = newPlayer.clearedRows + 1
+            print("Cleared row " .. rowIndex)
+
+            local uniqueCells = {}
+            local uniqueCellCount = 0
+            for ck, cell in eachRowCell do
+                if not uniqueCells[cell] then
+                    uniqueCells[cell] = true
+                    uniqueCellCount = uniqueCellCount + 1
+                end
             end
+
+            print(uniqueCellCount .. " unique cells found in row!")
         end)
 
         newPlayer.game:onTopOut(function()

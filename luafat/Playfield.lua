@@ -27,10 +27,24 @@ end
 --    --
 ---------------------------------
 
+-- Only for use in this script
+function Playfield:runRowClearCallback(ri, rv)
+    local game = self.game
+    local ck
+
+    game:runRowClearCallbacks(ri, function()
+        local cell
+        ck, cell = next(rv, ck)
+
+        return ck, cell and cell.public--[[CellGroup's public metadata]]
+    end)
+end
+
+
 -- TODO: have private data in registry like GameState and Piece
-function Playfield.new(gameStatePrivate)
+function Playfield.new(gameState)
     local self = {
-        --game = gameStatePrivate,
+        game = gameState,
 
         -- TODO: Is there a better way to store these?
         grid = generateGrid(9, 20), -- TODO: Add size to config
@@ -106,7 +120,7 @@ function Playfield:eachCell(getNeighbors)
 end
 
 -- Accepts an array of indexes
-function Playfield:clearRows(rowIndexes)
+function Playfield:clearRows(rowIndexes, runCallbacks)
     local grid = self.grid
 
     -- Make a table where the row indexes are keys, since that's easier to test for
@@ -117,6 +131,8 @@ function Playfield:clearRows(rowIndexes)
 
     for ri,rv in ipairs(grid) do
         if rowIndexesAsKeys[ri] then
+            if runCallbacks then self:runRowClearCallback(ri, rv) end
+
             -- Turn any single-favored pieces in this line into garbage
             for _,cellGroup in pairs(rv) do
                 if cellGroup and cellGroup.flavors and #cellGroup.flavors == 1 then -- Only turn cell groups with one flavor to garbage TODO: Should being able to become garbage be a flag? Maybe the existance of cellGroup.isGarbage could imply that a piece can be turned into garbage?
@@ -149,9 +165,7 @@ function Playfield:clearFullRows()
         end
     end
 
-    self:clearRows(fullRowIndexes)
-
-    return fullRowIndexes
+    self:clearRows(fullRowIndexes, true) -- With callbacks
 end
 
 -----

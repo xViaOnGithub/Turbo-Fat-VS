@@ -122,8 +122,8 @@ Public.__index = Public
 
 -- == CALLBACKS ==
 
--- Example: Public:onRowClear(function(row) ... end)
--- TODO: Pass the cells too
+-- The function entered should have two args, first is set to the row index, second is set to a function that can be used in a for loop to iterate (and count!) each cell to get it's CellGroup's public table
+-- Example: Public:onRowClear(function(row, eachRowCell) ... end)
 function Public:onRowClear(functionToRun)
     local private = public.getPrivate(self)
     if type(functionToRun) == "function" then
@@ -197,11 +197,7 @@ function Public:step(dt, inputs)
     end
 
     private:makeBoxes()
-
-    local rowsCleared = playfield:clearFullRows()
-    if #rowsCleared > 0 then
-        private:runRowClearCallbacks(rowsCleared)
-    end
+    playfield:clearFullRows() -- Calls GameState:runRowClearCallbacks(rowsCleared)
 
     -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
     while #bag < 9 do -- TODO: Move this magic number to config
@@ -239,6 +235,7 @@ function Public:eachBagItem()
 end
 
 -- For use in for loop
+-- TODO: Return CellGroup's public tables
 -- A wrapper for Playfield:eachCell() that is safe to expose outside the module
 -- Returns column, row, is empty?, is garbage?, flavors (array), up neighbor, down neighbor, left neighbor, right neighbor
 function Public:eachPlayfieldCell()
@@ -354,14 +351,13 @@ end
 
 -- == Running callbacks == --
 
-function GameState:runRowClearCallbacks(clearedRowIndexes)
+-- TODO: Instead of cleared row indexes, what if this was ran when the row is about to be removed, and returning true cancels it
+-- ONLY FOR USE FROM Playfield
+-- WIP
+-- Runs once per row
+function GameState:runRowClearCallbacks(rowIndex, rowCellIterator)
     for _, v in ipairs(self.rowClearCallbacks) do
-        local clearedRowIndexesSafe = {}
-        for _,rowIndex in ipairs(clearedRowIndexes) do
-            table.insert(clearedRowIndexesSafe, rowIndex)
-        end
-
-        v(clearedRowIndexesSafe)
+        v(rowIndex, rowCellIterator)
     end
 end
 
@@ -408,7 +404,6 @@ function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
     for piece,_ in pairs(pieceCellCountBox) do
         -- Assumes each piece only has one flavor, which was enforced earlier
         table.insert(boxFlavors, piece.flavors[1])
-
     end
 
     -- Fill boxes with the new box peice (duplicates are allowed)
