@@ -63,13 +63,13 @@ end
 --  PUBLIC  --
 --------------
 
-local Public = {}
-Public.__index = Public
+local PublicPieceType = {}
+PublicPieceType.__index = PublicPieceType
 
 
 -- For use in for loop. Passes column and row
 -- `for c,r in PieceType:eachUnitInShape() do`
-function Public:eachUnitInShape(shapeIndex)
+function PublicPieceType:eachUnitInShape(shapeIndex)
     local private = public.getPrivate(self)
     local shapes = private.shapes
     shapeIndex = shapeIndex or 1
@@ -92,7 +92,7 @@ function Public:eachUnitInShape(shapeIndex)
     end
 end
 
-function Public:getFlavor()
+function PublicPieceType:getFlavor()
     local private = public.getPrivate(self)
     return private.flavor
 end
@@ -112,7 +112,7 @@ function PieceType.new(shape, kickTable, flavor)
             kickTable = kickTable,
             flavor = flavor
     }, PieceType)
-    self.public = public.createPublic(self, Public)
+    self.public = public.createPublic(self, PublicPieceType)
     return self
 end
 

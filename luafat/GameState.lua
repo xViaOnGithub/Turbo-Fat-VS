@@ -116,15 +116,15 @@ end
 --  PUBLIC  --
 --------------
 
-local Public = {}
-Public.__index = Public
+local PublicGameState = {}
+PublicGameState.__index = PublicGameState
 
 
 -- == CALLBACKS ==
 
 -- The function entered should have two args, first is set to the row index, second is set to a function that can be used in a for loop to iterate (and count!) each cell to get it's CellGroup's public table
 -- Example: Public:onRowClear(function(row, eachRowCell) ... end)
-function Public:onRowClear(functionToRun)
+function PublicGameState:onRowClear(functionToRun)
     local private = public.getPrivate(self)
     if type(functionToRun) == "function" then
         table.insert(private.rowClearCallbacks, functionToRun)
@@ -134,7 +134,7 @@ function Public:onRowClear(functionToRun)
 end
 
 -- Example: Public:onTopOut(function() ... end)
-function Public:onTopOut(functionToRun)
+function PublicGameState:onTopOut(functionToRun)
     local private = public.getPrivate(self)
     if type(functionToRun) == "function" then
         table.insert(private.topOutCallbacks, functionToRun)
@@ -146,7 +146,7 @@ end
 
 -- ==
 
-function Public:step(dt, inputs)
+function PublicGameState:step(dt, inputs)
     local private = public.getPrivate(self)
     local bag = private.bag
     local playfield = private.playfield
@@ -207,7 +207,7 @@ end
 
 -- For rendering
 -- TODO: Needs better name
-function Public:getActivePiece()
+function PublicGameState:getActivePiece()
     local private = public.getPrivate(self)
     local piece = private.activePiece
 
@@ -220,7 +220,7 @@ end
 
 -- Use in a for loop
 -- Index, piece type, what # piece it is, what # bag it is
-function Public:eachBagItem()
+function PublicGameState:eachBagItem()
     local private = public.getPrivate(self)
     local bag = private.bag
     local i = 0
@@ -238,7 +238,7 @@ end
 -- TODO: Return CellGroup's public tables
 -- A wrapper for Playfield:eachCell() that is safe to expose outside the module
 -- Returns column, row, is empty?, is garbage?, flavors (array), up neighbor, down neighbor, left neighbor, right neighbor
-function Public:eachPlayfieldCell()
+function PublicGameState:eachPlayfieldCell()
     local private = public.getPrivate(self)
     local playfield = private.playfield
 
@@ -333,7 +333,7 @@ function GameState.new(pieceTypes, config)
     setmetatable(self, GameState)
     
     -- Make a public table for this object to expose
-    self.public = public.createPublic(self, Public)
+    self.public = public.createPublic(self, PublicGameState)
 
     self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
 
