@@ -130,20 +130,25 @@ local function drawGame(game, x, y, scaleX, scaleY)
     local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
 
     ------------- Grid
-    for c,r,empty,garbage,flavors,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
-        if empty then
+    for c,r,cell,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
+        -- Determine cell color
+        if cell then
+            local flavors = cell and cell:getFlavors()
+            
+            if cell:isGarbage() then
+                setColorFromFlavor("garbage")
+            elseif #flavors > 1 then -- Box
+                -- TODO: Color box based on what colors are inside, somehow?
+                setColorFromFlavor("box")
+            elseif #flavors == 1 then
+                setColorFromFlavor(flavors[1])
+            else
+                -- No flavor, use default fallback color
+                setColorFromFlavor()
+            end
+        else
             -- Backround color
             love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
-        elseif garbage then
-            setColorFromFlavor("garbage")
-        elseif #flavors > 1 then -- Box
-            -- TODO: Color box based on what colors are inside, somehow?
-            setColorFromFlavor("box")
-        elseif #flavors == 1 then
-            setColorFromFlavor(flavors[1])
-        else
-            -- No flavor, use default fallback color
-            setColorFromFlavor()
         end
 
         local cellCornerX = (c - 1) * scaleX + x
@@ -152,7 +157,7 @@ local function drawGame(game, x, y, scaleX, scaleY)
         love.graphics.rectangle("fill", cellCornerX, cellCornerY, scaleX, scaleY)
 
         -- Draw lines connecting neighbors from same piece
-        if not empty then
+        if cell then
             love.graphics.setColor(0, 0, 0) -- Black
             love.graphics.setLineWidth(5)
 

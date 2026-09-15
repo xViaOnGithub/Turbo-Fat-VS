@@ -88,7 +88,7 @@ function Playfield:placePiece(newCellGroupData, positionsTable)
 end
 
 -- For use in a for loop
--- NOTE: This function exposes piece tables; It is NOT immeadiately safe to pass outside the module!
+-- Enable publicMode to get CellGroups' public tables
 function Playfield:eachCell(getNeighbors)
     local grid = self.grid
 
@@ -96,25 +96,26 @@ function Playfield:eachCell(getNeighbors)
     local column
 
     return function()
-        local cellGroup
-        column, cellGroup = next(grid[row], column)
+        local cell
+        column, cell = next(grid[row], column)
 
         -- Start iterating the next row if the current one is out of columns; Return if out of rows
         while not column do
             row = row + 1 -- Next row
             if row > #grid then return end -- Return if out of rows
-            column, cellGroup = next(grid[row], column) -- Next column
+            column, cell = next(grid[row], column) -- Next column
         end
 
-        if getNeighbors then
+        -- TODO: Would this be cleaner if I just left getNeighbors always on? or maybe theres a cleaner way to do this...?
+        if getNeighbors and cell then
             -- TODO: Make this it's own function? Playfield:getCellGroupNeighbors()?
-            local upNeighbor    = cellGroup == self:getCell(column, row - 1)
-            local downNeighbor  = cellGroup == self:getCell(column, row + 1)
-            local leftNeighbor  = cellGroup == self:getCell(column - 1, row)
-            local rightNeighbor = cellGroup == self:getCell(column + 1, row)
-            return column, row, cellGroup, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor
+            local upNeighbor    = cell == self:getCell(column, row - 1)
+            local downNeighbor  = cell == self:getCell(column, row + 1)
+            local leftNeighbor  = cell == self:getCell(column - 1, row)
+            local rightNeighbor = cell == self:getCell(column + 1, row)
+            return column, row, cell, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor
         else
-            return column, row, cellGroup
+            return column, row, cell
         end
     end
 end

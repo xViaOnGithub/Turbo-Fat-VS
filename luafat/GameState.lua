@@ -244,20 +244,12 @@ function Public:eachPlayfieldCell()
 
     local nextCell = playfield:eachCell(true)
 
-    return function()
+    return function() -- TODO: With some adjustments, this can probably just return a modified playfield:eachCell(true)
         local column, row, cell, up, down, left, right = nextCell()
 
-        if cell then
-            -- Make a copy of the flavors array to clone
-            local flavorsSafe = {}
-            for _,v in pairs(cell.flavors) do -- TODO: If flavors is a required field, that should probably be enforced in placePiece()
-                table.insert(flavorsSafe, v)
-            end
+        local cellPublic = cell and cell.public
 
-            return column, row, false, cell.isGarbage, flavorsSafe, up, down, left, right
-        else -- Cell is empty
-            return column, row, true
-        end
+        return column, row, cellPublic, up, down, left, right
     end
 end
 
