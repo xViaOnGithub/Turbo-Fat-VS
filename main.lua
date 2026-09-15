@@ -33,6 +33,10 @@ function love.load()
                         print(flavorCount .. " bonus lines from box!")
                     end
                 end
+
+                if cell:isGarbage() then
+                    print("cleared garbage at c" .. ck .. " r" .. rowIndex)
+                end
             end
 
             print(boxes .. " boxes found in row!")

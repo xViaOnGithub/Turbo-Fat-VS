@@ -10,9 +10,14 @@ function PublicCellGroup:getFlavors()
     end
     return safeFlavors
 end
+
+function PublicCellGroup:isGarbage()
+    return public.getPrivate(self).isGarbage
+end
 ---
 local CellGroup = {
-    flavors = {}
+    flavors = {},
+    isGarbage = false
 }
 CellGroup.__index = CellGroup
 
