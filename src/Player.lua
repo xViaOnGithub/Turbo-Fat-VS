@@ -13,7 +13,9 @@ Player.__index = Player
 function Player.new()
     local self = setmetatable({
         game = LuaFat.newGame(pieces),
-        clearedRows = 0
+        clearedRows = 0,
+
+        playfieldCanvas = love.graphics.newCanvas()
     }, Player)
 
     self.game:onRowClear(function(rowIndex, eachRowCell)
@@ -136,20 +138,24 @@ local function drawCell(cell, x, y, w, h, upNeighbor,downNeighbor,leftNeighbor,r
 end
 
 
--- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 function Player:draw(x, y, scaleX, scaleY)
     local game = self.game
 
     local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
 
-    ------------- Grid
-    for c,r,cell,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
-        drawCell(cell, (c - 1) * scaleX + x, (r - 1) * scaleY + y, scaleX, scaleY, upNeighbor,downNeighbor,leftNeighbor,rightNeighbor)
-    end
+    -- Playfield Canvas
+    -- TODO: Is there a way to only update this when the playfield changes?
+    self.playfieldCanvas:renderTo(function()
+        love.graphics.clear()
+        for c,r,cell,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
+            drawCell(cell, (c - 1) * scaleX, (r - 1) * scaleY, scaleX, scaleY, upNeighbor,downNeighbor,leftNeighbor,rightNeighbor)
+        end
+    end)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(self.playfieldCanvas, x, y)
 
 
-    ------------- Player Piece
-
+    -- Player Piece
     if pieceExists then
         -- Draw player piece
         for _,v in pairs(pieceUnits) do
