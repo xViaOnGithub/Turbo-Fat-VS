@@ -21,15 +21,21 @@ function love.load()
             print("Cleared row " .. rowIndex)
 
             local uniqueCells = {}
-            local uniqueCellCount = 0
+            local boxes = 0
             for ck, cell in eachRowCell do
                 if not uniqueCells[cell] then
                     uniqueCells[cell] = true
-                    uniqueCellCount = uniqueCellCount + 1
+
+                    -- Award bones lines from clearing rows with boxes in them (PLACEHOLDER for something like Turbo Fat's Starseeds)
+                    local flavorCount = #cell:getFlavors()
+                    if flavorCount > 1 then -- Is a box
+                        newPlayer.clearedRows = newPlayer.clearedRows + flavorCount
+                        print(flavorCount .. " bonus lines from box!")
+                    end
                 end
             end
 
-            print(uniqueCellCount .. " unique cells found in row!")
+            print(boxes .. " boxes found in row!")
         end)
 
         newPlayer.game:onTopOut(function()
