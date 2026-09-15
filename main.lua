@@ -1,8 +1,9 @@
 -- Modules
-local LuaFat = require("luafat.init")
+
 local Touchcontrols = require("touch_controls")
--- Data
-local pieces = require("piece_data") -- TODO: all the pieces and kick tables, also change name to reflect that it has kick tables
+
+
+local Player = require("src.Player")
 
 local controls, players
 
@@ -11,42 +12,7 @@ local controls, players
 function love.load()
     players = {}
     for i = 1, 2 do
-        local newPlayer = {
-            game = LuaFat.newGame(pieces),
-            clearedRows = 0
-        }
-
-        newPlayer.game:onRowClear(function(rowIndex, eachRowCell)
-            newPlayer.clearedRows = newPlayer.clearedRows + 1
-            print("Cleared row " .. rowIndex)
-
-            local uniqueCells = {}
-            local boxes = 0
-            for ck, cell in eachRowCell do
-                if not uniqueCells[cell] then
-                    uniqueCells[cell] = true
-
-                    -- Award bones lines from clearing rows with boxes in them (PLACEHOLDER for something like Turbo Fat's Starseeds)
-                    local flavorCount = #cell:getFlavors()
-                    if flavorCount > 1 then -- Is a box
-                        newPlayer.clearedRows = newPlayer.clearedRows + flavorCount
-                        print(flavorCount .. " bonus lines from box!")
-                    end
-                end
-
-                if cell:isGarbage() then
-                    print("cleared garbage at c" .. ck .. " r" .. rowIndex)
-                end
-            end
-
-            print(boxes .. " boxes found in row!")
-        end)
-
-        newPlayer.game:onTopOut(function()
-            print("Topped out! Oh no!")
-        end)
-
-        table.insert(players, newPlayer)
+        table.insert(players, Player.new())
     end
 
     controls = {
@@ -64,36 +30,9 @@ end
 
 
 function love.update(dt)
-    players[1].game:step(dt, {
-            --[[
-            left = controls.left:isPressed(),
-            right = controls.right:isPressed(),
-            rotate = controls.rotate:isPressed(),
-            rotateReverse = controls.reverseRotate:isPressed(),
-            rotateFlip = controls.flipRotate:isPressed(),
-            -- instantDrop = controls.down:isPressed(),
-            softDrop = controls.down:isPressed(),
-            lock = controls.up:isPressed()
-            --]]
-            left = love.keyboard.isDown("a"),
-            right = love.keyboard.isDown("d"),
-            rotate = love.keyboard.isDown("e"),
-            rotateReverse = love.keyboard.isDown("q"),
-            rotateFlip = love.keyboard.isDown("f"),
-            softDrop = love.keyboard.isDown("s"),
-            instantDrop = love.keyboard.isDown("x"),
-            lock = love.keyboard.isDown("w")
-        })
-    players[2].game:step(dt, {
-            left = love.keyboard.isDown("a"),
-            right = love.keyboard.isDown("d"),
-            rotate = love.keyboard.isDown("e"),
-            rotateReverse = love.keyboard.isDown("q"),
-            rotateFlip = love.keyboard.isDown("f"),
-            softDrop = love.keyboard.isDown("s"),
-            instantDrop = love.keyboard.isDown("x"),
-            lock = love.keyboard.isDown("w")
-        })
+    for _,v in ipairs(players) do
+        v:update(dt)
+    end
 end
 
 
