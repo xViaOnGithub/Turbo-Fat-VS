@@ -64,56 +64,53 @@ local function setColorFromFlavor(flavor, factor, alpha)
     )
 end
 
+-- TODO: What is a cleaner way to do neighbors?
+local function drawCell(cell, x, y, w, h, upNeighbor,downNeighbor,leftNeighbor,rightNeighbor)
+    -- Draw blank cells with a backround color
+    -- TODO: Should blank cells even be drawn?
+    if not cell then
+        love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
+        love.graphics.rectangle("fill", x, y, w, h)
+        return
+    end
+
+    -- Determine cell color
+    local flavors = cell and cell:getFlavors()
+
+    if cell:isGarbage() then
+        setColorFromFlavor("garbage")
+    elseif #flavors > 1 then -- Box
+        -- TODO: Color box based on what colors are inside, somehow?
+        setColorFromFlavor("box")
+    elseif #flavors == 1 then
+        setColorFromFlavor(flavors[1])
+    else
+        -- No flavor, use default fallback color
+        setColorFromFlavor()
+    end
+
+    love.graphics.rectangle("fill", x, y, w, h)
+
+    -- Draw lines connecting neighbors from same piece
+    love.graphics.setColor(0, 0, 0) -- Black
+    love.graphics.setLineWidth(5)
+
+    -- Draw neighbors
+    -- TODO: Maybe write some sort of "draw a polygon with borders between these points" function? That would probably be useful for creatures later on, too.  Also check if LOVE2d already has that
+    if not upNeighbor    then love.graphics.line(x,   y,   x+w, y  ) end
+    if not downNeighbor  then love.graphics.line(x,   y+h, x+w, y+h) end
+    if not leftNeighbor  then love.graphics.line(x,   y,   x,   y+h) end
+    if not rightNeighbor then love.graphics.line(x+w, y,   x+w, y+h) end
+end
+
+
 -- TODO: This function should not read any data from the game object directly. Everything needed for rendering should be provided by a function of the game object dedicated to handing off data for rendering.
 local function drawGame(game, x, y, scaleX, scaleY)
     local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
 
     ------------- Grid
     for c,r,cell,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
-        -- Determine cell color
-        if cell then
-            local flavors = cell and cell:getFlavors()
-            
-            if cell:isGarbage() then
-                setColorFromFlavor("garbage")
-            elseif #flavors > 1 then -- Box
-                -- TODO: Color box based on what colors are inside, somehow?
-                setColorFromFlavor("box")
-            elseif #flavors == 1 then
-                setColorFromFlavor(flavors[1])
-            else
-                -- No flavor, use default fallback color
-                setColorFromFlavor()
-            end
-        else
-            -- Backround color
-            love.graphics.setColor(0.5, 0.5, 0.5) -- Gray
-        end
-
-        local cellCornerX = (c - 1) * scaleX + x
-        local cellCornerY = (r - 1) * scaleY + y
-
-        love.graphics.rectangle("fill", cellCornerX, cellCornerY, scaleX, scaleY)
-
-        -- Draw lines connecting neighbors from same piece
-        if cell then
-            love.graphics.setColor(0, 0, 0) -- Black
-            love.graphics.setLineWidth(5)
-
-            -- TODO: Maybe write some sort of "draw a polygon with borders between these points" function? That would probably be useful for creatures later on, too.  Also check if LOVE2d already has that
-            if not upNeighbor then
-                love.graphics.line(cellCornerX, cellCornerY, cellCornerX + scaleX, cellCornerY)
-            end
-            if not downNeighbor then
-                love.graphics.line(cellCornerX, cellCornerY + scaleY, cellCornerX + scaleX, cellCornerY + scaleY)
-            end
-            if not leftNeighbor then
-                love.graphics.line(cellCornerX, cellCornerY, cellCornerX, cellCornerY + scaleY)
-            end
-            if not rightNeighbor then
-                love.graphics.line(cellCornerX + scaleX, cellCornerY, cellCornerX + scaleX, cellCornerY + scaleY)
-            end
-        end
+        drawCell(cell, (c - 1) * scaleX + x, (r - 1) * scaleY + y, scaleX, scaleY, upNeighbor,downNeighbor,leftNeighbor,rightNeighbor)
     end
 
 
@@ -122,26 +119,28 @@ local function drawGame(game, x, y, scaleX, scaleY)
     if pieceExists then
         -- Draw player piece
         for _,v in pairs(pieceUnits) do
+            local unitX = ( (v.column - 1) * scaleX ) + x
+            local unitY = ( (v.row - 1) * scaleY ) + y
             if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
                 love.graphics.setColor(1, 0, 0, 0.5)
-                love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY) -- TODO: Replace with Xs made from two lines
+                love.graphics.rectangle("fill", unitX, unitY, scaleX, scaleY) -- TODO: Replace with Xs made from two lines
             else
                 setColorFromFlavor(pieceFlavor, 1 - pieceLockTimer, piecePreSpawnTimer)
 
-                love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1) * scaleY ) + y, scaleX, scaleY) -- TODO: Make the cell position code from grid rendering a function and reuse it to simplify this
+                love.graphics.rectangle("fill", unitX, unitY, scaleX, scaleY) -- TODO: Make the cell position code from grid rendering a function and reuse it to simplify this
 
                 -- GHOST PIECES
 
                 -- Instant drop preview
                 if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
                     setColorFromFlavor(pieceFlavor, 1, 0.5)
-                    love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceMaxFallDistance) * scaleY ) + y, scaleX, scaleY)
+                    love.graphics.rectangle("fill", unitX, unitY + (pieceMaxFallDistance*scaleY), scaleX, scaleY)
                 end
 
                 -- Squish drop preview
                 if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then -- TODO: Would it be faster to check this once and set a flag?
                     setColorFromFlavor(pieceFlavor, 1, 0.25)
-                    love.graphics.rectangle("fill", ( (v.column - 1) * scaleX ) + x, ( (v.row - 1 + pieceSquishDropDistance) * scaleY ) + y, scaleX, scaleY)
+                    love.graphics.rectangle("fill", unitX, unitY + (pieceSquishDropDistance*scaleY), scaleX, scaleY)
                 end
             end
         end
