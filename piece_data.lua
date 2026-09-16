@@ -1,4 +1,4 @@
-local LuaFat = require("luafat.init")
+local LuaFat = require("luafat.init") -- TODO: "LuaFat" is not a class, so it should start with a lowercase letter
 
 -------------------
 --  KICK TABLES  --
@@ -454,6 +454,18 @@ kickTables.CKV = LuaFat.newKickTable({
 -- TODO: Domino kick table (isn't listed on the wiki)
 
 
+---------------
+--  FLAVORS  --
+---------------
+
+local flavors = {
+    strawberry = LuaFat.newFlavor(false),
+    chocolate = LuaFat.newFlavor(false),
+    cream = LuaFat.newFlavor(false),
+    bread = LuaFat.newFlavor(false)
+}
+
+
 -------------------
 --  PIECE TYPES  --
 -------------------
@@ -467,7 +479,7 @@ pieces.T = LuaFat.newPiece(
         {true, true, true},
     },
     kickTables.T,
-    "bread"
+    flavors.bread
 )
 
 
@@ -477,7 +489,7 @@ pieces.U = LuaFat.newPiece(
         {true, true, true},
     },
     kickTables.U,
-    "bread"
+    flavors.bread
 )
 
 -- TODO: Skip rotation here, make this it's only state
@@ -487,7 +499,7 @@ pieces.O = LuaFat.newPiece(
         {true, true},
     },
     nil,
-    "cream"
+    flavors.cream
 )
 
 pieces.V = LuaFat.newPiece(
@@ -497,7 +509,7 @@ pieces.V = LuaFat.newPiece(
         {nil,  nil,  true},
     },
     kickTables.CKV,
-    "cream"
+    flavors.cream
 )
 
 pieces.Q = LuaFat.newPiece(
@@ -506,7 +518,7 @@ pieces.Q = LuaFat.newPiece(
         {true, true},
     },
     kickTables.Q,
-    "chocolate"
+    flavors.chocolate
 )
 
 pieces.L = LuaFat.newPiece(
@@ -515,7 +527,7 @@ pieces.L = LuaFat.newPiece(
         {true, true, true},
     },
     kickTables.JLSZ,
-    "chocolate"
+    flavors.chocolate
 )
 
 pieces.P = LuaFat.newPiece(
@@ -524,7 +536,7 @@ pieces.P = LuaFat.newPiece(
         {nil,  true, true},
     },
     kickTables.P,
-    "strawberry"
+    flavors.strawberry
 )
 
 pieces.J = LuaFat.newPiece(
@@ -533,7 +545,7 @@ pieces.J = LuaFat.newPiece(
         {true, true, true},
     },
     kickTables.JLSZ,
-    "strawberry"
+    flavors.strawberry
 )
 
 -- TODO: S, Z, C, K 

@@ -8,6 +8,7 @@ local public = require("luafat.public")
 local GameState = require("luafat.GameState")
 local PieceType = require("luafat.PieceType")
 local KickTable = require("luafat.KickTable")
+local Flavor = require("luafat.Flavor")
 
 local M = {}
 
@@ -76,7 +77,6 @@ function M.newGame(pieceTypes, config)
     return GameState.new(privatePieceTypes, config).public -- TODO: Should this really be parsing GameState directly? 
 end
 
--- TODO: Make a flavor object
 -- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER IT IS GIVEN WITH NO FILTERING OR COPYING
 function M.newPiece(shape, kickTable, flavor)
     -- TODO Adapt the old validation from above to this function for validation
@@ -91,6 +91,10 @@ function M.newPiece(shape, kickTable, flavor)
     -- Only validate kickTable argument if present; Not having one is allowed.
     if kickTable and ( not isValid(kickTable, KickTable) ) then
         error("bad argument #2: Expected a KickTable, got " .. type(kickTable), 2)
+    end
+
+    if flavor and not isValid(flavor, Flavor) then
+        error("bad argument #3: Expected a Flavor, got " .. type(flavor), 2)
     end
 
     return PieceType.new(shape, public.getPrivate(kickTable), flavor).public -- TODO: Should this really be parsing the PieceType directly?
@@ -110,5 +114,11 @@ function M.newKickTable(kicks)
     return KickTable.new(kicks).public -- TODO: Should this really be parsing the KickTable directly? 
 end
 
+function M.newFlavor(garbage)
+    if type(garbage) ~= "boolean" and garbage ~= nil then
+        error("bad argument #1: Expected boolean or nil, got " .. type(garbage), 2)
+    end
+    return Flavor.new(garbage).public -- TODO: Should this really be parsing the Flavor directly? 
+end
 
 return M
