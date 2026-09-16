@@ -3,10 +3,12 @@ local public = require("luafat.public")
 local PublicCellGroup = {}
 PublicCellGroup.__index = PublicCellGroup
 
+-- Returns an array of every flavor's public table
 function PublicCellGroup:getFlavors()
     local safeFlavors = {}
     for _,v in ipairs(public.getPrivate(self).flavors) do
-        table.insert(safeFlavors, v)
+        -- table.insert(public.getPrivate(safeFlavors), v)
+        table.insert(safeFlavors, v) -- TODO Expose public table, not private one
     end
     return safeFlavors
 end
