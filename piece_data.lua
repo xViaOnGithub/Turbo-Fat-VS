@@ -1,14 +1,17 @@
+-- TODO: Split this into 3 different Lua scripts, or perhaps even individual .json files?
+
 local LuaFat = require("luafat.init") -- TODO: "LuaFat" is not a class, so it should start with a lowercase letter
 
+local pieceData = {}
 -------------------
 --  KICK TABLES  --
 -------------------
 
-local kickTables = {}
+pieceData.kickTables = {}
 
 
 -- TODO: Needs to be tested for accuracy
-kickTables.T = LuaFat.newKickTable({
+pieceData.kickTables.T = LuaFat.newKickTable({
     {
         shapes = {
             { before = 1, after = 2, reversible = true }
@@ -72,7 +75,7 @@ kickTables.T = LuaFat.newKickTable({
 })
 
 -- TODO: Needs to be tested for accuracy
-kickTables.U = LuaFat.newKickTable({
+pieceData.kickTables.U = LuaFat.newKickTable({
         {
             shapes = {
                 { before = 1, after = 2, reversible = true }
@@ -140,7 +143,7 @@ kickTables.U = LuaFat.newKickTable({
     })
 
 -- TODO: Needs to be tested for accuracy
-kickTables.Q = LuaFat.newKickTable({
+pieceData.kickTables.Q = LuaFat.newKickTable({
         {
             shapes = {
                 { before = 1, after = 2, reversible = true }
@@ -206,7 +209,7 @@ kickTables.Q = LuaFat.newKickTable({
     })
 
 -- TODO: Needs to be tested for accuracy
-kickTables.P = LuaFat.newKickTable({
+pieceData.kickTables.P = LuaFat.newKickTable({
         {
             shapes = {
                 { before = 1, after = 2, reversible = true }
@@ -272,7 +275,7 @@ kickTables.P = LuaFat.newKickTable({
     })
 
 -- TODO: Needs to be tested for accuracy
-kickTables.JLSZ = LuaFat.newKickTable({
+pieceData.kickTables.JLSZ = LuaFat.newKickTable({
         {
             shapes = {
                 { before = 1, after = 2, reversible = true }
@@ -348,7 +351,7 @@ kickTables.JLSZ = LuaFat.newKickTable({
     })
 
 -- TODO: Needs to be tested for accuracy
-kickTables.I = LuaFat.newKickTable({
+pieceData.kickTables.I = LuaFat.newKickTable({
         {
             shapes = {
                 { before = 1, after = 2, reversible = true }
@@ -396,7 +399,7 @@ kickTables.I = LuaFat.newKickTable({
     })
 
 -- TODO: Needs to be tested for accuracy
-kickTables.CKV = LuaFat.newKickTable({
+pieceData.kickTables.CKV = LuaFat.newKickTable({
         {
             shapes = {
                 { before = 1, after = 2, reversible = true }
@@ -458,7 +461,7 @@ kickTables.CKV = LuaFat.newKickTable({
 --  FLAVORS  --
 ---------------
 
-local flavors = {
+pieceData.flavors = {
     strawberry = LuaFat.newFlavor(false),
     chocolate = LuaFat.newFlavor(false),
     cream = LuaFat.newFlavor(false),
@@ -470,84 +473,84 @@ local flavors = {
 --  PIECE TYPES  --
 -------------------
 
-local pieces = {}
+pieceData.pieceTypes = {}
 
 
-pieces.T = LuaFat.newPiece(
+pieceData.pieceTypes.T = LuaFat.newPiece(
     {
         {nil,  true},
         {true, true, true},
     },
-    kickTables.T,
-    flavors.bread
+    pieceData.kickTables.T,
+    pieceData.flavors.bread
 )
 
 
-pieces.U = LuaFat.newPiece(
+pieceData.pieceTypes.U = LuaFat.newPiece(
     {
         {true, nil, true},
         {true, true, true},
     },
-    kickTables.U,
-    flavors.bread
+    pieceData.kickTables.U,
+    pieceData.flavors.bread
 )
 
 -- TODO: Skip rotation here, make this it's only state
-pieces.O = LuaFat.newPiece(
+pieceData.pieceTypes.O = LuaFat.newPiece(
     {
         {true, true},
         {true, true},
     },
     nil,
-    flavors.cream
+    pieceData.flavors.cream
 )
 
-pieces.V = LuaFat.newPiece(
+pieceData.pieceTypes.V = LuaFat.newPiece(
     {
         {true, true, true},
         {nil,  nil,  true},
         {nil,  nil,  true},
     },
-    kickTables.CKV,
-    flavors.cream
+    pieceData.kickTables.CKV,
+    pieceData.flavors.cream
 )
 
-pieces.Q = LuaFat.newPiece(
+pieceData.pieceTypes.Q = LuaFat.newPiece(
     {
         {true, true, true},
         {true, true},
     },
-    kickTables.Q,
-    flavors.chocolate
+    pieceData.kickTables.Q,
+    pieceData.flavors.chocolate
 )
 
-pieces.L = LuaFat.newPiece(
+pieceData.pieceTypes.L = LuaFat.newPiece(
     {
         {nil, nil, true},
         {true, true, true},
     },
-    kickTables.JLSZ,
-    flavors.chocolate
+    pieceData.kickTables.JLSZ,
+    pieceData.flavors.chocolate
 )
 
-pieces.P = LuaFat.newPiece(
+pieceData.pieceTypes.P = LuaFat.newPiece(
     {
         {true, true, true},
         {nil,  true, true},
     },
-    kickTables.P,
-    flavors.strawberry
+    pieceData.kickTables.P,
+    pieceData.flavors.strawberry
 )
 
-pieces.J = LuaFat.newPiece(
+pieceData.pieceTypes.J = LuaFat.newPiece(
     {
         {true},
         {true, true, true},
     },
-    kickTables.JLSZ,
-    flavors.strawberry
+    pieceData.kickTables.JLSZ,
+    pieceData.flavors.strawberry
 )
 
 -- TODO: S, Z, C, K 
 
-return pieces
+return pieceData

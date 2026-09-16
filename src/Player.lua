@@ -3,7 +3,7 @@
 
 local LuaFat = require("luafat.init")
 -- Data
-local pieces = require("piece_data")
+local pieceData = require("piece_data")
 
 
 local Player = {}
@@ -12,7 +12,7 @@ Player.__index = Player
 
 function Player.new()
     local self = setmetatable({
-        game = LuaFat.newGame(pieces),
+        game = LuaFat.newGame(pieceData.pieceTypes),
         clearedRows = 0,
 
         playfieldCanvas = love.graphics.newCanvas(),
@@ -73,16 +73,17 @@ end
 
 -- TODO: All of this flavor color stuff is a PLACEHOLDER for flavor objects that will be assigned color metadata outside of the LuaFat module
 local fallbackColor = {1, 0, 1}  -- Magenta
+local flavors = pieceData.flavors
 local flavorColors = setmetatable(
     {
         -- Reserved
         garbage = {1, 0, 1}, -- Deep Purple (PLACEHOLDER)
         box = {0.9, 1, 0.9}, -- Light Green (PLACEHOLDER)
 
-        strawberry = {1, 0.5, 0.5}, -- Pink
-        chocolate = {0.5, 0.25, 0}, -- Brown
-        cream = {1, 1, 1}, -- White
-        bread = {1, 0.5, 0} -- Orange
+        [flavors.strawberry] = {1, 0.5, 0.5}, -- Pink
+        [flavors.chocolate] = {0.5, 0.25, 0}, -- Brown
+        [flavors.cream] = {1, 1, 1}, -- White
+        [flavors.bread] = {1, 0.5, 0} -- Orange
     },
     {
         __index = function() return fallbackColor end
