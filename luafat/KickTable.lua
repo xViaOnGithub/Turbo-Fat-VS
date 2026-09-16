@@ -4,7 +4,7 @@ local public = require("luafat.public")
 --  PRIVATE  --
 ---------------
 
-local KickTable = {private = true}
+local KickTable = {}
 KickTable.__index = KickTable
 
 function KickTable.new(kicks)
