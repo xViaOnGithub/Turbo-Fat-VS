@@ -263,8 +263,8 @@ end
 
 function Piece:place()
     local playfield = self.playfield
-    local group = {flavors = {self.type.flavor}}
-    playfield:placePiece(group, self:_getUnits())
+    local pieceType = self.type
+    playfield:placePiece(self:_getUnits(), {pieceType:getFlavor()})
 end
 
 

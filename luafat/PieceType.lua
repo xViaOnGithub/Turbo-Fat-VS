@@ -177,5 +177,10 @@ function PieceType:getKicks(before, after)
     return kicks
 end
 
+-- TODO Similar to it's public counterpart, combine them?
+function PieceType:getFlavor()
+    return self.flavor
+end
+
 
 return PieceType

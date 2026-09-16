@@ -65,11 +65,12 @@ function Playfield:getCell(column, row)
     end
 end
 
--- positionsTable should be an array of tables with two keys, row and column
+-- positionsTable should be an array of tables with two keys, row and column]
+-- ... is Flavors
 -- TODO: New cell group data should be created in this function, using some sort if template. Maybe it could be part of or derived from PieceType...?
 -- TODO: Rename to reflect new "cell group" terminology
-function Playfield:placePiece(newCellGroupData, positionsTable)
-    local newCellGroup = CellGroup.new(newCellGroupData)
+function Playfield:placePiece(positionsTable, flavorsArray)
+    local newCellGroup = CellGroup.new(flavorsArray)
 
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
@@ -78,13 +79,6 @@ function Playfield:placePiece(newCellGroupData, positionsTable)
             error("Couldn't place cell group " .. tostring(newCellGroup) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
         end
     end
-
-    --[[
-    -- Create a public table can assign
-    self.publicCellGroupMetadata[newCellGroup] = {}
-
-    -- TODO: Maybe add some sort of callback here so external scripts can attach their metadata to the cell group on place?
-    --]]
 end
 
 -- For use in a for loop

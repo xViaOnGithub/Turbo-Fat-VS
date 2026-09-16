@@ -400,8 +400,8 @@ function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
 
     -- Fill boxes with the new box peice (duplicates are allowed)
     -- TODO: This should be done outside this function
-    local boxPiece = {flavors = boxFlavors}
-    playfield:placePiece(boxPiece, cellsChecked)
+    -- local boxPiece = {flavors = boxFlavors}
+    playfield:placePiece(cellsChecked, boxFlavors)
 end
 
 -- WIP
