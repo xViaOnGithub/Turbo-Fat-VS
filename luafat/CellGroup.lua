@@ -28,5 +28,7 @@ function CellGroup.new(flavorsArray)
     self.public = public.createPublic(self, PublicCellGroup)
     return self
 end
+
+-- TODO: Function to set as garbage
 ---
 return CellGroup
