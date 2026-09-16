@@ -15,7 +15,8 @@ function Player.new()
         game = LuaFat.newGame(pieces),
         clearedRows = 0,
 
-        playfieldCanvas = love.graphics.newCanvas()
+        playfieldCanvas = love.graphics.newCanvas(),
+        activePieceCanvas = love.graphics.newCanvas()
     }, Player)
 
     self.game:onRowClear(function(rowIndex, eachRowCell)
@@ -86,7 +87,7 @@ local flavorColors = setmetatable(
     {
         __index = function() return fallbackColor end
     })
--- TODO: Test if this is safe with no flavor given
+-- TODO: This is now only called once and only with the flavor arg; Remove function/args?
 local function setColorFromFlavor(flavor, factor, alpha)
     factor = factor or 1
     local color = flavorColors[flavor]
@@ -141,7 +142,6 @@ end
 function Player:draw(x, y, scaleX, scaleY)
     local game = self.game
 
-    local pieceExists, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
 
     -- Playfield Canvas
     -- TODO: Is there a way to only update this when the playfield changes?
@@ -155,34 +155,39 @@ function Player:draw(x, y, scaleX, scaleY)
     love.graphics.draw(self.playfieldCanvas, x, y)
 
 
-    -- Player Piece
+    -- Active Piece
+    -- TODO: use pieceLockTimer and pieceObstructed (TODO UNUSED)
+    local pieceExists, pieceColumn, pieceRow, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
     if pieceExists then
-        -- Draw player piece
-        for _,v in pairs(pieceUnits) do
-            local unitX = ( (v.column - 1) * scaleX ) + x
-            local unitY = ( (v.row - 1) * scaleY ) + y
-            if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
-                love.graphics.setColor(1, 0, 0, 0.5)
-                love.graphics.rectangle("fill", unitX, unitY, scaleX, scaleY) -- TODO: Replace with Xs made from two lines
-            else
-                setColorFromFlavor(pieceFlavor, 1 - pieceLockTimer, piecePreSpawnTimer)
-
-                love.graphics.rectangle("fill", unitX, unitY, scaleX, scaleY) -- TODO: Make the cell position code from grid rendering a function and reuse it to simplify this
-
-                -- GHOST PIECES
-
-                -- Instant drop preview
-                if pieceMaxFallDistance > 0 then -- TODO: Would it be faster to check this once and set a flag?
-                    setColorFromFlavor(pieceFlavor, 1, 0.5)
-                    love.graphics.rectangle("fill", unitX, unitY + (pieceMaxFallDistance*scaleY), scaleX, scaleY)
-                end
-
-                -- Squish drop preview
-                if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then -- TODO: Would it be faster to check this once and set a flag?
-                    setColorFromFlavor(pieceFlavor, 1, 0.25)
-                    love.graphics.rectangle("fill", unitX, unitY + (pieceSquishDropDistance*scaleY), scaleX, scaleY)
-                end
+        -- Draw player piece to a canvas once, then copy it multiple times for ghost pieces
+        self.activePieceCanvas:renderTo(function()
+            love.graphics.clear()
+            setColorFromFlavor(pieceFlavor)
+            for _,v in pairs(pieceUnits) do
+                love.graphics.rectangle("fill",
+                    (v.column - 1) * scaleX,
+                    (v.row - 1) * scaleY,
+                    scaleX, scaleY)
             end
+        end)
+
+
+        -- if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
+
+        -- Piece
+        love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer, piecePreSpawnTimer) -- Darken as piece locks, fade in during pre-spawn
+        love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1) * scaleY)
+
+        -- Ghost Piece (Instant Drop)
+        if pieceMaxFallDistance > 0 then
+            love.graphics.setColor(1, 1, 1, 0.5)
+            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
+        end
+
+        -- Ghost Piece (Squish Drop)
+        if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then
+            love.graphics.setColor(1, 1, 1, 0.25)
+            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceSquishDropDistance) * scaleY)
         end
     end
 

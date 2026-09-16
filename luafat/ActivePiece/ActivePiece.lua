@@ -363,18 +363,19 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
     return
 end
 
--- Returns lock timer from 0-1, drop distance, squish drop distance, flavor, prespawn timer from 0-1, obstructed
 -- TODO: MAKE SURE NO TABLES ARE EXPOSED
 function Piece:getDataForRendering(config)
-    local units = self:_getUnits() -- TODO: Send a copy of the table instead of the real thing, or even better, make a custom for loop function that iterates through each unit of this piece like the one grid has
-    local lockTimer = 1 - (self.lock.timer / config.lockTimerSeconds) -- TODO: Don't read directly!!
+    local column = self.column
+    local row = self.row
+    local units = self:_getUnits(1, 1) -- TODO: Send a copy of the table instead of the real thing, or even better, make a custom for loop function that iterates through each unit of this piece like the one grid has
+    local lockTimer = 1 - (self.lock.timer / config.lockTimerSeconds) -- lock timer from 1-0 TODO: Don't read directly!!
     local maxFallDistance = self:_maxSingleDirectionMoveDistance("down")
     local squishDropDistance = self.verticalMovement:getSquishDropDistance()
     local flavor = self.type.flavor
-    local preSpawnTimer = ( self.spawnWarmup and 1 - (self.spawnWarmup / config.preSpawnDurationSeconds) ) or 1 --TODO: This should count down instead of up, since it's a timer
+    local preSpawnTimer = ( self.spawnWarmup and 1 - (self.spawnWarmup / config.preSpawnDurationSeconds) ) or 1 --prespawn timer from 0-1 TODO: This should count down instead of up, since it's a timer
     local obstructed = not self:_move(true)
 
-    return units, lockTimer, maxFallDistance, squishDropDistance, flavor, preSpawnTimer, obstructed
+    return column, row, units, lockTimer, maxFallDistance, squishDropDistance, flavor, preSpawnTimer, obstructed
 end
 
 
