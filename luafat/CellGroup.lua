@@ -25,7 +25,7 @@ CellGroup.__index = CellGroup
 
 function CellGroup.new(flavorsArray)
     local self = setmetatable({
-        flavors = {flavorsArray}
+        flavors = flavorsArray
     }, CellGroup)
     self.public = public.createPublic(self, PublicCellGroup)
     return self
