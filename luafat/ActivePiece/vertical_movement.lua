@@ -170,6 +170,7 @@ function T:step(inputs, config, dt)
 end
 
 -- Returns how far the piece could move with a squish drop
+-- TODO: Cache the result at the end of each step
 -- FIXME: Sometimes inaccurate. Why?
 function T:getSquishDropDistance()
     return self:squishDrop(true)
