@@ -197,15 +197,15 @@ function PublicGameState:step(dt, inputs)
         private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
 
         -- Box-making and line clears
-        private:makeBoxes()
-        playfield:clearFullRows() -- Calls GameState:runRowClearCallbacks(rowsCleared)
+        local boxMade = private:makeBoxes()
+        local anyRowsCleared = #playfield:clearFullRows() ~= 0 -- Calls GameState:runRowClearCallbacks(rowsCleared)
 
         -- Combo
-        -- TODO: Make this it's own function?
-        local extendCombo = true--love.keyboard.isDown("space") -- DEBUG
-        if extendCombo then
-            private.combo = private.combo + 1 -- DEBUG
-            private.comboMovesLeft = config.comboDurationPlacedPieces
+        if boxMade or anyRowsCleared then
+            private.comboMovesLeft = config.comboDurationPlacedPieces -- Extend combo
+            if anyRowsCleared then
+                private.combo = private.combo + 1 -- Increase combo
+            end
         else
             private.comboMovesLeft = private.comboMovesLeft - 1
             if private.comboMovesLeft <= 0 then
@@ -393,6 +393,7 @@ end
 -- TODO Make customizable?
 -- DEBT super unoptinized
 -- TODO Return success? Return info on box created?
+-- Returns success
 function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
     local playfield = self.playfield
 
@@ -407,7 +408,7 @@ function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
 
             local cell = playfield:getCell(checkColumn, checkRow)
 
-            if not cell or cell.isGarbage or #cell.flavors ~= 1 then return end
+            if not cell or cell.isGarbage or #cell.flavors ~= 1 then return false end
 
             pieceCellCountBox[cell] = (pieceCellCountBox[cell] or 0) + 1
             table.insert(cellsChecked, {row = checkRow, column = checkColumn})
@@ -416,7 +417,7 @@ function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
 
     -- TODO: Check if the entirely of every piece found in the box is fully contained within it
     for piece,inBox in pairs(pieceCellCountBox) do
-        if pieceCellCountGrid[piece] ~= inBox then return end
+        if pieceCellCountGrid[piece] ~= inBox then return false end
     end
 
     -- Get all the flavors from the pieces inside the box
@@ -430,11 +431,13 @@ function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
     -- TODO: This should be done outside this function
     -- local boxPiece = {flavors = boxFlavors}
     playfield:placePiece(cellsChecked, boxFlavors)
+    return true
 end
 
 -- WIP
 -- DEBT: Box detection is hard-coded and takes shortcuts (including repeated cell checks) to 
 -- TODO: Remove magic numbers, have params for min box size, min and max box pieces
+-- Returns success
 function GameState:makeBoxes()
     local playfield = self.playfield
 
@@ -448,6 +451,7 @@ function GameState:makeBoxes()
         end
     end
 
+    local success
     for column,row,cell in playfield:eachCell() do
         --[[
         TODO: This PLACEHOLDER solution only considers boxes possible with a standard bag, ideally this should be an automatic and customizable check.
@@ -460,13 +464,15 @@ function GameState:makeBoxes()
         When placing 3, instead of a 4x3 box, it would make a 3x3 box. Ideally it should prioritize the largest possible box.
         There is actually a real issue in the original game, where once piece mutators (sharks) get involed, what type of box if made in this situation depends on whether 1 is on the left or right, with left making a 4x3 and right making a 3x3
         ]]
-        self:boxAtPosition(cellsPerPiece, column, row, 3, 3)
-        self:boxAtPosition(cellsPerPiece, column, row, 4, 3)
-        self:boxAtPosition(cellsPerPiece, column, row, 5, 3)
-        self:boxAtPosition(cellsPerPiece, column, row, 3, 4)
-        self:boxAtPosition(cellsPerPiece, column, row, 3, 5)
+        -- TODO: Boilerplate.
+        success = self:boxAtPosition(cellsPerPiece, column, row, 3, 3) or success
+        success = self:boxAtPosition(cellsPerPiece, column, row, 4, 3) or success
+        success = self:boxAtPosition(cellsPerPiece, column, row, 5, 3) or success
+        success = self:boxAtPosition(cellsPerPiece, column, row, 3, 4) or success
+        success = self:boxAtPosition(cellsPerPiece, column, row, 3, 5) or success
         -- TODO: Make grid writing out of boxAtPosition() and move it here
     end
+    return success
 end
 
 

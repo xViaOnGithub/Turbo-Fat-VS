@@ -161,6 +161,8 @@ function Playfield:clearFullRows()
     end
 
     self:clearRows(fullRowIndexes, true) -- With callbacks
+
+    return fullRowIndexes
 end
 
 -----
