@@ -27,6 +27,7 @@ local INPUTS_TEMPLATE = {
 local CONFIG_TEMPLATE = {
     maxUpwardKicks = 3, -- Must be whole number
     rotateFlipComboWindowSeconds = 0.12, -- How long the player has to flip the piece by pressing rotate and rotate reverse at the same time. Number above zero, ~0.1166 in Turbo Fat
+    comboDurationPlacedPieces = 2, -- How many pieces can be placed without clearing a line of making a box before a combo is broken 
 
     -- Locking
     lockTimerSeconds = 1, -- number
@@ -162,6 +163,9 @@ function PublicGameState:step(dt, inputs)
         -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
         playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
         private.toppedOut = false
+
+        -- Drop combo
+        private.combo = 0
     end
     
     
@@ -191,13 +195,29 @@ function PublicGameState:step(dt, inputs)
     local pieceStatus = private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
     if pieceStatus == "placed" then
         private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
+
+        -- Box-making and line clears
+        private:makeBoxes()
+        playfield:clearFullRows() -- Calls GameState:runRowClearCallbacks(rowsCleared)
+
+        -- Combo
+        -- TODO: Make this it's own function?
+        local extendCombo = true--love.keyboard.isDown("space") -- DEBUG
+        if extendCombo then
+            private.combo = private.combo + 1 -- DEBUG
+            private.comboMovesLeft = config.comboDurationPlacedPieces
+        else
+            private.comboMovesLeft = private.comboMovesLeft - 1
+            if private.comboMovesLeft <= 0 then
+                private.combo = 0
+            end
+        end
+
     elseif pieceStatus == "obstructed spawn" then -- Topped out
         private.toppedOut = true
         private:runTopOutCallbacks()
     end
 
-    private:makeBoxes()
-    playfield:clearFullRows() -- Calls GameState:runRowClearCallbacks(rowsCleared)
 
     -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
     while #bag < 9 do -- TODO: Move this magic number to config
@@ -251,6 +271,11 @@ function PublicGameState:eachPlayfieldCell()
 
         return column, row, cellPublic, up, down, left, right
     end
+end
+
+function PublicGameState:getCombo()
+    local private = public.getPrivate(self)
+    return private.combo, private.comboMovesLeft
 end
 
 -----------------
@@ -323,11 +348,14 @@ function GameState.new(pieceTypes, config)
         rowClearCallbacks = {},
         topOutCallbacks = {},
 
+        combo = 0,
+        comboMovesLeft = 0, -- Set to comboDurationPlacedPieces when a combo starts or is extended
+
         toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
     }
-
+    
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
-
+    
     self.playfield = Playfield.new(self)
 
     setmetatable(self, GameState)

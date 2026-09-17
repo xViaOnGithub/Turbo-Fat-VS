@@ -212,6 +212,10 @@ function Player:draw(x, y, scaleX, scaleY)
             love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 200, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
         end
     end
+
+    --------- Combo
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(tostring(game:getCombo()), x)
 end
 
 
