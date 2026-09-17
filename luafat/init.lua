@@ -97,7 +97,7 @@ function M.newPiece(shape, kickTable, flavor)
         error("bad argument #3: Expected a Flavor, got " .. type(flavor), 2)
     end
 
-    return PieceType.new(shape, public.getPrivate(kickTable), flavor).public -- TODO: Should this really be parsing the PieceType directly?
+    return PieceType.new(shape, public.getPrivate(kickTable), public.getPrivate(flavor)).public -- TODO: Should this really be parsing the PieceType directly?
 end
 
 -- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER TABLE IT IS GIVEN WITH NO FILTERING OR COPYING 

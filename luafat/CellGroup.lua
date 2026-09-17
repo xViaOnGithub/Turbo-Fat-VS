@@ -7,8 +7,7 @@ PublicCellGroup.__index = PublicCellGroup
 function PublicCellGroup:getFlavors()
     local safeFlavors = {}
     for _,v in ipairs(public.getPrivate(self).flavors) do
-        -- table.insert(public.getPrivate(safeFlavors), v)
-        table.insert(safeFlavors, v) -- TODO Expose public table, not private one
+        table.insert(safeFlavors, v.public) -- TODO Expose public table, not private one
     end
     return safeFlavors
 end

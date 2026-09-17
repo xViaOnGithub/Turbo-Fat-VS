@@ -94,7 +94,7 @@ end
 
 function PublicPieceType:getFlavor()
     local private = public.getPrivate(self)
-    return private.flavor
+    return private.flavor.public
 end
 
 ---------------

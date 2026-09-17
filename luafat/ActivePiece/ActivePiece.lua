@@ -1,4 +1,5 @@
 local pulse = require("luafat.pulse")
+local public= require("luafat.public")
 
 local horizontalMovement = require("luafat.ActivePiece.horizontal_movement")
 local verticalMovement = require("luafat.ActivePiece.vertical_movement")
@@ -371,7 +372,7 @@ function Piece:getDataForRendering(config)
     local lockTimer = 1 - (self.lock.timer / config.lockTimerSeconds) -- lock timer from 1-0 TODO: Don't read directly!!
     local maxFallDistance = self:_maxSingleDirectionMoveDistance("down")
     local squishDropDistance = self.verticalMovement:getSquishDropDistance()
-    local flavor = self.type.flavor
+    local flavor = self.type.public:getFlavor()
     local preSpawnTimer = ( self.spawnWarmup and 1 - (self.spawnWarmup / config.preSpawnDurationSeconds) ) or 1 --prespawn timer from 0-1 TODO: This should count down instead of up, since it's a timer
     local obstructed = not self:_move(true)
 
