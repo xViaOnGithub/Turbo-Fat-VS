@@ -242,14 +242,20 @@ function Piece:_maxSingleDirectionMoveDistance(direction, limit, row, column)
 end
 
 -- Moves the piece by an offset, if the final location is unobstructed and within the grid. Returns success as a booleen.
-function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape)
+function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape, ignoreFilled)
     local newColumn = (column or self.column) + (columnOffset or 0)
     local newRow = (row or self.row) + (rowOffset or 0)
     local newShape = shape or self.shape
 
     -- Return false if any unit of the piece is obstructed or out of bounds.
     for _, v in pairs(self:_getUnits(newColumn, newRow, newShape)) do
-        if self.playfield:getCell(v.column, v.row) ~= false then
+        local cell = self.playfield:getCell(v.column, v.row)
+        if ignoreFilled then
+            if cell == nil then -- Allow moving into any cell that is in bounds
+            -- TODO: Just make this behavior a flag in Flavor
+                return false
+            end
+        elseif cell ~= false then
             return false
         end
     end

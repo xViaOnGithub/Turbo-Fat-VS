@@ -50,6 +50,15 @@ function T:squish(dryRun, column, row)
     end
 end
 
+-- TODO Description
+-- TODO Destroy cells on success
+function T:crush()
+    local piece = self.piece
+    if piece:_onGround() then
+        return piece:_move(false, nil, 1, nil, nil, nil, true)
+    end
+end
+
 function T:tickFallTimer(dt, fallRate)
     local result
     self.fallTimer, result = pulse(self.fallTimer, fallRate, dt, fallRate)
@@ -109,9 +118,8 @@ function T:step(inputs, config, dt)
         local pieceMoved = self:instantDrop()
 
         -- Squish Drop
-        if inputs.softDrop and self:squish() then
-            pieceMoved = true -- The initial squish implies downward movement
-            self:squishDrop()
+        if inputs.softDrop then
+            pieceMoved = self:squishDrop() > 0
         end
 
         -- Locking
@@ -133,14 +141,19 @@ function T:step(inputs, config, dt)
     -- TODO: Also this post-squish gravity cooldown needs to be reset, when? 
     elseif piece:_onGround() then
         -- Instant Squish
-        if debouncedSoftDrop == "start" and self:squish() then
-            self.fallTimer = config.fallPostSquishDelaySeconds
-            self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds
-            lock:reset()
-            return
-        -- Manually set the delay until the next soft drop repeat
-        -- TODO: Elseif for holding softdrop and (TODO) can squish that has a stopwatch of how long, then once it's past a (TODO) configured value do a squish and reset lock
-            -- TODO same as above (maybe this could be merged into instant squish's if loop?)
+        if debouncedSoftDrop == "start" then
+            if self:squish() then
+                self.fallTimer = config.fallPostSquishDelaySeconds
+                self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds
+                lock:reset()
+                return
+            elseif self:crush() then
+                -- TODO: What should this to to the lock?
+                -- TODO: Set some sort of limit on this move
+                -- PLACEHOLDER Solution: lock instantly
+                lock:setManual()
+                return
+            end
         else
             -- TODO: Still on ground but squish was canceled, add squish timer to lock timer and reset squish timer-- wait no actually this should be separate from locking entirely and just when not squishing
             lock:tickTimer(dt)
