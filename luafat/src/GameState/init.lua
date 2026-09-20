@@ -1,9 +1,4 @@
--- GameState objects will be exposed outside of the module. 
-
-local public = require("luafat.src.utils.public") -- TODO: Needs a better name or to change for it works
 local pulse = require("luafat.src.utils.pulse")
-
-local PublicGameState = require("luafat.src.GameState.public")
 
 local ActivePiece = require("luafat.src.GameState.ActivePiece.init")
 local Playfield = require("luafat.src.GameState.Playfield.init")
@@ -171,7 +166,7 @@ function GameState:placeholderNewBag()
     self.bag = bag
 end
 
-
+-- TODO Move all of this to the factory function
 function GameState.new(pieceTypes, config)
     local self = {
         activePiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
@@ -197,9 +192,6 @@ function GameState.new(pieceTypes, config)
     self.playfield = Playfield.new(self)
 
     setmetatable(self, GameState)
-    
-    -- Make a public table for this object to expose
-    self.public = public.createPublic(self, PublicGameState)
 
     self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
 

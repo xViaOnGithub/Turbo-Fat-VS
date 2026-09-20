@@ -5,7 +5,7 @@
 
 local public = require("luafat.src.utils.public")
 
-local GameState = require("luafat.src.GameState.init")
+local GameStateFactory = require("luafat.src.GameState.factory")
 local PieceType = require("luafat.src.PieceType.init")
 local KickTable = require("luafat.src.KickTable.init")
 local Flavor = require("luafat.src.Flavor.init")
@@ -74,7 +74,8 @@ function M.newGame(pieceTypes, config)
     -- error(privatePieceTypes["J"].flavor)
 
     -- error(getmetatable(privatePieceTypes["J"]).getUnits ~= nil)
-    return GameState.new(privatePieceTypes, config).public -- TODO: Should this really be parsing GameState directly? 
+    local gameStatePrivate, gameStatePublic = GameStateFactory(privatePieceTypes, config)
+    return gameStatePublic--GameState.new(privatePieceTypes, config).public -- TODO: Should this really be parsing GameState directly? 
 end
 
 -- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER IT IS GIVEN WITH NO FILTERING OR COPYING
