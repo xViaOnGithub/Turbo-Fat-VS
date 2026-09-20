@@ -5,10 +5,11 @@
 
 local public = require("luafat.src.utils.bridge")
 
-local GameStateFactory = require("luafat.src.GameState.factory")
+-- Factory functions TODO MOVE TO ITS OWN FILE?
+local GameStateFactory = require("luafat.src.GameState.factory") -- TODO rename newGameState
 local PieceType = require("luafat.src.PieceType.init")
 local KickTable = require("luafat.src.KickTable.init")
-local Flavor = require("luafat.src.Flavor.init")
+local newFlavor = require("luafat.src.Flavor.factory")
 
 local M = {}
 
@@ -82,6 +83,8 @@ end
 function M.newPiece(shape, kickTable, flavor)
     -- TODO Adapt the old validation from above to this function for validation
 
+
+    --[[ TODO: Re-add validation later
     -- TODO: Improve/standardize this basic type check
     if type(shape) ~= "table" then
         error("bad argument #1: Expected table, got " .. type(shape), 2)
@@ -94,9 +97,10 @@ function M.newPiece(shape, kickTable, flavor)
         error("bad argument #2: Expected a KickTable, got " .. type(kickTable), 2)
     end
 
-    if flavor and not isValid(flavor, Flavor) then
+    if flavor and not isValid(flavor, publicFlavorMeta) then
         error("bad argument #3: Expected a Flavor, got " .. type(flavor), 2)
     end
+    --]]
 
     return PieceType.new(shape, public.getPrivate(kickTable), public.getPrivate(flavor)).public -- TODO: Should this really be parsing the PieceType directly?
 end
@@ -115,11 +119,9 @@ function M.newKickTable(kicks)
     return KickTable.new(kicks).public -- TODO: Should this really be parsing the KickTable directly? 
 end
 
-function M.newFlavor(garbage)
-    if type(garbage) ~= "boolean" and garbage ~= nil then
-        error("bad argument #1: Expected boolean or nil, got " .. type(garbage), 2)
-    end
-    return Flavor.new(garbage).public -- TODO: Should this really be parsing the Flavor directly? 
+function M.newFlavor()
+    local privateFlavor, publicFlavor = newFlavor()
+    return publicFlavor
 end
 
 return M
