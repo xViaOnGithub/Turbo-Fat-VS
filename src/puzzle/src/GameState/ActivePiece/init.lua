@@ -72,8 +72,8 @@ local SPAWN_TABLES = {
 
 local Piece = {
     shape = 1,
-    row = 1, -- Set in prespawn
-    column = 1, -- Set in prespawn
+    row = SPAWN_ROW,
+    column = SPAWN_COLUMN,
 
     -- Owned by Piece:_resetUpwardKicksIfLowestRowSoFar()
     furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
