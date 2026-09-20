@@ -127,18 +127,23 @@ PublicGameState.__index = PublicGameState
 -- Example: Public:onRowClear(function(row, eachRowCell) ... end)
 function PublicGameState:onRowClear(functionToRun)
     local private = public.getPrivate(self)
+
+    -- Make sure a function was given
     if type(functionToRun) == "function" then
-        table.insert(private.rowClearCallbacks, functionToRun)
+        private.newRowClearCallback(functionToRun)
     else
         error( "Expected function, got " .. type(functionToRun), 2)
     end
 end
 
+
 -- Example: Public:onTopOut(function() ... end)
 function PublicGameState:onTopOut(functionToRun)
     local private = public.getPrivate(self)
+
+    -- Make sure a function was given
     if type(functionToRun) == "function" then
-        table.insert(private.topOutCallbacks, functionToRun)
+        private.newTopOutCallback(functionToRun)
     else
         error( "Expected function, got " .. type(functionToRun), 2)
     end
@@ -155,6 +160,7 @@ end
 
 -- For rendering
 -- TODO: Needs better name
+-- TODO: Should the logic of this be moved to the private GameState...?
 function PublicGameState:getActivePiece()
     local private = public.getPrivate(self)
     local piece = private.activePiece
@@ -168,6 +174,7 @@ end
 
 -- Use in a for loop
 -- Index, piece type, what # piece it is, what # bag it is
+-- TODO: Should the logic of this be moved to the private GameState...?
 function PublicGameState:eachBagItem()
     local private = public.getPrivate(self)
     local bag = private.bag
@@ -297,7 +304,11 @@ function GameState.new(pieceTypes, config)
 end
 
 
--- == Running callbacks == --
+-- == Callbacks == -- TODO Move to it's own script
+
+function GameState:newRowClearCallback(functionToRun)
+    table.insert(self.rowClearCallbacks, functionToRun)
+end
 
 -- TODO: Instead of cleared row indexes, what if this was ran when the row is about to be removed, and returning true cancels it
 -- ONLY FOR USE FROM Playfield
@@ -307,6 +318,12 @@ function GameState:runRowClearCallbacks(rowIndex, rowCellIterator)
     for _, v in ipairs(self.rowClearCallbacks) do
         v(rowIndex, rowCellIterator)
     end
+end
+
+------------------------------
+
+function GameState:newTopOutCallback(functionToRun)
+    table.insert(self.topOutCallbacks, functionToRun)
 end
 
 function GameState:runTopOutCallbacks()
