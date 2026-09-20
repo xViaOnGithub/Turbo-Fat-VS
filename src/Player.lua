@@ -1,7 +1,7 @@
 -- Player class
 -- Holds it's own puzzle gamestate and controls
 
-local LuaFat = require("luafat.init")
+local LuaFat = require("src.puzzle.init")
 -- Data
 local pieceData = require("piece_data")
 

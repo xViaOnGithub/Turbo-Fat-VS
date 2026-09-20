@@ -1,7 +1,7 @@
-local bridge = require("luafat.src.utils.bridge")
+local bridge = require("src.puzzle.src.utils.bridge")
 
-local privateMeta = require("luafat.src.KickTable.init")
-local publicMeta = require("luafat.src.KickTable.public")
+local privateMeta = require("src.puzzle.src.KickTable.init")
+local publicMeta = require("src.puzzle.src.KickTable.public")
 
 local function newPrivate(kicks)
     return setmetatable({kicks = kicks}, privateMeta)

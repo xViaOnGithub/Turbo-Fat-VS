@@ -1,7 +1,7 @@
-local pulse = require("luafat.src.utils.pulse")
+local pulse = require("src.puzzle.src.utils.pulse")
 
-local ActivePiece = require("luafat.src.GameState.ActivePiece.init")
-local Playfield = require("luafat.src.GameState.Playfield.init")
+local ActivePiece = require("src.puzzle.src.GameState.ActivePiece.init")
+local Playfield = require("src.puzzle.src.GameState.Playfield.init")
 
 -----------------
 --  CONSTANTS  --

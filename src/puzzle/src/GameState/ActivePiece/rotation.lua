@@ -1,4 +1,4 @@
-local pulse = require("luafat.src.utils.pulse")
+local pulse = require("src.puzzle.src.utils.pulse")
 
 local T = {}
 T.__index = T

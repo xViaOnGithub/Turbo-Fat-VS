@@ -1,6 +1,6 @@
 -- TODO: Split this into 3 different Lua scripts, or perhaps even individual .json files?
 
-local LuaFat = require("luafat.init") -- TODO: "LuaFat" is not a class, so it should start with a lowercase letter
+local LuaFat = require("src.puzzle.init") -- TODO: "LuaFat" is not a class, so it should start with a lowercase letter
 
 local pieceData = {}
 -------------------

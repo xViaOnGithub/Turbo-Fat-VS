@@ -1,4 +1,4 @@
-local bridge = require("luafat.src.utils.bridge")
+local bridge = require("src.puzzle.src.utils.bridge")
 
 local PublicPieceType = {}
 PublicPieceType.__index = PublicPieceType
