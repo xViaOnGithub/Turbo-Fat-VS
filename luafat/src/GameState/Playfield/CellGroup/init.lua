@@ -1,4 +1,4 @@
-local public = require("luafat.src.utils.public")
+local public = require("luafat.src.utils.bridge")
 ---
 local PublicCellGroup = {}
 PublicCellGroup.__index = PublicCellGroup

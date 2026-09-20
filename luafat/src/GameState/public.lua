@@ -1,4 +1,4 @@
-local public = require("luafat.src.utils.public") -- TODO: Needs a better name or to change for it works
+local public = require("luafat.src.utils.bridge") -- TODO: Needs a better name or to change for it works
 
 local PublicGameState = {}
 PublicGameState.__index = PublicGameState
