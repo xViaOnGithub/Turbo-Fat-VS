@@ -1,4 +1,4 @@
-local CellGroup = require("luafat.src.GameState.Playfield.CellGroup")
+local CellGroup = require("luafat.src.GameState.Playfield.CellGroup.init")
 
 -- In the grid, the top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
 -- TODO: Make cell groups their own class!

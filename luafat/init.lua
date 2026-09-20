@@ -6,9 +6,9 @@
 local public = require("luafat.src.utils.public")
 
 local GameState = require("luafat.src.GameState.init")
-local PieceType = require("luafat.src.PieceType")
-local KickTable = require("luafat.src.KickTable")
-local Flavor = require("luafat.src.Flavor")
+local PieceType = require("luafat.src.PieceType.init")
+local KickTable = require("luafat.src.KickTable.init")
+local Flavor = require("luafat.src.Flavor.init")
 
 local M = {}
 
