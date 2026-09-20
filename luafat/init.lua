@@ -3,12 +3,12 @@
 -- TODO: Description and credits (and maybe license too? if that's allowed. might need to be at the end of the file or its own section so its clear where)
 -- For now, here's a link the original game's GitHub repository: https://github.com/Poobslag/turbofat
 
-local public = require("luafat.utils.public")
+local public = require("luafat.src.utils.public")
 
-local GameState = require("luafat.GameState")
-local PieceType = require("luafat.PieceType")
-local KickTable = require("luafat.KickTable")
-local Flavor = require("luafat.Flavor")
+local GameState = require("luafat.src.GameState.init")
+local PieceType = require("luafat.src.PieceType")
+local KickTable = require("luafat.src.KickTable")
+local Flavor = require("luafat.src.Flavor")
 
 local M = {}
 

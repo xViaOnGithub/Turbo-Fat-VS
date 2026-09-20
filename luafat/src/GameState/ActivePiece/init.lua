@@ -1,10 +1,10 @@
-local pulse = require("luafat.utils.pulse")
-local public= require("luafat.utils.public")
+local pulse = require("luafat.src.utils.pulse")
+local public= require("luafat.src.utils.public")
 
-local horizontalMovement = require("luafat.ActivePiece.horizontal_movement")
-local verticalMovement = require("luafat.ActivePiece.vertical_movement")
-local rotation = require("luafat.ActivePiece.rotation")
-local lock = require("luafat.ActivePiece.lock")
+local horizontalMovement = require("luafat.src.GameState.ActivePiece.horizontal_movement")
+local verticalMovement = require("luafat.src.GameState.ActivePiece.vertical_movement")
+local rotation = require("luafat.src.GameState.ActivePiece.rotation")
+local lock = require("luafat.src.GameState.ActivePiece.lock")
 
 -----------------------
 --  HELPER FUNCTIONS --
