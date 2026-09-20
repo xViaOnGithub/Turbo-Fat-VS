@@ -1,7 +1,7 @@
 local pulse = require("src.puzzle.src.utils.pulse")
 
 local newActivePiece = require("src.puzzle.src.GameState.ActivePiece.factory")
-local Playfield = require("src.puzzle.src.GameState.Playfield.init")
+local newPlayfield = require("src.puzzle.src.GameState.Playfield.factory")
 
 -----------------
 --  CONSTANTS  --
@@ -189,7 +189,7 @@ function GameState.new(pieceTypes, config)
     
     self.config = defaultsTable(config, CONFIG_TEMPLATE)
     
-    self.playfield = Playfield.new(self)
+    self.playfield = newPlayfield(self)
 
     setmetatable(self, GameState)
 

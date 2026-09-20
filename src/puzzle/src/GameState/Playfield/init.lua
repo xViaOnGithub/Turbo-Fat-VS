@@ -11,16 +11,7 @@ Playfield.__index = Playfield
 --  INTERNAL  --
 ----------------
 
-local function generateGrid(width, height)
-    local newGrid = {}
-    for h = 1, height, 1 do
-        newGrid[h] = {}
-        for w = 1, width, 1 do
-            newGrid[h][w] = false
-        end
-    end
-    return newGrid
-end
+
 
 
 ---------------------------------
@@ -40,21 +31,6 @@ function Playfield:runRowClearCallback(ri, rv)
     end)
 end
 
-
--- TODO: have private data in registry like GameState and Piece
-function Playfield.new(gameState)
-    local self = {
-        game = gameState,
-
-        -- TODO: Is there a better way to store these?
-        grid = generateGrid(9, 20), -- TODO: Add size to config
-        --[[
-        self.publicCellGroupMetadata = setmetatable({}, {__mode='k'}) -- Holds public cell group metadata (will be a reference in the CellGroup class once it's added)
-        --]]
-    }
-
-    return setmetatable(self, Playfield)
-end
 
 -- Returns a cell group, nil if the cell doesn't exist, or false if the cell is empty.
 function Playfield:getCell(column, row)
