@@ -8,7 +8,7 @@ local public = require("luafat.src.utils.bridge")
 -- Factory functions TODO MOVE TO ITS OWN FILE?
 local GameStateFactory = require("luafat.src.GameState.factory") -- TODO rename newGameState
 local PieceType = require("luafat.src.PieceType.init")
-local KickTable = require("luafat.src.KickTable.init")
+local newKickTable = require("luafat.src.KickTable.factory")
 local newFlavor = require("luafat.src.Flavor.factory")
 
 local M = {}
@@ -116,7 +116,7 @@ function M.newKickTable(kicks)
 
     -- TODO: Validate kicks
 
-    return KickTable.new(kicks).public -- TODO: Should this really be parsing the KickTable directly? 
+    return newKickTable(kicks).public -- TODO: Should this really be parsing the KickTable directly? 
 end
 
 function M.newFlavor()
