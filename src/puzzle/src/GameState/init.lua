@@ -1,7 +1,6 @@
 local pulse = require("src.puzzle.src.utils.pulse")
 
 local newActivePiece = require("src.puzzle.src.GameState.ActivePiece.factory")
-local newPlayfield = require("src.puzzle.src.GameState.Playfield.factory")
 
 -----------------
 --  CONSTANTS  --
@@ -16,30 +15,6 @@ local INPUTS_TEMPLATE = {
     softDrop = false,
     instantDrop = false,
     lock = false
-}
-
--- TODO: Makea sort of object for this (or maybe just for some of these?) called a SpeedRule that can be passed into a GameState by external scripts to change the speed mid-game
--- TODO: Should Piece be reading config directly from it's parent GameState like it is right now...?
--- TODO: Decide on defualt values, and tweak the test game instead of the default values when debugging
-local CONFIG_TEMPLATE = {
-    maxUpwardKicks = 3, -- Must be whole number
-    rotateFlipComboWindowSeconds = 0.12, -- How long the player has to flip the piece by pressing rotate and rotate reverse at the same time. Number above zero, ~0.1166 in Turbo Fat
-    comboDurationPlacedPieces = 2, -- How many pieces can be placed without clearing a line of making a box before a combo is broken 
-
-    -- Locking
-    lockTimerSeconds = 1, -- number
-    lockActions = 15, -- Turbo Fat tweaks this based on level speed, and 15 is the standard for that other game
-
-    -- Speed
-    fallRateSeconds = 1, -- Positive number above 0, or false to disable gravity (TODO), or true for instant gravity (TODO)
-    fallPostSquishDelaySeconds = 1.5,
-    moveRepeatDelaySeconds = 0.35, -- How long a direction needs to be held until it starts repeating the movement. False to skip the initial delay
-    moveRepeatRateSeconds = 0.04, -- How often to move when a driection is held down. False to disable subsequent repeats after initial repeat.
-    moveRepeatDistance = 1, -- Distance in units to move the piece on a repeat
-    softDropRepeatDelaySeconds = 0.35,
-    softDropRepeatRateSeconds = 0.04,
-    softDropRepeatPostSquishDelaySeconds = 0.35,
-    preSpawnDurationSeconds = 1 -- Number, at least 0 (0 would run pre-spawn movement once and then immeadiately begin regular movement)
 }
 
 ------------------------
@@ -115,7 +90,23 @@ end
 --  GameState  --
 -----------------
 
-local GameState = {}
+local GameState = {
+    activePiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
+
+    -- Input debounces
+    rotateDebounce        = false,
+    reverseRotateDebounce = false,
+    flipRotateDebounce    = false,
+
+    -- Callbacks
+    rowClearCallbacks = {},
+    topOutCallbacks = {},
+
+    combo = 0,
+    comboMovesLeft = 0, -- Set to comboDurationPlacedPieces when a combo starts or is extended
+
+    toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
+}
 GameState.__index = GameState
 
 
@@ -164,38 +155,6 @@ function GameState:placeholderNewBag()
     end
 
     self.bag = bag
-end
-
--- TODO Move all of this to the factory function
-function GameState.new(pieceTypes, config)
-    local self = {
-        activePiece = nil, -- TODO: Replace with a table that can hold game elements like pieces and non-piece entities
-        pieceTypes = pieceTypes, -- PLACEHOLDER holds piecetypes of certain keys, all others will be ignored for now
-
-        -- Input debounces
-        rotateDebounce        = false,
-        reverseRotateDebounce = false,
-        flipRotateDebounce    = false,
-
-        -- Callbacks
-        rowClearCallbacks = {},
-        topOutCallbacks = {},
-
-        combo = 0,
-        comboMovesLeft = 0, -- Set to comboDurationPlacedPieces when a combo starts or is extended
-
-        toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
-    }
-    
-    self.config = defaultsTable(config, CONFIG_TEMPLATE)
-    
-    self.playfield = newPlayfield(self)
-
-    setmetatable(self, GameState)
-
-    self:placeholderNewBag() -- Ran after the metatable is set, creates self.bag and self.bagEntryCounter
-
-    return self
 end
 
 
