@@ -462,10 +462,10 @@ pieceData.kickTables.CKV = LuaFat.newKickTable({
 ---------------
 
 pieceData.flavors = {
-    strawberry = LuaFat.newFlavor(false),
-    chocolate = LuaFat.newFlavor(false),
-    cream = LuaFat.newFlavor(false),
-    bread = LuaFat.newFlavor(false)
+    strawberry = LuaFat.newFlavor(),
+    chocolate = LuaFat.newFlavor(),
+    cream = LuaFat.newFlavor(),
+    bread = LuaFat.newFlavor()
 }
 
 
