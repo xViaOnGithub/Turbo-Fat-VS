@@ -1,5 +1,10 @@
 {
-    "Lua.diagnostics.globals": [
-        "love"
-    ]
+    "Lua.workspace.library": [
+        "${addons}/love2d/module/library"
+    ],
+    "Lua.runtime.version": "LuaJIT",
+    "Lua.workspace.checkThirdParty": false,
+    "Lua.runtime.special": {
+        "love.filesystem.load": "loadfile"
+    }
 }
