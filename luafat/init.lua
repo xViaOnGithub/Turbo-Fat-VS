@@ -7,7 +7,7 @@ local public = require("luafat.src.utils.bridge")
 
 -- Factory functions TODO MOVE TO ITS OWN FILE?
 local GameStateFactory = require("luafat.src.GameState.factory") -- TODO rename newGameState
-local PieceType = require("luafat.src.PieceType.init")
+local newPieceType = require("luafat.src.PieceType.factory")
 local newKickTable = require("luafat.src.KickTable.factory")
 local newFlavor = require("luafat.src.Flavor.factory")
 
@@ -102,7 +102,7 @@ function M.newPiece(shape, kickTable, flavor)
     end
     --]]
 
-    return PieceType.new(shape, public.getPrivate(kickTable), public.getPrivate(flavor)).public -- TODO: Should this really be parsing the PieceType directly?
+    return newPieceType(shape, public.getPrivate(kickTable), public.getPrivate(flavor)).public -- TODO: Should this really be parsing the PieceType directly?
 end
 
 -- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER TABLE IT IS GIVEN WITH NO FILTERING OR COPYING 
