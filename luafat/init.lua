@@ -3,7 +3,7 @@
 -- TODO: Description and credits (and maybe license too? if that's allowed. might need to be at the end of the file or its own section so its clear where)
 -- For now, here's a link the original game's GitHub repository: https://github.com/Poobslag/turbofat
 
-local public = require("luafat.public")
+local public = require("luafat.utils.public")
 
 local GameState = require("luafat.GameState")
 local PieceType = require("luafat.PieceType")

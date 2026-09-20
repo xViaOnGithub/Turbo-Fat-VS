@@ -1,7 +1,7 @@
 -- GameState objects will be exposed outside of the module. 
 
-local public = require("luafat.public") -- TODO: Needs a better name or to change for it works
-local pulse = require("luafat.pulse")
+local public = require("luafat.utils.public") -- TODO: Needs a better name or to change for it works
+local pulse = require("luafat.utils.pulse")
 
 local ActivePiece = require("luafat.ActivePiece.ActivePiece")
 local Playfield = require("luafat.Playfield")

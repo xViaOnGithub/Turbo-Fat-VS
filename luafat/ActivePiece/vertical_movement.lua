@@ -1,6 +1,6 @@
 -- TODO: This fine and it's comments need to be cleared up
 
-local pulse = require("luafat.pulse")
+local pulse = require("luafat.utils.pulse")
 
 local T = {}
 T.__index = T

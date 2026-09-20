@@ -1,5 +1,5 @@
-local pulse = require("luafat.pulse")
-local public= require("luafat.public")
+local pulse = require("luafat.utils.pulse")
+local public= require("luafat.utils.public")
 
 local horizontalMovement = require("luafat.ActivePiece.horizontal_movement")
 local verticalMovement = require("luafat.ActivePiece.vertical_movement")
