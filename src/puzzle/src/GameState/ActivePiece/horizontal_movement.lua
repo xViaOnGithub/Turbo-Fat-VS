@@ -12,7 +12,7 @@ end
 
 
 
-function T.new(piece)
+function T.initialize(piece)
     return setmetatable({
             piece = piece,
             lock = piece.lock,

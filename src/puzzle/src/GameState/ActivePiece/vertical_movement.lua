@@ -87,22 +87,22 @@ function T:squishDrop(dryRun)
 end
 
 
-------------------------
---  FOR USE IN Piece  --
-------------------------
 
-function T.new(piece)
+function T.initialize(piece)
     return setmetatable({
-            piece = piece,
-            playfield = piece.playfield,
-            lock = piece.lock,
+        piece = piece,
+        playfield = piece.playfield,
+        lock = piece.lock,
 
-            -- For pulse()
-            softDropDebounceTimer = false,
-            fallTimer = false
+        -- For pulse()
+        softDropDebounceTimer = false,
+        fallTimer = false
     }, T)
 end
 
+------------------------
+--  FOR USE IN Piece  --
+------------------------
 
 function T:step(inputs, config, dt)
     local piece = self.piece

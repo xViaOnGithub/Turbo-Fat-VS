@@ -4,16 +4,7 @@ local T = {}
 T.__index = T
 
 
-----------------
---  INTERNAL  --
-----------------
-
-
-------------------------------
---  FOR USE IN ActivePiece  --
-------------------------------
-
-function T.new(piece)
+function T.initialize(piece)
     local self = setmetatable({
         piece = piece,
         config = piece.config,
@@ -22,6 +13,10 @@ function T.new(piece)
     self:reset() -- Initializes self.actions, self.timer
     return self
 end
+
+------------------------------
+--  FOR USE IN ActivePiece  --
+------------------------------
 
 function T:isLocked()
     return self.manual or self.timer <= 0 or self.actions >= self.config.lockActions

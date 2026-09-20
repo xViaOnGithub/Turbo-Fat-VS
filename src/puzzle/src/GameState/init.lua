@@ -1,6 +1,6 @@
 local pulse = require("src.puzzle.src.utils.pulse")
 
-local ActivePiece = require("src.puzzle.src.GameState.ActivePiece.init")
+local newActivePiece = require("src.puzzle.src.GameState.ActivePiece.factory")
 local Playfield = require("src.puzzle.src.GameState.Playfield.init")
 
 -----------------
@@ -346,7 +346,7 @@ function GameState:step(dt, inputs)
         end
 
         -- TODO: What if bag is empty?
-        self.activePiece = ActivePiece.new(config, self, playfield, bag[1].pieceType)
+        self.activePiece = newActivePiece(config, playfield, bag[1].pieceType)
         table.remove(bag, 1)
     end
 

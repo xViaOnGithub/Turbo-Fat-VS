@@ -1,34 +1,4 @@
 local pulse = require("src.puzzle.src.utils.pulse")
-local public= require("src.puzzle.src.utils.bridge")
-
-local horizontalMovement = require("src.puzzle.src.GameState.ActivePiece.horizontal_movement")
-local verticalMovement = require("src.puzzle.src.GameState.ActivePiece.vertical_movement")
-local rotation = require("src.puzzle.src.GameState.ActivePiece.rotation")
-local lock = require("src.puzzle.src.GameState.ActivePiece.lock")
-
------------------------
---  HELPER FUNCTIONS --
------------------------
-
---[[
--- DEBUG
-local function printTableToError(tbl)
-    local entries = {}
-    for k, v in pairs(tbl) do
-        table.insert(entries, tostring(k) .. " = " .. tostring(v))
-    end
-    error("\n" .. table.concat(entries, "\n"), 2)
-end
-]]
-
--- TODO: local function for getting the sign of a number
---[[
-function(x)
-    return (x > 0 and 1) or (x < 0 and -1) or 0
-end
-
-]]
-
 
 --------------
 -- CONSANTS --
@@ -100,42 +70,6 @@ local SPAWN_TABLES = {
 
 local Piece = {}
 Piece.__index = Piece
-
-
-function Piece.new(config, gameStatePrivate, playfield, pieceType)
-    local self = setmetatable({
-            shape       = 1,
-            row         = SPAWN_ROW,
-            column      = SPAWN_COLUMN,
-
-            -- Owned by Piece:_resetUpwardKicksIfLowestRowSoFar()
-            furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
-
-            -- TODO: This should be in the rotation script!
-            upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should be in rotation script, and should count down
-
-            -- Pointers
-            playfield = playfield, -- TODO: Have this be used instead of GameState for all cell operations
-            config = config, -- DEBT: Sometimes config is passed into functions, sometimes it is stored in object creation and objects reference their own pointers to it; Since config is static (usually) it should always use a reference made on creation, like this one
-            ["type"] = pieceType, -- Private data of it's PieceType
-
-            -- Pre-Spawn
-            spawnWarmup = config.preSpawnDurationSeconds, -- A timer when in pre-spawn, deleted upon spawning -- TODO: give name that indicate it's a timer or flag
-            preSpawnSkipDebounceLock = false,
-
-            firstStepTaken = false,
-        }, Piece)
-
-    -- Initialize lock first; Movement scripts below rely on it
-    self.lock = lock.new(self)
-
-    -- Movement scripts
-    self.horizontalMovement = horizontalMovement.new(self)
-    self.verticalMovement = verticalMovement.new(self)
-    self.rotation = rotation.new(self)
-
-    return self
-end
 
 
 -- Returns a booleen.

@@ -93,11 +93,8 @@ function T:flipCombo(inputs, config, dt)
 end
 
 
-------------------------
---  FOR USE IN Piece  --
-------------------------
 
-function T.new(piece)
+function T.initialize(piece)
     return setmetatable({
             piece = piece,
             config = piece.config,
@@ -113,6 +110,9 @@ function T.new(piece)
     }, T)
 end
 
+------------------------
+--  FOR USE IN Piece  --
+------------------------
 
 function T:step(inputs, dt, rotatePress, reverseRotatePress, flipRotatePress)
     local config = self.config
