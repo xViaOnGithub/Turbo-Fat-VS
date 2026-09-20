@@ -1,5 +1,7 @@
 local pulse = require("src.puzzle.src.utils.pulse")
 
+-- TODO: Should the helper scripts lock lock.lua be required here instead of inserted into the piece in factory.lua...?
+
 --------------
 -- CONSANTS --
 --------------
@@ -68,7 +70,22 @@ local SPAWN_TABLES = {
 -----------------------
 
 
-local Piece = {}
+local Piece = {
+    shape = 1,
+    row = 1, -- Set in prespawn
+    column = 1, -- Set in prespawn
+
+    -- Owned by Piece:_resetUpwardKicksIfLowestRowSoFar()
+    furthestRow  = 0, -- The highest row number (lowest on the board) the piece has ended a step on. upwardKicks is reset whenever it increases.
+
+    -- TODO: This should be in the rotation script!
+    upwardKicks  = 0, -- Counts up every time a successful rotation kick moves the piece upwards. Reset when the piece moves further down than it has before. TODO: Should be in rotation script, and should count down
+
+    -- Pre-spawn
+    preSpawnSkipDebounceLock = false,
+
+    firstStepTaken = false,
+}
 Piece.__index = Piece
 
 
