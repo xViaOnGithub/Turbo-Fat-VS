@@ -149,81 +149,9 @@ end
 
 function PublicGameState:step(dt, inputs)
     local private = public.getPrivate(self)
-    local bag = private.bag
-    local playfield = private.playfield
-    local config = private.config
-
-    -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
-    dt = dt or 0.0167 -- About ~59.9/sec
-    inputs = defaultsTable(inputs, INPUTS_TEMPLATE)
-    
-    
-    -- Clear rows to make room if topped out last step
-    if private.toppedOut then
-        -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
-        playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
-        private.toppedOut = false
-
-        -- Drop combo
-        private.combo = 0
-    end
-    
-    
-    -- Get a new piece if there isn't one already
-    -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
-    if not private.activePiece then
-        -- If the bag is empty, add a new bag immediately as a fail-safe.
-        if #bag == 0 then
-            -- TODO: warn()
-            private:placeholderNewBag()
-        end
-
-        -- TODO: What if bag is empty?
-        private.activePiece = ActivePiece.new(config, private, playfield, bag[1].pieceType)
-        table.remove(bag, 1)
-    end
-
-    -- Rotation Key Debounce
-    -- TODO: This should probably be handled by the piece, since it'll need to know how long each was pressed for if it's gonna get rollbacks, and its probably better to put pulse() near where its results are used
-    local rotatePress, reverseRotatePress, flipRotatePress
-    self.rotateDebounce, rotatePress = pulse(self.rotateDebounce, inputs.rotate)
-    self.reverseRotateDebounce, reverseRotatePress = pulse(self.reverseRotateDebounce, inputs.rotateReverse)
-    self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
-
-    -- Step the piece
-    -- TODO: What if there is no piece?
-    local pieceStatus = private.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
-    if pieceStatus == "placed" then
-        private.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
-
-        -- Box-making and line clears
-        local boxMade = private:makeBoxes()
-        local anyRowsCleared = #playfield:clearFullRows() ~= 0 -- Calls GameState:runRowClearCallbacks(rowsCleared)
-
-        -- Combo
-        if boxMade or anyRowsCleared then
-            private.comboMovesLeft = config.comboDurationPlacedPieces -- Extend combo
-            if anyRowsCleared then
-                private.combo = private.combo + 1 -- Increase combo
-            end
-        else
-            private.comboMovesLeft = private.comboMovesLeft - 1
-            if private.comboMovesLeft <= 0 then
-                private.combo = 0
-            end
-        end
-
-    elseif pieceStatus == "obstructed spawn" then -- Topped out
-        private.toppedOut = true
-        private:runTopOutCallbacks()
-    end
-
-
-    -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
-    while #bag < 9 do -- TODO: Move this magic number to config
-        private:placeholderNewBag()
-    end
+    private:step(dt, inputs)
 end
+
 
 -- For rendering
 -- TODO: Needs better name
@@ -473,6 +401,83 @@ function GameState:makeBoxes()
         -- TODO: Make grid writing out of boxAtPosition() and move it here
     end
     return success
+end
+
+function GameState:step(dt, inputs)
+    local bag = self.bag
+    local playfield = self.playfield
+    local config = self.config
+
+    -- TODO: Parameters need to be far stricter in what's accepted to prevent errors
+    dt = dt or 0.0167 -- About ~59.9/sec
+    inputs = defaultsTable(inputs, INPUTS_TEMPLATE)
+
+
+    -- Clear rows to make room if topped out last step
+    if self.toppedOut then
+        -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
+        playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
+        self.toppedOut = false
+
+        -- Drop combo
+        self.combo = 0
+    end
+
+
+    -- Get a new piece if there isn't one already
+    -- TODO: Make piece a subclass of a new GameElement class, and have all GameElements have a step funtion and be in one table under GameState private
+    if not self.activePiece then
+        -- If the bag is empty, add a new bag immediately as a fail-safe.
+        if #bag == 0 then
+            -- TODO: warn()
+            self:placeholderNewBag()
+        end
+
+        -- TODO: What if bag is empty?
+        self.activePiece = ActivePiece.new(config, self, playfield, bag[1].pieceType)
+        table.remove(bag, 1)
+    end
+
+    -- Rotation Key Debounce
+    -- TODO: This should probably be handled by the piece, since it'll need to know how long each was pressed for if it's gonna get rollbacks, and its probably better to put pulse() near where its results are used
+    local rotatePress, reverseRotatePress, flipRotatePress
+    self.rotateDebounce, rotatePress = pulse(self.rotateDebounce, inputs.rotate)
+    self.reverseRotateDebounce, reverseRotatePress = pulse(self.reverseRotateDebounce, inputs.rotateReverse)
+    self.flipRotateDebounce, flipRotatePress = pulse(self.flipRotateDebounce, inputs.rotateFlip)
+
+    -- Step the piece
+    -- TODO: What if there is no piece?
+    local pieceStatus = self.activePiece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePress)
+    if pieceStatus == "placed" then
+        self.activePiece = nil -- Delete the ActivePiece object after it writes to the Playfield grid
+
+        -- Box-making and line clears
+        local boxMade = self:makeBoxes()
+        local anyRowsCleared = #playfield:clearFullRows() ~= 0 -- Calls GameState:runRowClearCallbacks(rowsCleared)
+
+        -- Combo
+        if boxMade or anyRowsCleared then
+            self.comboMovesLeft = config.comboDurationPlacedPieces -- Extend combo
+            if anyRowsCleared then
+                self.combo = self.combo + 1 -- Increase combo
+            end
+        else
+            self.comboMovesLeft = self.comboMovesLeft - 1
+            if self.comboMovesLeft <= 0 then
+                self.combo = 0
+            end
+        end
+
+    elseif pieceStatus == "obstructed spawn" then -- Topped out
+        self.toppedOut = true
+        self:runTopOutCallbacks()
+    end
+
+
+    -- Make sure the bag is at least the minimum bag size at the end of the step, in case an external script needs access to a certain amount of upcoming pieces.
+    while #bag < 9 do -- TODO: Move this magic number to config
+        self:placeholderNewBag()
+    end
 end
 
 
