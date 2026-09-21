@@ -1,12 +1,12 @@
 -- Modules
-
-local Touchcontrols = require("src.touch_controls")
-
-
 local Player = require("src.Player")
-
 local players
--- local touchButtons
+
+--[[
+local Touchcontrols = require("src.touch_controls")
+local touchButtons
+--]]
+
 
 
 function love.load()
