@@ -164,10 +164,11 @@ end
 
 -- TODO Use love.graphics.reset() as needed
 -- TODO Only update canvases after each game step
-function Player:draw(x, y)
+function Player:draw()
     local game = self.game
 
-    local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, love.graphics.getWidth(), love.graphics.getHeight())
+    local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, love.graphics.getWidth() / 2, love.graphics.getHeight())
+    local x, y = love.graphics.getWidth() * 0.25, 0
 
     -- Playfield Canvas
     -- TODO: Is there a way to only update this when the playfield changes?
@@ -226,12 +227,12 @@ function Player:draw(x, y)
         else
             love.graphics.setColor(0.5, 0.5, 0.5)
         end
-        love.graphics.rectangle("fill", x + 200, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
+        love.graphics.rectangle("fill", x + 500, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
 
         setColorFromFlavor(pieceType:getFlavor())
 
         for c,r in pieceType:eachUnitInShape() do
-            love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 200, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
+            love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 500, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
         end
     end
 

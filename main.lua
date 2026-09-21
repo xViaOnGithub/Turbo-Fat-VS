@@ -5,8 +5,8 @@ local Touchcontrols = require("src.touch_controls")
 
 local Player = require("src.Player")
 
-local controls, players
-
+local players
+-- local touchButtons
 
 
 function love.load()
@@ -15,7 +15,8 @@ function love.load()
         table.insert(players, Player.new())
     end
 
-    controls = {
+    --[[
+    touchButtons = {
         left = Touchcontrols.newButton(0, 1, 25, -75, 50),
         right = Touchcontrols.newButton(0, 1, 125, -75, 50),
         down = Touchcontrols.newButton(0, 1, 75, -25, 50),
@@ -25,6 +26,7 @@ function love.load()
         reverseRotate = Touchcontrols.newButton(1, 1, -25, -125, 50),
         flipRotate    = Touchcontrols.newButton(1, 1, -75, -125, 50)
     }
+    --]]
 end
 
 
@@ -48,8 +50,10 @@ function love.draw()
     love.graphics.rectangle("fill", 600, 30, love.timer.getDelta() * 2000, 40)
     love.graphics.print("FPS: " .. love.timer.getFPS(), 600, 25)
 
+    --[[
     -- Draw touch buttons
-    for _, v in pairs(controls) do
+    for _, v in pairs(touchButtons) do
         v:draw()
     end
+    --]]
 end
