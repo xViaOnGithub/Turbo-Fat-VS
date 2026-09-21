@@ -1,6 +1,6 @@
 -- Modules
 
-local Touchcontrols = require("touch_controls")
+local Touchcontrols = require("src.touch_controls")
 
 
 local Player = require("src.Player")
