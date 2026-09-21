@@ -38,11 +38,6 @@ end
 function love.draw()
     for i, v in pairs(players) do
         v:draw((i-1)*300, 0, 20, 17)
-
-        -- TODO: Move to player
-        -- Cleared row counter
-        love.graphics.setColor(1, 1, 1) -- White
-        love.graphics.print("Lines cleared: " .. tostring(v.clearedRows), 600, 10)
     end
 
     -- FPS Meter

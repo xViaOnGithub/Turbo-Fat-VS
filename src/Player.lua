@@ -139,7 +139,7 @@ local function drawCell(cell, x, y, w, h, upNeighbor,downNeighbor,leftNeighbor,r
     if not rightNeighbor then love.graphics.line(x+w, y,   x+w, y+h) end
 end
 
-
+-- TODO Use love.graphics.reset() as needed
 function Player:draw(x, y, scaleX, scaleY)
     local game = self.game
 
@@ -215,7 +215,7 @@ function Player:draw(x, y, scaleX, scaleY)
 
     --------- Combo
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print(tostring(game:getCombo()), x)
+    love.graphics.print("Combo: " .. tostring(game:getCombo()) .. " | Lines cleared: " .. tostring(self.clearedRows), x)
 end
 
 
