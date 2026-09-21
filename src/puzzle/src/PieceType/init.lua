@@ -33,6 +33,7 @@ function PieceType:getKicks(before, after)
     end
 
     local kicks = {}
+    local anyShapesMatch
 
     for _, v in pairs(self.kickTable.kicks) do
         local shapeMatch
@@ -49,6 +50,7 @@ function PieceType:getKicks(before, after)
         end
 
         if shapeMatch then
+            anyShapesMatch = true
             -- TODO: An option to disable implied 0,0 kick
             table.insert(kicks, {column=0,row=0}) -- Implied check of current position
             for _, offset in pairs(v.offsets) do
@@ -59,6 +61,13 @@ function PieceType:getKicks(before, after)
             end
         end
     end
+
+    -- Fallback to current position if there's no kicks this rotation
+    -- TODO: An option to disable implied 0,0 kick
+    if not anyShapesMatch then
+        return {{column = 0, row = 0}}
+    end
+
     return kicks
 end
 
