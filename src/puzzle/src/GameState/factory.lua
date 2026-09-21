@@ -36,6 +36,10 @@ return function (pieceTypes, config)
     local private = setmetatable({
         pieceTypes = pieceTypes,
         config = setmetatable(config or {}, DEFAULT_CONFIG),
+
+        -- Callbacks
+        rowClearCallbacks = {},
+        topOutCallbacks = {},
     }, privateMeta)
     private.playfield = newPlayfield(private)
 

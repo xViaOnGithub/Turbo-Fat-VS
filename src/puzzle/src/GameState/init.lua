@@ -98,10 +98,6 @@ local GameState = {
     reverseRotateDebounce = false,
     flipRotateDebounce    = false,
 
-    -- Callbacks
-    rowClearCallbacks = {},
-    topOutCallbacks = {},
-
     combo = 0,
     comboMovesLeft = 0, -- Set to comboDurationPlacedPieces when a combo starts or is extended
 
