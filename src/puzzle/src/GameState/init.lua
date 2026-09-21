@@ -2,6 +2,8 @@ local pulse = require("src.puzzle.src.utils.pulse")
 
 local newActivePiece = require("src.puzzle.src.GameState.ActivePiece.factory")
 
+local placeGarbage = require("src.puzzle.src.GameState.garbage")
+
 -----------------
 --  CONSTANTS  --
 -----------------
@@ -203,7 +205,7 @@ function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
 
             local cell = playfield:getCell(checkColumn, checkRow)
 
-            if not cell or cell.isGarbage or #cell.flavors ~= 1 then return false end
+            if not cell or cell.isGarbage--[[TODO: Rename to isBroken]] or cell.flavors[1] == placeGarbage.getFlavor()--[[TODO: Make a function for this!!]] or #cell.flavors ~= 1 then return false end
 
             pieceCellCountBox[cell] = (pieceCellCountBox[cell] or 0) + 1
             table.insert(cellsChecked, {row = checkRow, column = checkColumn})
@@ -333,6 +335,12 @@ function GameState:step(dt, inputs)
             if self.comboMovesLeft <= 0 then
                 self.combo = 0
             end
+        end
+
+        -- Garbage
+        for _ = 1, math.random(0, 5) do -- TODO: Have adding garbage be a callback
+            local target = math.random(2, 8)
+            placeGarbage.drop(self, target + math.random(-1, 1))
         end
 
     elseif pieceStatus == "obstructed spawn" then -- Topped out

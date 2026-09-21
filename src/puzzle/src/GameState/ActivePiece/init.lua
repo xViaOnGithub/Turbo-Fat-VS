@@ -2,6 +2,8 @@ local pulse = require("src.puzzle.src.utils.pulse")
 
 -- TODO: Should the helper scripts lock lock.lua be required here instead of inserted into the piece in factory.lua...?
 
+local garbageFlavor = require("src.puzzle.src.GameState.garbage").getFlavor()
+
 --------------
 -- CONSANTS --
 --------------
@@ -193,7 +195,7 @@ function Piece:_maxSingleDirectionMoveDistance(direction, limit, row, column)
 end
 
 -- Moves the piece by an offset, if the final location is unobstructed and within the grid. Returns success as a booleen.
-function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape, ignoreFilled)
+function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape, ignoreGarbage, noDestroyGarbage)
     local newColumn = (column or self.column) + (columnOffset or 0)
     local newRow = (row or self.row) + (rowOffset or 0)
     local newShape = shape or self.shape
@@ -201,9 +203,8 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape, ignore
     -- Return false if any unit of the piece is obstructed or out of bounds.
     for _, v in pairs(self:_getUnits(newColumn, newRow, newShape)) do
         local cell = self.playfield:getCell(v.column, v.row)
-        if ignoreFilled then
-            if cell == nil then -- Allow moving into any cell that is in bounds
-            -- TODO: Just make this behavior a flag in Flavor
+        if ignoreGarbage then
+            if not (cell == false or (cell and cell.flavors[1] == garbageFlavor)) then
                 return false
             end
         elseif cell ~= false then
@@ -213,6 +214,11 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape, ignore
 
     if not dryRun then
         self.column, self.row, self.shape = newColumn, newRow, newShape
+
+        -- Destroy overlapped garbage
+        if ignoreGarbage and not noDestroyGarbage then
+            self.playfield:destroyCells(self:_getUnits(newColumn, newRow, newShape))
+        end
     end
 
     return true
@@ -278,7 +284,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
         -- Test each spawn table
         -- FIXME: Piece will stay where it is if the current position is unobstructed and all positions of the spawn table are obstructed. Expected behaviour: piece always goes somewhere on spawn table, and is forced into final offset of spawn table of none are provided.
         for k,v in pairs(spawnTable) do
-            if self:_move(false, v.column, v.row, SPAWN_COLUMN, SPAWN_ROW) then
+            if self:_move(false, v.column, v.row, SPAWN_COLUMN, SPAWN_ROW, nil, true, true) then
                 break
             end
         end
@@ -297,7 +303,7 @@ function Piece:_step(dt, inputs, rotatePress, reverseRotatePress, flipRotatePres
             self.spawnWarmup = nil
 
             -- Top-Out check
-            if not self:_move(true) then
+            if not self:_move(false, nil, nil, nil, nil, nil, true, false) then -- Destroy any garbage the piece is overlapping if this check succeeds
                 -- Go back into pre-spawn
                 self.spawnWarmup = config.preSpawnDurationSeconds
                 return "obstructed spawn"

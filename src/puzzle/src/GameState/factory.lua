@@ -5,6 +5,8 @@ local publicMeta = require("src.puzzle.src.GameState.public")
 
 local newPlayfield = require("src.puzzle.src.GameState.Playfield.factory")
 
+local placeGarbage = require("src.puzzle.src.GameState.garbage")
+
 
 -- TODO: Makea sort of object for this (or maybe just for some of these?) called a SpeedRule that can be passed into a GameState by external scripts to change the speed mid-game
 -- TODO: Should Piece be reading config directly from it's parent GameState like it is right now...?

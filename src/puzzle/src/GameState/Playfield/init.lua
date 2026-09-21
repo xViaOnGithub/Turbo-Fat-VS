@@ -1,5 +1,7 @@
 local newCellGroup = require("src.puzzle.src.GameState.Playfield.CellGroup.factory")
 
+local garbageFlavor = require("src.puzzle.src.GameState.garbage").getFlavor()
+
 -- In the grid, the top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
 -- TODO: Make cell groups their own class!
 
@@ -127,8 +129,8 @@ function Playfield:clearFullRows()
     for ri,rv in ipairs(grid) do
         local emptyCellFound
 
-        for _, cellGroup in pairs(rv) do
-            emptyCellFound = emptyCellFound or not cellGroup
+        for _, cell in pairs(rv) do
+            emptyCellFound = emptyCellFound or not (cell and not (cell.flavors[1] == garbageFlavor))
         end
 
         if not emptyCellFound then
@@ -141,6 +143,15 @@ function Playfield:clearFullRows()
     return fullRowIndexes
 end
 
+function Playfield:destroyCells(positionsTable)
+    for _,v in ipairs(positionsTable) do
+        if self:getCell(v.column, v.row) ~= nil then
+            self.grid[v.row][v.column] = false
+        else
+            error("Couldn't place destroy cell at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
+        end
+    end
+end
 -----
 
 return Playfield

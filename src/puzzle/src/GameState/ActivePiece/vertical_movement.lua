@@ -50,12 +50,11 @@ function T:squish(dryRun, column, row)
     end
 end
 
--- TODO Description
--- TODO Destroy cells on success
-function T:crush()
+-- Moves one row down, if there is only garbage and/or empty cells directly under it
+function T:crushGarbage(noDestroy)
     local piece = self.piece
     if piece:_onGround() then
-        return piece:_move(false, nil, 1, nil, nil, nil, true)
+        return piece:_move(false, nil, 1, nil, nil, nil, true, noDestroy)
     end
 end
 
@@ -73,12 +72,12 @@ function T:tickFallTimer(dt, fallRate)
     --]]
 end
 
--- Keeps instant dropping and squishing until it cannot move any lower
+-- Keeps instant dropping and crushing/squishing until it cannot move any lower
 -- Returns distance moved. 0 if none.
 function T:squishDrop(dryRun)
     local piece = self.piece
     local oldRow = piece.row
-    repeat self:instantDrop() until not self:squish()
+    repeat self:instantDrop() until not (self:crushGarbage(dryRun) or self:squish())
     local distanceMoved = piece.row - oldRow
     if dryRun then
         piece.row = oldRow -- Write directly instead of using move() to force the piece back into it's starting position, even if that position is obstructed
@@ -142,16 +141,13 @@ function T:step(inputs, config, dt)
     elseif piece:_onGround() then
         -- Instant Squish
         if debouncedSoftDrop == "start" then
-            if self:squish() then
+            if self:crushGarbage() then
+                lock:reset()
+                return
+            elseif self:squish() then
                 self.fallTimer = config.fallPostSquishDelaySeconds
                 self.softDropDebounceTimer = config.softDropRepeatPostSquishDelaySeconds
                 lock:reset()
-                return
-            elseif self:crush() then
-                -- TODO: What should this to to the lock?
-                -- TODO: Set some sort of limit on this move
-                -- PLACEHOLDER Solution: lock instantly
-                lock:setManual()
                 return
             end
         else
