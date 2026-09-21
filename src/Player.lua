@@ -139,18 +139,40 @@ local function drawCell(cell, x, y, w, h, upNeighbor,downNeighbor,leftNeighbor,r
     if not rightNeighbor then love.graphics.line(x+w, y,   x+w, y+h) end
 end
 
+
+local function getCellScaleFromPlayfieldSize(game, width, height)
+    local maxC, maxR = 0, 0
+    for c,r in game:eachPlayfieldCell() do -- TODO: There's gotta be a faster way to do this.
+        if c > maxC then maxC = c end
+        if r > maxR then maxR = r end
+    end
+    return width / maxC, height / maxR
+end
+
+-- TODO: Shoud this use reset() and then pop()?
+local function drawPlayfield(game, cellWidth, cellHeight)
+    for c,r,cell,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
+        drawCell(cell,
+            (c - 1) * cellWidth,
+            (r - 1) * cellHeight,
+            cellWidth,
+            cellHeight,
+            upNeighbor,downNeighbor,leftNeighbor,rightNeighbor)
+    end
+end
+
+
 -- TODO Use love.graphics.reset() as needed
-function Player:draw(x, y, scaleX, scaleY)
+-- TODO Only update canvases after each game step
+function Player:draw(x, y)
     local game = self.game
 
+    local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, love.graphics.getWidth(), love.graphics.getHeight())
 
     -- Playfield Canvas
     -- TODO: Is there a way to only update this when the playfield changes?
     self.playfieldCanvas:renderTo(function()
-        love.graphics.clear()
-        for c,r,cell,upNeighbor,downNeighbor,leftNeighbor,rightNeighbor in game:eachPlayfieldCell() do
-            drawCell(cell, (c - 1) * scaleX, (r - 1) * scaleY, scaleX, scaleY, upNeighbor,downNeighbor,leftNeighbor,rightNeighbor)
-        end
+        drawPlayfield(self.game, scaleX, scaleY)
     end)
     love.graphics.setColor(1, 1, 1)
     love.graphics.draw(self.playfieldCanvas, x, y)
