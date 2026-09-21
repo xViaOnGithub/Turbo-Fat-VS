@@ -11,7 +11,7 @@ local controls, players
 
 function love.load()
     players = {}
-    for i = 1, 2 do
+    for i = 1, 1 do
         table.insert(players, Player.new())
     end
 
