@@ -3,7 +3,7 @@
 -- TODO: Description and credits (and maybe license too? if that's allowed. might need to be at the end of the file or its own section so its clear where)
 -- For now, here's a link the original game's GitHub repository: https://github.com/Poobslag/turbofat
 
-local public = require("src.puzzle.src.utils.bridge")
+local bridge = require("src.puzzle.src.utils.bridge")
 
 -- Factory functions TODO MOVE TO ITS OWN FILE?
 local newGameState = require("src.puzzle.src.GameState.factory")
@@ -20,7 +20,7 @@ local M = {}
 function M.newGame(pieceTypes, config)
     local privatePieceTypes = {}
     for k,v in pairs(pieceTypes) do
-        privatePieceTypes[k] = public.getPrivate(v)
+        privatePieceTypes[k] = bridge.getPrivate(v)
     end
 
     local _, public = newGameState(privatePieceTypes, config)
@@ -31,7 +31,7 @@ end
 -- TODO: /!\ THIS FUNCTION DIRECTLY IMPORTS WHATEVER IT IS GIVEN WITH NO FILTERING OR COPYING
 -- TODO: Validation
 function M.newPiece(shape, kickTable, flavor)
-    local _, public = newPieceType(shape, public.getPrivate(kickTable), public.getPrivate(flavor)) -- TODO: Should this really be parsing the PieceType directly?
+    local _, public = newPieceType(shape, bridge.getPrivate(kickTable), bridge.getPrivate(flavor)) -- TODO: Should this really be parsing the PieceType directly?
     return public
 end
 
