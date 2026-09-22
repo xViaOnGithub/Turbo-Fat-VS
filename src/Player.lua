@@ -10,24 +10,32 @@ local Player = {}
 Player.__index = Player
 
 
+local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
+
+
 function Player.new()
     local self = setmetatable({
         game = LuaFat.newGame(pieceData.pieceTypes),
         clearedRows = 0,
 
+        -- Combo
+        combo = 0,
+        comboMovesLeft = 0,
+
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
 
+    -- TODO: Should the function this adds be it's own function in Player?
     self.game:onPlace(function(eachFullRow, boxMade)
         print("Piece placed!")
 
-        if boxMade then
-            print("box formed!")
-        end
-
+        -- Count how many rows and cells from boxes were cleared
+        local rowsCleared = 0
+        local boxCellsCleared = 0
         for ri, eachCellInRow in eachFullRow() do
-            self.clearedRows = self.clearedRows + 1
+            rowsCleared = rowsCleared + 1
+
             print("row " .. ri .. " is full!")
             for ci, cell in eachCellInRow() do
                 if cell:isBroken() then
@@ -36,14 +44,33 @@ function Player.new()
 
                 -- Award bonus line is the cell is from a box
                 if #cell:getFlavors() > 1 then -- Is a box
-                    self.clearedRows = self.clearedRows + 1
+                    boxCellsCleared = boxCellsCleared + 1
                 end
             end
         end
+
+        self.clearedRows = self.clearedRows + rowsCleared + boxCellsCleared
+
+        -- Combo
+        if boxMade or rowsCleared > 0 then
+            self.combo = self.combo + rowsCleared
+            self.comboMovesLeft = PLACES_ALLOWED_BEFORE_COMBO_ENDS
+        elseif self.comboMovesLeft > 1 then
+            self.comboMovesLeft = self.comboMovesLeft - 1
+        else
+            -- Reset combo
+            self.combo = 0
+            self.comboMovesLeft = 0
+        end
     end)
 
+    -- TODO: Should the function this adds be it's own function in Player?
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
+
+        -- Reset combo
+        self.combo = 0
+        self.comboMovesLeft = 0
     end)
 
     return self
@@ -238,7 +265,7 @@ function Player:draw()
 
     --------- Combo
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Combo: " .. tostring(game:getCombo()) .. " | Lines cleared: " .. tostring(self.clearedRows), x)
+    love.graphics.print("Combo: " .. self.combo .. " | Lines cleared: " .. tostring(self.clearedRows), x)
 end
 
 
