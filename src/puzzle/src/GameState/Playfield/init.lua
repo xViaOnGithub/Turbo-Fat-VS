@@ -116,12 +116,25 @@ function Playfield:runRowClearCallback(ri, rv)
     local game = self.game
     local ck
 
-    game:runRowClearCallbacks(ri, function()
-        local cell
-        ck, cell = next(rv, ck)
+    game:runRowClearCallbacks(ri, self:eachCellInRow(ri))
+end
 
-        return ck, cell and cell.public--[[CellGroup's public metadata]]
-    end)
+--- Returns a function to iterates through each cell of a row in a for loop.
+--- 
+--- Example:
+--- ```
+--- local rowIndex = 1
+--- for columnIndex, cell in Playfield:eachCellInRow(rowIndex) do
+---     ...
+--- ```
+function Playfield:eachCellInRow(rowIndex)
+    local row = self.grid[rowIndex]
+    local columnIndex
+    return function()
+        local cell
+        columnIndex, cell = next(row, columnIndex)
+        return columnIndex, cell and cell.public--[[CellGroup's public metadata]]
+    end
 end
 
 
