@@ -70,15 +70,16 @@ end
 
 
 --- Generates a new CellGroup from an array of Flavor objects and writes it to cells at the provided positions.
+--- Setting unbreakable will prevent the piece from being marked broken when part of it is overwritten.
 --- 
 --- Example:
 --- ```
---- Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...})
+--- Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...}, unbreakable)
 --- ```
 -- TODO: Rename to "fillCells"
 -- TODO: Needs to mark CellGroups it places over as "broken" 
-function Playfield:placePiece(positionsTable, flavorsArray)
-    local cellGroup = newCellGroup(flavorsArray)
+function Playfield:placePiece(positionsTable, flavorsArray, unbreakable)
+    local cellGroup = newCellGroup(flavorsArray, unbreakable)
 
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
