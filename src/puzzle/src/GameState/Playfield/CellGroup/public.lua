@@ -18,5 +18,9 @@ function PublicCellGroup:isBroken()
     return bridge.getPrivate(self).broken
 end
 
+function PublicCellGroup:isGarbage()
+    return bridge.getPrivate(self).garbage
+end
+
 
 return PublicCellGroup
