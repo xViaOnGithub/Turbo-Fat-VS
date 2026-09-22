@@ -19,8 +19,12 @@ function Player.new()
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
 
-    self.game:onPlace(function(eachFullRow)
+    self.game:onPlace(function(eachFullRow, boxMade)
         print("Piece placed!")
+
+        if boxMade then
+            print("box formed!")
+        end
 
         for ri, eachCellInRow in eachFullRow() do
             self.clearedRows = self.clearedRows + 1
