@@ -166,17 +166,12 @@ end
 function GameState:runPlaceCallbacks(fullRowIndexes, boxMade)
     local playfield = self.playfield
 
-    local cellIterator = function ()
-        
-    end
-
     -- TODO: Make this a helper function defined once
     local eachFullRow = function()
         local i = 0
         local max = #fullRowIndexes
         return function()
             i = i + 1
-
             if not (i > max) then
                 return fullRowIndexes[i], function() return playfield:eachCellInRow(fullRowIndexes[i]) end
             end
@@ -184,8 +179,6 @@ function GameState:runPlaceCallbacks(fullRowIndexes, boxMade)
     end
 
     for _, v in ipairs(self.placeCallbacks) do
-        -- TODO: Can this function be defined before the for loop above this line?
-
         v(eachFullRow, boxMade)
     end
 end
