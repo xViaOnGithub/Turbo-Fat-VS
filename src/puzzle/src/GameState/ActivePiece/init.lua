@@ -2,7 +2,6 @@ local pulse = require("src.puzzle.src.utils.pulse")
 
 -- TODO: Should the helper scripts lock lock.lua be required here instead of inserted into the piece in factory.lua...?
 
-local garbageFlavor = require("src.puzzle.src.GameState.garbage").getFlavor()
 
 --------------
 -- CONSANTS --
@@ -204,7 +203,7 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape, ignore
     for _, v in pairs(self:_getUnits(newColumn, newRow, newShape)) do
         local cell = self.playfield:getCell(v.column, v.row)
         if ignoreGarbage then
-            if not (cell == false or (cell and cell.flavors[1] == garbageFlavor)) then
+            if not (cell == false or (cell and cell.garbage)) then
                 return false
             end
         elseif cell ~= false then

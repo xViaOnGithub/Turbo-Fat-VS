@@ -1,5 +1,6 @@
 local CellGroup = {
     flavors = {},
+    garbage = false,
     broken = false,
     canBeBroken = true
 }
