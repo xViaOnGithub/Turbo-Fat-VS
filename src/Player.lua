@@ -10,48 +10,59 @@ local Player = {}
 Player.__index = Player
 
 
+local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
+
+
 function Player.new()
     local self = setmetatable({
         game = LuaFat.newGame(pieceData.pieceTypes),
         clearedRows = 0,
 
+        -- Combo
+        combo = 0,
+        comboMovesLeft = 0,
+
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
 
-    self.game:onPlace(function()
-        print("Piece placed!")
-    end)
-    --[[ TODO: This function was removed, and it's features need to be moved to 
-    self.game:onRowClear(function(rowIndex, eachRowCell)
-        self.clearedRows = self.clearedRows + 1
-        print("Cleared row " .. rowIndex)
+    -- TODO: Should the function this adds be it's own function in Player?
+    self.game:onPlace(function(eachFullRow, boxMade)
+        -- Count how many rows and cells from boxes were cleared
+        local rowsCleared = 0
+        local boxCellsCleared = 0
+        for _, eachCellInRow in eachFullRow() do
+            rowsCleared = rowsCleared + 1
 
-        local uniqueCells = {}
-        local boxes = 0
-        for ck, cell in eachRowCell do
-            if not uniqueCells[cell] then
-                uniqueCells[cell] = true
-
-                -- Award bones lines from clearing rows with boxes in them (PLACEHOLDER for something like Turbo Fat's Starseeds)
-                local flavorCount = #cell:getFlavors()
-                if flavorCount > 1 then -- Is a box
-                    self.clearedRows = self.clearedRows + flavorCount
-                    print(flavorCount .. " bonus lines from box!")
+            for _, cell in eachCellInRow() do
+                if #cell:getFlavors() > 1 then -- Is a box
+                    boxCellsCleared = boxCellsCleared + 1
                 end
-            end
-
-            if cell:isGarbage() then
-                print("cleared garbage at c" .. ck .. " r" .. rowIndex)
             end
         end
 
-        print(boxes .. " boxes found in row!")
-    end)
-    --]]
+        self.clearedRows = self.clearedRows + rowsCleared + boxCellsCleared
 
+        -- Combo
+        if boxMade or rowsCleared > 0 then
+            self.combo = self.combo + rowsCleared
+            self.comboMovesLeft = PLACES_ALLOWED_BEFORE_COMBO_ENDS
+        elseif self.comboMovesLeft > 1 then
+            self.comboMovesLeft = self.comboMovesLeft - 1
+        else
+            -- Reset combo
+            self.combo = 0
+            self.comboMovesLeft = 0
+        end
+    end)
+
+    -- TODO: Should the function this adds be it's own function in Player?
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
+
+        -- Reset combo
+        self.combo = 0
+        self.comboMovesLeft = 0
     end)
 
     return self
@@ -246,7 +257,7 @@ function Player:draw()
 
     --------- Combo
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Combo: " .. tostring(game:getCombo()) .. " | Lines cleared: " .. tostring(self.clearedRows), x)
+    love.graphics.print("Combo: " .. self.combo .. " | Lines cleared: " .. tostring(self.clearedRows), x)
 end
 
 

@@ -100,9 +100,6 @@ local GameState = {
     reverseRotateDebounce = false,
     flipRotateDebounce    = false,
 
-    combo = 0,
-    comboMovesLeft = 0, -- Set to comboDurationPlacedPieces when a combo starts or is extended
-
     toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
 }
 GameState.__index = GameState
@@ -163,9 +160,23 @@ function GameState:newPlaceCallback(functionToRun)
 end
 
 -- TODO: Needs to safely pass what rows have been cleared, along with an iterator for each row cleared! And if boxes were made and where/what
-function GameState:runPlaceCallbacks()
+function GameState:runPlaceCallbacks(fullRowIndexes, boxMade)
+    local playfield = self.playfield
+
+    -- TODO: Make this a helper function defined once
+    local eachFullRow = function()
+        local i = 0
+        local max = #fullRowIndexes
+        return function()
+            i = i + 1
+            if not (i > max) then
+                return fullRowIndexes[i], function() return playfield:eachCellInRow(fullRowIndexes[i]) end
+            end
+        end
+    end
+
     for _, v in ipairs(self.placeCallbacks) do
-        v()
+        v(eachFullRow, boxMade)
     end
 end
 
@@ -284,9 +295,6 @@ function GameState:step(dt, inputs)
         -- DEBT: These magic numbers are meant to be the bottom 10 rows of the playfield. This should be configurable, and adapt to the grid height
         playfield:clearRows({20,19,18,17,16,15,14,13,12,11,10})
         self.toppedOut = false
-
-        -- Drop combo
-        self.combo = 0
     end
 
 
@@ -320,23 +328,10 @@ function GameState:step(dt, inputs)
         -- Box-making and line clears
         local boxMade = self:makeBoxes()
         local fullRowIndexes = playfield:getFullRows()
+
+        self:runPlaceCallbacks(fullRowIndexes, boxMade) -- TODO: Needs to pass row clear and box creation results
+
         playfield:clearRows(fullRowIndexes)
-
-        -- Combo
-        local anyRowsCleared = #fullRowIndexes > 0
-        if boxMade or anyRowsCleared then
-            self.comboMovesLeft = config.comboDurationPlacedPieces -- Extend combo
-            if anyRowsCleared then
-                self.combo = self.combo + 1 -- Increase combo
-            end
-        else
-            self.comboMovesLeft = self.comboMovesLeft - 1
-            if self.comboMovesLeft <= 0 then
-                self.combo = 0
-            end
-        end
-
-        self:runPlaceCallbacks() -- TODO: Needs to pass row clear and box creation results
 
         -- Garbage
         for _ = 1, math.random(0, 5) do -- TODO: Have adding garbage be a callback
