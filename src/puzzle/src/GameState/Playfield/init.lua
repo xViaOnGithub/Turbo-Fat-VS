@@ -156,25 +156,22 @@ end
 
 
 -- Returns the indexes of the cleared rows, in order, as an array
--- TODO: Decouple this from Playfield:clearRows(); Just have this function return the indexes of full rows
-function Playfield:clearFullRows()
+function Playfield:getFullRows()
     local grid = self.grid
-    local fullRowIndexes = {} -- For output and checking how many rows to re-add
+    local fullRowIndexes = {}
 
     -- Store the index of every full row
     for ri,rv in ipairs(grid) do
         local emptyCellFound
 
         for _, cell in pairs(rv) do
-            emptyCellFound = emptyCellFound or not (cell and not (cell.flavors[1] == garbageFlavor))
+            emptyCellFound = emptyCellFound or not (cell and not (cell.flavors[1] == garbageFlavor) --[[TODO: Make detecting if a cell is garbage it's own function]])
         end
 
         if not emptyCellFound then
             table.insert(fullRowIndexes, ri)
         end
     end
-
-    self:clearRows(fullRowIndexes, true) -- With callbacks
 
     return fullRowIndexes
 end

@@ -322,9 +322,11 @@ function GameState:step(dt, inputs)
 
         -- Box-making and line clears
         local boxMade = self:makeBoxes()
-        local anyRowsCleared = #playfield:clearFullRows() ~= 0 -- Calls GameState:runRowClearCallbacks(rowsCleared)
+        local fullRowIndexes = playfield:getFullRows()
+        playfield:clearRows(fullRowIndexes, true) -- Runs callbacks (TODO: Replace with a general place piece callback that has what lines were full and what boxes where made)
 
         -- Combo
+        local anyRowsCleared = #fullRowIndexes > 0
         if boxMade or anyRowsCleared then
             self.comboMovesLeft = config.comboDurationPlacedPieces -- Extend combo
             if anyRowsCleared then
