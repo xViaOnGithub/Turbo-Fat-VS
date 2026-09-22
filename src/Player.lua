@@ -28,21 +28,13 @@ function Player.new()
 
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onPlace(function(eachFullRow, boxMade)
-        print("Piece placed!")
-
         -- Count how many rows and cells from boxes were cleared
         local rowsCleared = 0
         local boxCellsCleared = 0
-        for ri, eachCellInRow in eachFullRow() do
+        for _, eachCellInRow in eachFullRow() do
             rowsCleared = rowsCleared + 1
 
-            print("row " .. ri .. " is full!")
-            for ci, cell in eachCellInRow() do
-                if cell:isBroken() then
-                    print("cleared broken piece at " .. ci .. " " .. ri)
-                end
-
-                -- Award bonus line is the cell is from a box
+            for _, cell in eachCellInRow() do
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
                 end
