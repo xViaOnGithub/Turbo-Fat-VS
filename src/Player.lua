@@ -19,6 +19,10 @@ function Player.new()
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
 
+    self.game:onPlace(function()
+        print("Piece placed!")
+    end)
+    --[[ TODO: This function was removed, and it's features need to be moved to 
     self.game:onRowClear(function(rowIndex, eachRowCell)
         self.clearedRows = self.clearedRows + 1
         print("Cleared row " .. rowIndex)
@@ -44,6 +48,7 @@ function Player.new()
 
         print(boxes .. " boxes found in row!")
     end)
+    --]]
 
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
