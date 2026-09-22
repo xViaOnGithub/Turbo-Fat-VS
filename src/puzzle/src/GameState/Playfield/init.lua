@@ -2,9 +2,6 @@ local newCellGroup = require("src.puzzle.src.GameState.Playfield.CellGroup.facto
 local garbageFlavor = require("src.puzzle.src.GameState.garbage").getFlavor()
 
 
---- In the grid, the top level of grid is an array of tables that represent rows
---- In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)\
---- TODO: Rewrite a new description
 local Playfield = {}
 Playfield.__index = Playfield
 
