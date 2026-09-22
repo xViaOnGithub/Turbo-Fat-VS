@@ -115,17 +115,8 @@ end
 --  ROW OPERATIONS  --
 ----------------------
 --#region
--- TODO: Rewrite descriptions within this region
 
 
--- Only for use in this script
--- TODO: Phase this out; Instead, have GameState do this and just send full row indexes to GameState
-function Playfield:runRowClearCallback(ri, rv)
-    local game = self.game
-    local ck
-
-    game:runRowClearCallbacks(ri, self:eachCellInRow(ri))
-end
 
 --- Returns a function to iterates through each cell of a row in a for loop.
 --- 
