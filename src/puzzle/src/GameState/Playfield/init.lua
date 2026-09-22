@@ -125,12 +125,17 @@ function Playfield:runRowClearCallback(ri, rv)
 end
 
 
--- Accepts an array of indexes
+--- Deletes an entire row(s), then shifts each row above it downwards and add a new empty row to the top.
+--- Will run row clear callbacks if runCallbacks is set.
+--- 
+--- Example:
+---  - `Playfield:clearRows({1, 3}, true)`
+-- TODO: Decouple from callbacks, make a function to iterate through an entire row (might be similar to eachCell()?)
 function Playfield:clearRows(rowIndexes, runCallbacks)
     local grid = self.grid
 
     -- Make a table where the row indexes are keys, since that's easier to test for
-    local rowIndexesAsKeys = {}
+    local rowIndexesAsKeys = {} -- TODO: Is there a better name for this?
     for _,ri in ipairs(rowIndexes) do
         rowIndexesAsKeys[ri] = true
     end
@@ -155,7 +160,13 @@ function Playfield:clearRows(rowIndexes, runCallbacks)
 end
 
 
--- Returns the indexes of the cleared rows, in order, as an array
+--- Returns an array containing the indexes of every row that is has no empty cells.
+--- Rows that contain garbage are also excluded.
+--- 
+--- If there are no full rows, the returned table will be empty.
+--- 
+--- Example:
+---  - `local fullRowIndexes = Playfield:getFullRows()`
 function Playfield:getFullRows()
     local grid = self.grid
     local fullRowIndexes = {}
