@@ -76,6 +76,7 @@ end
 --- Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...})
 --- ```
 -- TODO: Rename to "fillCells"
+-- TODO: Needs to mark CellGroups it places over as "broken" 
 function Playfield:placePiece(positionsTable, flavorsArray)
     local cellGroup = newCellGroup(flavorsArray)
 
@@ -95,6 +96,7 @@ end
 --- ```
 --- Playfield:clearCells({{column = 2, row = 1}, ...})
 --- ```
+-- TODO: Needs to mark CellGroups it writes over as broken
 function Playfield:clearCells(positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
@@ -151,10 +153,11 @@ function Playfield:clearRows(rowIndexes, runCallbacks)
 
     for ri,rv in ipairs(grid) do
         if rowIndexesAsKeys[ri] then
-            -- Turn any single-favored pieces in this line into garbage
-            for _,cellGroup in pairs(rv) do
-                if cellGroup and cellGroup.flavors and #cellGroup.flavors == 1 then -- Only turn cell groups with one flavor to garbage TODO: Should being able to become garbage be a flag? Maybe the existance of cellGroup.isGarbage could imply that a piece can be turned into garbage?
-                    cellGroup.isGarbage = true
+            -- Mark every CellGroup this row contains as broken
+            -- TODO: Make this it's own function in CellGroup to wherever Playfield writes over a cell that a CellGroup is in
+            for _,cell in pairs(rv) do
+                if cell and cell.canBeBroken then
+                    cell.broken = true
                 end
             end
 

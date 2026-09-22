@@ -3,14 +3,21 @@ local bridge = require("src.puzzle.src.utils.bridge") -- TODO: Change how this m
 local privateMeta = require("src.puzzle.src.GameState.Playfield.CellGroup.init")
 local publicMeta = require("src.puzzle.src.GameState.Playfield.CellGroup.public")
 
-local function newPrivate(flavorsArray)
-    return setmetatable({
+local function newPrivate(flavorsArray, unbreakable)
+    local self = setmetatable({
         flavors = flavorsArray
     }, privateMeta)
+
+    if unbreakable then
+        self.canBeBroken = false
+    end
+
+    return self
 end
 
-return function (flavorsArray)
-    local private = newPrivate(flavorsArray)
+-- Setting unbreakable will prevent the CellGroup from being marked broken when a cell containing it is removed 
+return function (flavorsArray, unbreakable)
+    local private = newPrivate(flavorsArray, unbreakable)
     local public = bridge.createPublic(private, publicMeta)
     private.public = public
     return private, public

@@ -14,8 +14,8 @@ function PublicCellGroup:getFlavors()
 end
 
 
-function PublicCellGroup:isGarbage()
-    return bridge.getPrivate(self).isGarbage
+function PublicCellGroup:isBroken()
+    return bridge.getPrivate(self).broken
 end
 
 

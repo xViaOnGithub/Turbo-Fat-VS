@@ -1,6 +1,7 @@
 local CellGroup = {
     flavors = {},
-    isGarbage = false
+    broken = false,
+    canBeBroken = true
 }
 CellGroup.__index = CellGroup
 
