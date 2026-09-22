@@ -320,7 +320,6 @@ function GameState:step(dt, inputs)
         -- Box-making and line clears
         local boxMade = self:makeBoxes()
         local fullRowIndexes = playfield:getFullRows()
-        playfield:clearRows(fullRowIndexes)
 
         -- Combo
         local anyRowsCleared = #fullRowIndexes > 0
@@ -337,6 +336,8 @@ function GameState:step(dt, inputs)
         end
 
         self:runPlaceCallbacks() -- TODO: Needs to pass row clear and box creation results
+
+        playfield:clearRows(fullRowIndexes)
 
         -- Garbage
         for _ = 1, math.random(0, 5) do -- TODO: Have adding garbage be a callback
