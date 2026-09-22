@@ -158,17 +158,14 @@ end
 
 -- == Callbacks == -- TODO Move to it's own script
 
-function GameState:newRowClearCallback(functionToRun)
-    table.insert(self.rowClearCallbacks, functionToRun)
+function GameState:newPlaceCallback(functionToRun)
+    table.insert(self.placeCallbacks, functionToRun)
 end
 
--- TODO: Instead of cleared row indexes, what if this was ran when the row is about to be removed, and returning true cancels it
--- ONLY FOR USE FROM Playfield
--- WIP
--- Runs once per row
-function GameState:runRowClearCallbacks(rowIndex, rowCellIterator)
-    for _, v in ipairs(self.rowClearCallbacks) do
-        v(rowIndex, rowCellIterator)
+-- TODO: Needs to safely pass what rows have been cleared, along with an iterator for each row cleared! And if boxes were made and where/what
+function GameState:runPlaceCallbacks()
+    for _, v in ipairs(self.placeCallbacks) do
+        v()
     end
 end
 
@@ -323,7 +320,7 @@ function GameState:step(dt, inputs)
         -- Box-making and line clears
         local boxMade = self:makeBoxes()
         local fullRowIndexes = playfield:getFullRows()
-        playfield:clearRows(fullRowIndexes, true) -- Runs callbacks (TODO: Replace with a general place piece callback that has what lines were full and what boxes where made)
+        playfield:clearRows(fullRowIndexes)
 
         -- Combo
         local anyRowsCleared = #fullRowIndexes > 0
@@ -338,6 +335,8 @@ function GameState:step(dt, inputs)
                 self.combo = 0
             end
         end
+
+        self:runPlaceCallbacks() -- TODO: Needs to pass row clear and box creation results
 
         -- Garbage
         for _ = 1, math.random(0, 5) do -- TODO: Have adding garbage be a callback

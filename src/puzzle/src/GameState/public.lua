@@ -6,21 +6,18 @@ PublicGameState.__index = PublicGameState
 
 -- == CALLBACKS ==
 
--- The function entered should have two args, first is set to the row index, second is set to a function that can be used in a for loop to iterate (and count!) each cell to get it's CellGroup's public table
--- Example: Public:onRowClear(function(row, eachRowCell) ... end)
-function PublicGameState:onRowClear(functionToRun)
+function PublicGameState:onPlace(functionToRun)
     local private = public.getPrivate(self)
 
     -- Make sure a function was given
     if type(functionToRun) == "function" then
-        private:newRowClearCallback(functionToRun)
+        private:newPlaceCallback(functionToRun)
     else
         error( "Expected function, got " .. type(functionToRun), 2)
     end
 end
 
 
--- Example: Public:onTopOut(function() ... end)
 function PublicGameState:onTopOut(functionToRun)
     local private = public.getPrivate(self)
 

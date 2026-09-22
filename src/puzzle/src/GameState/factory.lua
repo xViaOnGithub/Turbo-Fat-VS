@@ -40,7 +40,7 @@ return function (pieceTypes, config)
         config = setmetatable(config or {}, DEFAULT_CONFIG),
 
         -- Callbacks
-        rowClearCallbacks = {},
+        placeCallbacks = {},
         topOutCallbacks = {},
     }, privateMeta)
     private.playfield = newPlayfield(private)
