@@ -30,8 +30,12 @@ end
 --- Also provides adjacent connections as booleens if `getNeighbors` is set.
 --- 
 --- Examples:
----  - `for column, row, cell in Playfield:eachCell() do ...`
----  - `for column, row, cell, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor in foo:eachCell(true) do ...`
+--- ```
+--- for column, row, cell in Playfield:eachCell() do ...
+--- ```
+--- ```
+--- for column, row, cell, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor in foo:eachCell(true) do ...
+--- ```
 function Playfield:eachCell(getNeighbors)
     local grid = self.grid
 
@@ -71,7 +75,9 @@ end
 --- Generates a new CellGroup from an array of Flavor objects and writes it to cells at the provided positions.
 --- 
 --- Example:
----  - `Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...})`
+--- ```
+--- Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...})
+--- ```
 -- TODO: Rename to "fillCells"
 function Playfield:placePiece(positionsTable, flavorsArray)
     local cellGroup = newCellGroup(flavorsArray)
@@ -89,7 +95,9 @@ end
 --- Clears the contents of cells by writing false to them.
 --- 
 --- Example:
----  - `Playfield:clearCells({{column = 2, row = 1}, ...})`
+--- ```
+--- Playfield:clearCells({{column = 2, row = 1}, ...})
+--- ```
 function Playfield:clearCells(positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
@@ -124,8 +132,7 @@ end
 --- Example:
 --- ```
 --- local rowIndex = 1
---- for columnIndex, cell in Playfield:eachCellInRow(rowIndex) do
----     ...
+--- for columnIndex, cell in Playfield:eachCellInRow(rowIndex) do ...
 --- ```
 function Playfield:eachCellInRow(rowIndex)
     local row = self.grid[rowIndex]
@@ -142,7 +149,9 @@ end
 --- Will run row clear callbacks if runCallbacks is set.
 --- 
 --- Example:
----  - `Playfield:clearRows({1, 3}, true)`
+--- ```
+--- Playfield:clearRows({1, 3}, true)
+--- ```
 function Playfield:clearRows(rowIndexes, runCallbacks)
     local grid = self.grid
 
@@ -176,7 +185,9 @@ end
 --- If there are no full rows, the returned table will be empty.
 --- 
 --- Example:
----  - `local fullRowIndexes = Playfield:getFullRows()`
+--- ```
+--- local fullRowIndexes = Playfield:getFullRows()
+--- ```
 function Playfield:getFullRows()
     local grid = self.grid
     local fullRowIndexes = {}
