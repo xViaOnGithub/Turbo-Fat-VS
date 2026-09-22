@@ -89,14 +89,13 @@ end
 --- Clears the contents of cells by writing false to them.
 --- 
 --- Example:
----  - `Playfield:destroyCells({{column = 2, row = 1}, ...})`
--- TODO: Rename to clearCells
-function Playfield:destroyCells(positionsTable)
+---  - `Playfield:clearCells({{column = 2, row = 1}, ...})`
+function Playfield:clearCells(positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
             self.grid[v.row][v.column] = false
         else
-            error("Couldn't place destroy cell at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
+            error("Couldn't clear cell at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
         end
     end
 end
@@ -148,6 +147,7 @@ function Playfield:clearRows(rowIndexes, runCallbacks)
             end
 
             -- Delete the row and insert a new one at the begining
+            -- TODO: Instead of destorying rows, maybe this could clear them with and then shift cells above it downwards?
             table.remove(grid, ri)
             table.insert(grid, 1, {false,false,false,false,false,false,false,false,false}) -- TODO: This part shouldnt be hardcoded
         end

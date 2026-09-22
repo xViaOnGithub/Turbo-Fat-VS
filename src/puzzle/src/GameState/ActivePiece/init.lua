@@ -217,7 +217,7 @@ function Piece:_move(dryRun, columnOffset, rowOffset, column, row, shape, ignore
 
         -- Destroy overlapped garbage
         if ignoreGarbage and not noDestroyGarbage then
-            self.playfield:destroyCells(self:_getUnits(newColumn, newRow, newShape))
+            self.playfield:clearCells(self:_getUnits(newColumn, newRow, newShape))
         end
     end
 
