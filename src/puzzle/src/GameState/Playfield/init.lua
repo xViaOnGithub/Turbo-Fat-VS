@@ -3,7 +3,8 @@ local garbageFlavor = require("src.puzzle.src.GameState.garbage").getFlavor()
 
 
 --- In the grid, the top level of grid is an array of tables that represent rows
---- In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
+--- In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)\
+--- TODO: Rewrite a new description
 local Playfield = {}
 Playfield.__index = Playfield
 
@@ -14,18 +15,23 @@ Playfield.__index = Playfield
 --#region
 
 
--- Returns a cell group, nil if the cell doesn't exist, or false if the cell is empty.
--- TODO: Return nil is implied, so the else part can be removed
+--- Returns the contents of a cell:
+---  - A CellGroup table if the cell is filled
+---  - false if the cell is empty
+---  - nil if the cell does not exist
 function Playfield:getCell(column, row)
     if self.grid[row] then
         return self.grid[row][column]
-    else
-        return nil
     end
 end
 
 
--- Iterates through each cell of the playfield when used in a for loop.
+--- Returns a function to iterates through each cell of the playfield in a for loop.
+--- Also provides adjacent connections as booleens if `getNeighbors` is set.
+--- 
+--- Examples:
+---  - `for column, row, cell in Playfield:eachCell() do ...`
+---  - `for column, row, cell, upNeighbor, downNeighbor, leftNeighbor, rightNeighbor in foo:eachCell(true) do ...`
 function Playfield:eachCell(getNeighbors)
     local grid = self.grid
 
@@ -43,7 +49,11 @@ function Playfield:eachCell(getNeighbors)
             column, cell = next(grid[row], column) -- Next column
         end
 
-        -- TODO: Would this be cleaner if I just left getNeighbors always on? or maybe theres a cleaner way to do this...?
+        --[[TODO: Would this be cleaner if I just left getNeighbors always on? or maybe theres a cleaner way to do this...?
+            Maybe Playfield could attach metadata to CellGroups containing what cell positions it occupies? That could cause issues when
+            shifting rows around, though. Perhaps connections could be cached?
+            
+            Is this even actually a problem or am I trying to optimize something that runs fine?!]]
         if getNeighbors and cell then
             -- TODO: Make this it's own function? Playfield:getCellGroupNeighbors()?
             local upNeighbor    = cell == self:getCell(column, row - 1)
@@ -58,10 +68,11 @@ function Playfield:eachCell(getNeighbors)
 end
 
 
--- positionsTable should be an array of tables with two keys, row and column]
--- ... is Flavors
--- TODO: New cell group data should be created in this function, using some sort if template. Maybe it could be part of or derived from PieceType...?
--- TODO: Rename to something like "fillCells"
+--- Generates a new CellGroup from an array of Flavor objects and writes it to cells at the provided positions.
+--- 
+--- Example:
+---  - `Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...})`
+-- TODO: Rename to "fillCells"
 function Playfield:placePiece(positionsTable, flavorsArray)
     local cellGroup = newCellGroup(flavorsArray)
 
@@ -75,7 +86,11 @@ function Playfield:placePiece(positionsTable, flavorsArray)
 end
 
 
--- TODO: Rename to something like clearCells
+--- Clears the contents of cells by writing false to them.
+--- 
+--- Example:
+---  - `Playfield:destroyCells({{column = 2, row = 1}, ...})`
+-- TODO: Rename to clearCells
 function Playfield:destroyCells(positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
@@ -93,7 +108,7 @@ end
 --  ROW OPERATIONS  --
 ----------------------
 --#region
-
+-- TODO: Rewrite descriptions within this region
 
 
 -- Only for use in this script
