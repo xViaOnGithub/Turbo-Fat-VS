@@ -163,9 +163,30 @@ function GameState:newPlaceCallback(functionToRun)
 end
 
 -- TODO: Needs to safely pass what rows have been cleared, along with an iterator for each row cleared! And if boxes were made and where/what
-function GameState:runPlaceCallbacks()
+function GameState:runPlaceCallbacks(fullRowIndexes)
+    local playfield = self.playfield
+
+    local cellIterator = function ()
+        
+    end
+
+    -- TODO: Make this a helper function defined once
+    local eachFullRow = function()
+        local i = 0
+        local max = #fullRowIndexes
+        return function()
+            i = i + 1
+
+            if not (i > max) then
+                return fullRowIndexes[i], function() return playfield:eachCellInRow(fullRowIndexes[i]) end
+            end
+        end
+    end
+
     for _, v in ipairs(self.placeCallbacks) do
-        v()
+        -- TODO: Can this function be defined before the for loop above this line?
+
+        v(eachFullRow)
     end
 end
 
@@ -335,7 +356,7 @@ function GameState:step(dt, inputs)
             end
         end
 
-        self:runPlaceCallbacks() -- TODO: Needs to pass row clear and box creation results
+        self:runPlaceCallbacks(fullRowIndexes) -- TODO: Needs to pass row clear and box creation results
 
         playfield:clearRows(fullRowIndexes)
 

@@ -19,8 +19,17 @@ function Player.new()
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
 
-    self.game:onPlace(function()
+    self.game:onPlace(function(eachFullRow)
         print("Piece placed!")
+
+        for ri, eachCellInRow in eachFullRow() do
+            print("row " .. ri .. " is full!")
+            for ci, cell in eachCellInRow() do
+                if cell and cell:isBroken() then
+                    print("cleared broken piece at " .. ci .. " " .. ri)
+                end
+            end
+        end
     end)
     --[[ TODO: This function was removed, and it's features need to be moved to 
     self.game:onRowClear(function(rowIndex, eachRowCell)
