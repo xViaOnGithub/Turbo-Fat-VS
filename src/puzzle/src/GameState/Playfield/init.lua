@@ -1,40 +1,21 @@
 local newCellGroup = require("src.puzzle.src.GameState.Playfield.CellGroup.factory")
-
 local garbageFlavor = require("src.puzzle.src.GameState.garbage").getFlavor()
 
--- In the grid, the top level of grid is an array of tables that represent rows. In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
--- TODO: Make cell groups their own class!
 
+--- In the grid, the top level of grid is an array of tables that represent rows
+--- In thse row tables, a filled cell is a cell group table, an unfilled call is false, and a non-existant cell is nill (gaps are allowed inside rows)
 local Playfield = {}
 Playfield.__index = Playfield
 
 
-----------------
---  INTERNAL  --
-----------------
-
-
-
-
----------------------------------
---    --
----------------------------------
-
--- Only for use in this script
-function Playfield:runRowClearCallback(ri, rv)
-    local game = self.game
-    local ck
-
-    game:runRowClearCallbacks(ri, function()
-        local cell
-        ck, cell = next(rv, ck)
-
-        return ck, cell and cell.public--[[CellGroup's public metadata]]
-    end)
-end
+-----------------------
+--  CELL OPERATIONS  --
+-----------------------
+--#region
 
 
 -- Returns a cell group, nil if the cell doesn't exist, or false if the cell is empty.
+-- TODO: Return nil is implied, so the else part can be removed
 function Playfield:getCell(column, row)
     if self.grid[row] then
         return self.grid[row][column]
@@ -43,24 +24,8 @@ function Playfield:getCell(column, row)
     end
 end
 
--- positionsTable should be an array of tables with two keys, row and column]
--- ... is Flavors
--- TODO: New cell group data should be created in this function, using some sort if template. Maybe it could be part of or derived from PieceType...?
--- TODO: Rename to reflect new "cell group" terminology
-function Playfield:placePiece(positionsTable, flavorsArray)
-    local cellGroup = newCellGroup(flavorsArray)
 
-    for _,v in ipairs(positionsTable) do
-        if self:getCell(v.column, v.row) ~= nil then
-            self.grid[v.row][v.column] = cellGroup
-        else
-            error("Couldn't place cell group " .. tostring(cellGroup) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
-        end
-    end
-end
-
--- For use in a for loop
--- Enable publicMode to get CellGroups' public tables
+-- Iterates through each cell of the playfield when used in a for loop.
 function Playfield:eachCell(getNeighbors)
     local grid = self.grid
 
@@ -92,6 +57,60 @@ function Playfield:eachCell(getNeighbors)
     end
 end
 
+
+-- positionsTable should be an array of tables with two keys, row and column]
+-- ... is Flavors
+-- TODO: New cell group data should be created in this function, using some sort if template. Maybe it could be part of or derived from PieceType...?
+-- TODO: Rename to something like "fillCells"
+function Playfield:placePiece(positionsTable, flavorsArray)
+    local cellGroup = newCellGroup(flavorsArray)
+
+    for _,v in ipairs(positionsTable) do
+        if self:getCell(v.column, v.row) ~= nil then
+            self.grid[v.row][v.column] = cellGroup
+        else
+            error("Couldn't place cell group " .. tostring(cellGroup) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
+        end
+    end
+end
+
+
+-- TODO: Rename to something like clearCells
+function Playfield:destroyCells(positionsTable)
+    for _,v in ipairs(positionsTable) do
+        if self:getCell(v.column, v.row) ~= nil then
+            self.grid[v.row][v.column] = false
+        else
+            error("Couldn't place destroy cell at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
+        end
+    end
+end
+
+
+
+--#endregion
+----------------------
+--  ROW OPERATIONS  --
+----------------------
+--#region
+
+
+
+-- Only for use in this script
+-- TODO: Phase this out; Instead, have GameState do this and just send full row indexes to GameState
+function Playfield:runRowClearCallback(ri, rv)
+    local game = self.game
+    local ck
+
+    game:runRowClearCallbacks(ri, function()
+        local cell
+        ck, cell = next(rv, ck)
+
+        return ck, cell and cell.public--[[CellGroup's public metadata]]
+    end)
+end
+
+
 -- Accepts an array of indexes
 function Playfield:clearRows(rowIndexes, runCallbacks)
     local grid = self.grid
@@ -120,7 +139,9 @@ function Playfield:clearRows(rowIndexes, runCallbacks)
     end
 end
 
+
 -- Returns the indexes of the cleared rows, in order, as an array
+-- TODO: Decouple this from Playfield:clearRows(); Just have this function return the indexes of full rows
 function Playfield:clearFullRows()
     local grid = self.grid
     local fullRowIndexes = {} -- For output and checking how many rows to re-add
@@ -143,15 +164,9 @@ function Playfield:clearFullRows()
     return fullRowIndexes
 end
 
-function Playfield:destroyCells(positionsTable)
-    for _,v in ipairs(positionsTable) do
-        if self:getCell(v.column, v.row) ~= nil then
-            self.grid[v.row][v.column] = false
-        else
-            error("Couldn't place destroy cell at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
-        end
-    end
-end
+
+
+--#endregion
 -----
 
 return Playfield
