@@ -82,7 +82,8 @@ local flavors = pieceData.flavors
 local flavorColors = setmetatable(
     {
         -- Reserved
-        broken = {1, 0, 0}, -- Red (PLACEHOLDER)
+        broken = {0.7, 0.6, 0.5}, -- Brownish Light Gray
+        garbage = {1, 0.5, 1}, -- Purple
         box = {0.9, 1, 0.9}, -- Light Green (PLACEHOLDER)
 
         [flavors.strawberry] = {1, 0.5, 0.5}, -- Pink
@@ -120,6 +121,8 @@ local function drawCell(cell, x, y, w, h, upNeighbor,downNeighbor,leftNeighbor,r
 
     if cell:isBroken() then
         setColorFromFlavor("broken")
+    elseif cell:isGarbage() then
+        setColorFromFlavor("garbage")
     elseif #cellFlavors > 1 then -- Box
         -- TODO: Color box based on what colors are inside, somehow?
         setColorFromFlavor("box")

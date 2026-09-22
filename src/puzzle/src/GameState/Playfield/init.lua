@@ -1,5 +1,4 @@
 local newCellGroup = require("src.puzzle.src.GameState.Playfield.CellGroup.factory")
-local garbageFlavor = require("src.puzzle.src.GameState.garbage").getFlavor()
 
 
 local Playfield = {}
@@ -70,15 +69,16 @@ end
 
 
 --- Generates a new CellGroup from an array of Flavor objects and writes it to cells at the provided positions.
+--- Setting unbreakable will prevent the piece from being marked broken when part of it is overwritten.
 --- 
 --- Example:
 --- ```
---- Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...})
+--- Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...}, unbreakable)
 --- ```
 -- TODO: Rename to "fillCells"
 -- TODO: Needs to mark CellGroups it places over as "broken" 
-function Playfield:placePiece(positionsTable, flavorsArray)
-    local cellGroup = newCellGroup(flavorsArray)
+function Playfield:placePiece(positionsTable, flavorsArray, unbreakable, garbage)
+    local cellGroup = newCellGroup(flavorsArray, unbreakable, garbage)
 
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
@@ -188,7 +188,7 @@ function Playfield:getFullRows()
         local emptyCellFound
 
         for _, cell in pairs(rv) do
-            emptyCellFound = emptyCellFound or not (cell and not (cell.flavors[1] == garbageFlavor) --[[TODO: Make detecting if a cell is garbage it's own function]])
+            emptyCellFound = emptyCellFound or not (cell and not cell.garbage)
         end
 
         if not emptyCellFound then
