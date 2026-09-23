@@ -159,7 +159,7 @@ function GameState:newPlaceCallback(functionToRun)
     table.insert(self.placeCallbacks, functionToRun)
 end
 
--- TODO: Needs to safely pass what rows have been cleared, along with an iterator for each row cleared! And if boxes were made and where/what
+-- Returns whether to spawn garbage
 function GameState:runPlaceCallbacks(fullRowIndexes, boxMade)
     local playfield = self.playfield
 
@@ -175,9 +175,13 @@ function GameState:runPlaceCallbacks(fullRowIndexes, boxMade)
         end
     end
 
-    for _, v in ipairs(self.placeCallbacks) do
-        v(eachFullRow, boxMade)
+    local sendGarbage
+    for _, callback in ipairs(self.placeCallbacks) do
+        local outputs = {callback(eachFullRow, boxMade)}
+        sendGarbage = sendGarbage or (not not outputs[1]) -- Convert outputs[1] (whether to return garbage) to a booleen
     end
+
+    return sendGarbage
 end
 
 ------------------------------
@@ -366,11 +370,13 @@ function GameState:step(dt, inputs)
         local boxMade = self:makeBoxes()
         local fullRowIndexes = playfield:getFullRows()
 
-        self:runPlaceCallbacks(fullRowIndexes, boxMade) -- TODO: Needs to pass row clear and box creation results
+        local sendGarbage = self:runPlaceCallbacks(fullRowIndexes, boxMade)
 
         playfield:clearRows(fullRowIndexes)
 
-        self:placeGarbage()
+        if sendGarbage then
+            self:placeGarbage()
+        end
 
     elseif pieceStatus == "obstructed spawn" then -- Topped out
         self.toppedOut = true

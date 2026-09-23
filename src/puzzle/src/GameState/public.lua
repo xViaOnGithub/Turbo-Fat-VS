@@ -6,6 +6,8 @@ PublicGameState.__index = PublicGameState
 
 -- == CALLBACKS ==
 
+-- If any callback returns true, it will send the garbage after all place callbacks were ran
+-- TODO: Description and full example
 function PublicGameState:onPlace(functionToRun)
     local private = public.getPrivate(self)
 

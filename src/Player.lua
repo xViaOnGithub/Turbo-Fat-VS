@@ -57,6 +57,8 @@ function Player.new()
             self.combo = 0
             self.comboMovesLeft = 0
         end
+
+        return self.combo == 0 -- Spawn queued garbage if not in a combo
     end)
 
     -- TODO: Should the function this adds be it's own function in Player?
