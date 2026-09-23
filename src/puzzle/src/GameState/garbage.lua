@@ -1,8 +1,5 @@
-local garbageFlavor = require("src.puzzle.src.Flavor.factory")()
-local T = {}
-
-
 -- TODO: What to do if column is full? Maybe add some sort of garbage queue?
+-- TODO: This can just be a function of GameState now
 return function(gameState, column)
     print(column)
 
@@ -16,5 +13,5 @@ return function(gameState, column)
     gameState.playfield:placePiece({{
         column = column,
         row = r
-    }}, {garbageFlavor}, false, true)
+    }}, {}, false, true)
 end
