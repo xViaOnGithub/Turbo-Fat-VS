@@ -2,8 +2,6 @@ local pulse = require("src.puzzle.src.utils.pulse")
 
 local newActivePiece = require("src.puzzle.src.GameState.ActivePiece.factory")
 
-local garbage = require("src.puzzle.src.GameState.garbage")
-
 -----------------
 --  CONSTANTS  --
 -----------------
@@ -99,6 +97,8 @@ local GameState = {
     rotateDebounce        = false,
     reverseRotateDebounce = false,
     flipRotateDebounce    = false,
+
+    garbageQueue = {}, -- Index is the column, key is how much garbage
 
     toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
 }
@@ -280,6 +280,43 @@ function GameState:makeBoxes()
     return success
 end
 
+---------------
+--  GARBAGE  --
+---------------
+--#region
+
+function GameState:placeGarbage()
+    local playfield = self.playfield
+    local garbageQueue = self.garbageQueue
+
+    for column, _ in pairs(garbageQueue) do
+        while garbageQueue[column] > 0 do
+            -- Find how far down the cell can "fall"
+            local row = 0
+            repeat
+                row = row + 1
+            until playfield:getCell(column, row + 1) ~= false
+
+            -- Skip this row if there is no room to place garbage at the top
+            if row == 0 then break end
+
+            garbageQueue[column] = garbageQueue[column] - 1
+
+            self.playfield:placePiece({{
+                column = column,
+                row = row
+            }}, {}, false, true)
+        end
+
+    end
+end
+
+
+
+
+
+--#endregion
+
 function GameState:step(dt, inputs)
     local bag = self.bag
     local playfield = self.playfield
@@ -334,10 +371,14 @@ function GameState:step(dt, inputs)
         playfield:clearRows(fullRowIndexes)
 
         -- Garbage
-        for _ = 1, math.random(0, 5) do -- TODO: Have adding garbage be a callback
-            local target = math.random(2, 8)
-            garbage(self, target + math.random(-1, 1))
-        end
+        -- TODO: Make this a public function and call it from outside the module
+        -- local garbageTargetArea = math.random(0, 2)
+        -- self.garbageQueue[garbageTargetArea * 3 + 1] = (self.garbageQueue[garbageTargetArea * 3 + 1] or 0) + 1
+        -- self.garbageQueue[garbageTargetArea * 3 + 2] = (self.garbageQueue[garbageTargetArea * 3 + 2] or 0) + 1
+        -- self.garbageQueue[garbageTargetArea * 3 + 3] = (self.garbageQueue[garbageTargetArea * 3 + 3] or 0) + 1
+        self.garbageQueue[1] = (self.garbageQueue[1] or 0) + 1
+
+        self:placeGarbage()
 
     elseif pieceStatus == "obstructed spawn" then -- Topped out
         self.toppedOut = true
