@@ -34,9 +34,12 @@ function Player.new()
         for _, eachCellInRow in eachFullRow() do
             rowsCleared = rowsCleared + 1
 
-            for _, cell in eachCellInRow() do
+            for column, cell in eachCellInRow() do
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
+
+                    -- Spawn a cell of garbage in this column
+                    self.game:queueGarbage(column)
                 end
             end
         end

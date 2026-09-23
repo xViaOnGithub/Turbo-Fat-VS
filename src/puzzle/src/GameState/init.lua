@@ -370,14 +370,6 @@ function GameState:step(dt, inputs)
 
         playfield:clearRows(fullRowIndexes)
 
-        -- Garbage
-        -- TODO: Make this a public function and call it from outside the module
-        -- local garbageTargetArea = math.random(0, 2)
-        -- self.garbageQueue[garbageTargetArea * 3 + 1] = (self.garbageQueue[garbageTargetArea * 3 + 1] or 0) + 1
-        -- self.garbageQueue[garbageTargetArea * 3 + 2] = (self.garbageQueue[garbageTargetArea * 3 + 2] or 0) + 1
-        -- self.garbageQueue[garbageTargetArea * 3 + 3] = (self.garbageQueue[garbageTargetArea * 3 + 3] or 0) + 1
-        self.garbageQueue[1] = (self.garbageQueue[1] or 0) + 1
-
         self:placeGarbage()
 
     elseif pieceStatus == "obstructed spawn" then -- Topped out
