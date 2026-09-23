@@ -34,9 +34,12 @@ function Player.new()
         for _, eachCellInRow in eachFullRow() do
             rowsCleared = rowsCleared + 1
 
-            for _, cell in eachCellInRow() do
+            for column, cell in eachCellInRow() do
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
+
+                    -- Spawn a cell of garbage in this column
+                    self.game:queueGarbage(column)
                 end
             end
         end
@@ -54,6 +57,8 @@ function Player.new()
             self.combo = 0
             self.comboMovesLeft = 0
         end
+
+        return self.combo == 0 -- Spawn queued garbage if not in a combo
     end)
 
     -- TODO: Should the function this adds be it's own function in Player?

@@ -6,6 +6,8 @@ PublicGameState.__index = PublicGameState
 
 -- == CALLBACKS ==
 
+-- If any callback returns true, it will send the garbage after all place callbacks were ran
+-- TODO: Description and full example
 function PublicGameState:onPlace(functionToRun)
     local private = public.getPrivate(self)
 
@@ -31,6 +33,11 @@ end
 
 
 -- ==
+
+function PublicGameState:queueGarbage(column)
+    local garbageQueue = public.getPrivate(self).garbageQueue
+    garbageQueue[column] = (garbageQueue[column] or 0) + 1
+end
 
 function PublicGameState:step(dt, inputs)
     local private = public.getPrivate(self)

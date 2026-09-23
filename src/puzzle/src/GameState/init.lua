@@ -2,8 +2,6 @@ local pulse = require("src.puzzle.src.utils.pulse")
 
 local newActivePiece = require("src.puzzle.src.GameState.ActivePiece.factory")
 
-local garbage = require("src.puzzle.src.GameState.garbage")
-
 -----------------
 --  CONSTANTS  --
 -----------------
@@ -100,6 +98,8 @@ local GameState = {
     reverseRotateDebounce = false,
     flipRotateDebounce    = false,
 
+    garbageQueue = {}, -- Index is the column, key is how much garbage
+
     toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
 }
 GameState.__index = GameState
@@ -159,7 +159,7 @@ function GameState:newPlaceCallback(functionToRun)
     table.insert(self.placeCallbacks, functionToRun)
 end
 
--- TODO: Needs to safely pass what rows have been cleared, along with an iterator for each row cleared! And if boxes were made and where/what
+-- Returns whether to spawn garbage
 function GameState:runPlaceCallbacks(fullRowIndexes, boxMade)
     local playfield = self.playfield
 
@@ -175,9 +175,13 @@ function GameState:runPlaceCallbacks(fullRowIndexes, boxMade)
         end
     end
 
-    for _, v in ipairs(self.placeCallbacks) do
-        v(eachFullRow, boxMade)
+    local sendGarbage
+    for _, callback in ipairs(self.placeCallbacks) do
+        local outputs = {callback(eachFullRow, boxMade)}
+        sendGarbage = sendGarbage or (not not outputs[1]) -- Convert outputs[1] (whether to return garbage) to a booleen
     end
+
+    return sendGarbage
 end
 
 ------------------------------
@@ -280,6 +284,43 @@ function GameState:makeBoxes()
     return success
 end
 
+---------------
+--  GARBAGE  --
+---------------
+--#region
+
+function GameState:placeGarbage()
+    local playfield = self.playfield
+    local garbageQueue = self.garbageQueue
+
+    for column, _ in pairs(garbageQueue) do
+        while garbageQueue[column] > 0 do
+            -- Find how far down the cell can "fall"
+            local row = 0
+            repeat
+                row = row + 1
+            until playfield:getCell(column, row + 1) ~= false
+
+            -- Skip this row if there is no room to place garbage at the top
+            if row == 0 then break end
+
+            garbageQueue[column] = garbageQueue[column] - 1
+
+            self.playfield:placePiece({{
+                column = column,
+                row = row
+            }}, {}, false, true)
+        end
+
+    end
+end
+
+
+
+
+
+--#endregion
+
 function GameState:step(dt, inputs)
     local bag = self.bag
     local playfield = self.playfield
@@ -329,14 +370,12 @@ function GameState:step(dt, inputs)
         local boxMade = self:makeBoxes()
         local fullRowIndexes = playfield:getFullRows()
 
-        self:runPlaceCallbacks(fullRowIndexes, boxMade) -- TODO: Needs to pass row clear and box creation results
+        local sendGarbage = self:runPlaceCallbacks(fullRowIndexes, boxMade)
 
         playfield:clearRows(fullRowIndexes)
 
-        -- Garbage
-        for _ = 1, math.random(0, 5) do -- TODO: Have adding garbage be a callback
-            local target = math.random(2, 8)
-            garbage(self, target + math.random(-1, 1))
+        if sendGarbage then
+            self:placeGarbage()
         end
 
     elseif pieceStatus == "obstructed spawn" then -- Topped out
