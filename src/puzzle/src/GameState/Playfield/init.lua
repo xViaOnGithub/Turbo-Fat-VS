@@ -156,8 +156,8 @@ function Playfield:clearRows(rowIndexes, runCallbacks)
             -- Mark every CellGroup this row contains as broken
             -- TODO: Make this it's own function in CellGroup to wherever Playfield writes over a cell that a CellGroup is in
             for _,cell in pairs(rv) do
-                if cell and cell.canBeBroken then
-                    cell.broken = true
+                if cell then
+                    cell:markBroken()
                 end
             end
 

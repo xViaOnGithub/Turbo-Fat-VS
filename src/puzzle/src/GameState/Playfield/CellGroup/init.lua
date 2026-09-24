@@ -6,4 +6,11 @@ local CellGroup = {
 }
 CellGroup.__index = CellGroup
 
+function CellGroup:markBroken()
+    -- TODO: Is canBeBroken actually necessary? Should it be removed for the sake of simplicity?
+    if self.canBeBroken then
+        self.broken = true
+    end
+end
+
 return CellGroup
