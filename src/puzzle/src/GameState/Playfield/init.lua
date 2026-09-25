@@ -76,12 +76,15 @@ end
 --- Playfield:placePiece({{column = 2, row = 1}, ...}, {Flavor1, ...}, unbreakable)
 --- ```
 -- TODO: Rename to "fillCells"
--- TODO: Needs to mark CellGroups it places over as "broken" 
 function Playfield:placePiece(positionsTable, flavorsArray, unbreakable, garbage)
     local cellGroup = newCellGroup(flavorsArray, unbreakable, garbage)
 
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
+            -- If there is a CellGroup already there, mark it broken before replacing the cell's reference to the new CellGroup
+            local oldCell = self.getCell(v.column, v.row)
+            if oldCell then oldCell:markBroken() end
+
             self.grid[v.row][v.column] = cellGroup
         else
             error("Couldn't place cell group " .. tostring(cellGroup) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
@@ -91,15 +94,20 @@ end
 
 
 --- Clears the contents of cells by writing false to them.
+--- If any given position contains a CellGroup, the old CellGroup will be marked broken before the cell is cleared. 
 --- 
 --- Example:
 --- ```
 --- Playfield:clearCells({{column = 2, row = 1}, ...})
 --- ```
--- TODO: Needs to mark CellGroups it writes over as broken
 function Playfield:clearCells(positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
+            -- Mark entire CellGroup broken before removing it's reference from the cell
+            -- TODO: This code has been used multiple times (BOILERPLATE); Should this be a helper function? 
+            local oldCell = self.getCell(v.column, v.row)
+            if oldCell then oldCell:markBroken() end
+
             self.grid[v.row][v.column] = false
         else
             error("Couldn't clear cell at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
