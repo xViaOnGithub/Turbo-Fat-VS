@@ -135,13 +135,13 @@ local function drawCell(cell, x, y, w, h, upNeighbor,downNeighbor,leftNeighbor,r
     -- Determine cell color
     local cellFlavors = cell and cell:getFlavors()
 
-    if cell:isBroken() then
+    if #cellFlavors > 1 then -- Box; Takes higher priorty than broken, so broken boxes still render the same
+        -- TODO: Color box based on what colors are inside, somehow?
+        setColorFromFlavor("box")
+    elseif cell:isBroken() then
         setColorFromFlavor("broken")
     elseif cell:isGarbage() then
         setColorFromFlavor("garbage")
-    elseif #cellFlavors > 1 then -- Box
-        -- TODO: Color box based on what colors are inside, somehow?
-        setColorFromFlavor("box")
     elseif #cellFlavors == 1 then
         setColorFromFlavor(cellFlavors[1])
     else
