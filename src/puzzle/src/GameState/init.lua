@@ -217,7 +217,7 @@ function GameState:boxAtPosition(pieceCellCountGrid, column, row, width, height)
 
             local cell = playfield:getCell(checkColumn, checkRow)
 
-            if not cell or cell.broken or cell.garbage or #cell.flavors ~= 1 then return false end
+            if not cell or cell:isBroken() or cell:isGarbage() or #cell.flavors ~= 1 then return false end -- TODO: Spread this accross lines and add comments
 
             pieceCellCountBox[cell] = (pieceCellCountBox[cell] or 0) + 1
             table.insert(cellsChecked, {row = checkRow, column = checkColumn})
