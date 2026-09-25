@@ -22,6 +22,18 @@ function Playfield:getCell(column, row)
 end
 
 
+--- Marks the CellGroup at the given position as broken apart.
+--- Usually used at a cell before overwriting it, to flag a CellGroup that had it's shape changed.
+---  
+--- Does nothing if there is not a CellGroup at the given position; Used to safely flag occupied cells without trying to call from empty ones.
+function Playfield:breakCell(column, row)
+    local cell = self:getCell(column, row)
+    if cell then
+        cell:markBroken()
+    end
+end
+
+
 --- Returns a function to iterates through each cell of the playfield in a for loop.
 --- Also provides adjacent connections as booleens if `getNeighbors` is set.
 --- 
@@ -81,10 +93,7 @@ function Playfield:placePiece(positionsTable, flavorsArray, unbreakable, garbage
 
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
-            -- If there is a CellGroup already there, mark it broken before replacing the cell's reference to the new CellGroup
-            local oldCell = self.getCell(v.column, v.row)
-            if oldCell then oldCell:markBroken() end
-
+            self:breakCell(v.column, v.row) -- Mark the old CellGroup broken
             self.grid[v.row][v.column] = cellGroup
         else
             error("Couldn't place cell group " .. tostring(cellGroup) .. " at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
@@ -103,11 +112,7 @@ end
 function Playfield:clearCells(positionsTable)
     for _,v in ipairs(positionsTable) do
         if self:getCell(v.column, v.row) ~= nil then
-            -- Mark entire CellGroup broken before removing it's reference from the cell
-            -- TODO: This code has been used multiple times (BOILERPLATE); Should this be a helper function? 
-            local oldCell = self.getCell(v.column, v.row)
-            if oldCell then oldCell:markBroken() end
-
+            self:breakCell(v.column, v.row) -- Mark the old CellGroup broken
             self.grid[v.row][v.column] = false
         else
             error("Couldn't clear cell at column " .. tostring(v.column) .. " of row " .. tostring(v.row) .. "; out of bounds" )
@@ -162,11 +167,8 @@ function Playfield:clearRows(rowIndexes, runCallbacks)
     for ri,rv in ipairs(grid) do
         if rowIndexesAsKeys[ri] then
             -- Mark every CellGroup this row contains as broken
-            -- TODO: Make this it's own function in CellGroup to wherever Playfield writes over a cell that a CellGroup is in
-            for _,cell in pairs(rv) do
-                if cell then
-                    cell:markBroken()
-                end
+            for ci,_ in pairs(rv) do
+                self:breakCell(ci, ri)
             end
 
             -- Delete the row and insert a new one at the begining
