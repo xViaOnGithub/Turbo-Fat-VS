@@ -15,11 +15,11 @@ end
 
 
 function PublicCellGroup:isBroken()
-    return bridge.getPrivate(self).broken
+    return bridge.getPrivate(self):isBroken()
 end
 
 function PublicCellGroup:isGarbage()
-    return bridge.getPrivate(self).garbage
+    return bridge.getPrivate(self):isGarbage()
 end
 
 

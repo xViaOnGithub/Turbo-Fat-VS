@@ -13,4 +13,12 @@ function CellGroup:markBroken()
     end
 end
 
+function CellGroup:isBroken()
+    return self.broken
+end
+
+function CellGroup:isGarbage()
+    return self.garbage
+end
+
 return CellGroup
