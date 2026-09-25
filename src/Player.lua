@@ -16,7 +16,6 @@ local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
 function Player.new()
     local self = setmetatable({
         game = LuaFat.newGame(pieceData.pieceTypes),
-        clearedRows = 0,
         hp = 100,
 
         -- Combo
@@ -85,7 +84,6 @@ function Player.new()
             end
         end
 
-        self.clearedRows = self.clearedRows + rowsCleared + boxCellsCleared
 
         -- Combo
         if boxMade or rowsCleared > 0 then
@@ -303,7 +301,7 @@ function Player:draw()
 
     --------- Combo
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo .. " | Lines cleared: " .. tostring(self.clearedRows), x)
+    love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo, x)
 end
 
 
