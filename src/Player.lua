@@ -17,6 +17,7 @@ function Player.new()
     local self = setmetatable({
         game = LuaFat.newGame(pieceData.pieceTypes),
         clearedRows = 0,
+        hp = 100,
 
         -- Combo
         combo = 0,
@@ -34,12 +35,52 @@ function Player.new()
         for _, eachCellInRow in eachFullRow() do
             rowsCleared = rowsCleared + 1
 
+            local uniqueCells = {}
+
             for column, cell in eachCellInRow() do
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
 
                     -- Spawn a cell of garbage in this column
                     self.game:queueGarbage(column)
+                end
+
+                uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
+            end
+
+            for cell,count in pairs(uniqueCells) do
+                --[[
+                In Turbo Fat, there are two types of Star Seeds: big and small.
+                The big ones are worth 10 points each, and small ones are worth 5 points each. Let's assume creature growth uses a similar ratio.
+
+                If a box has all the same flavor, it is a Snack Box and has small Star Seeds.
+                If a box has multiple unique flavors, it is a Cale Box and has big Star Seeds.
+
+                Boxes, regardless of type, always have (boxWidth - 2) Star Seeds per row.
+                --]]
+
+                -- Get if and what type of box
+                local flavors = cell:getFlavors()
+                local box
+                if #flavors > 1 then -- Box 
+                    -- Get every unique flavor in the box
+                    local uniqueFlavors = {}
+                    for _,v in ipairs(flavors) do
+                        uniqueFlavors[v] = true
+                    end
+
+                    if #uniqueFlavors > 1 then -- Cake Box
+                        box = "cake"
+                    else -- Snack Box
+                        box = "snack"
+                    end
+                end
+
+
+                if box == "cake" then
+                    self.hp = self.hp + ((count-2)*-1)
+                elseif box == "snack" then
+                    self.hp = self.hp + ((count-2)*-2)
                 end
             end
         end
@@ -262,7 +303,7 @@ function Player:draw()
 
     --------- Combo
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Combo: " .. self.combo .. " | Lines cleared: " .. tostring(self.clearedRows), x)
+    love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo .. " | Lines cleared: " .. tostring(self.clearedRows), x)
 end
 
 
