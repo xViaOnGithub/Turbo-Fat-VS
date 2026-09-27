@@ -303,6 +303,12 @@ function Player:draw(x, y)
         --------- Combo
         love.graphics.setColor(1, 1, 1)
         love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo)
+
+        --------- HP Bar
+        love.graphics.setColor(1, 0, 0)
+        love.graphics.rectangle("fill", 350, 0, 50, 600)
+        love.graphics.setColor(0, 1, 0)
+        love.graphics.rectangle("fill", 350, 0, 50, 600 * (self.hp / 100))
     end)
 
     love.graphics.reset()
