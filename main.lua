@@ -15,6 +15,10 @@ function love.load()
         table.insert(players, Player.new())
     end
 
+    --- PLACEHOLDER for a script that acts as a middleman between attacks
+    players[1].opponent = players[2]
+    players[2].opponent = players[1]
+
     --[[
     touchButtons = {
         left = Touchcontrols.newButton(0, 1, 25, -75, 50),

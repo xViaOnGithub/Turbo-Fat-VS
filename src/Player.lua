@@ -29,6 +29,7 @@ function Player.new()
 
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onPlace(function(eachFullRow, boxMade)
+        local opponent = self.opponent
         -- Count how many rows and cells from boxes were cleared
         local rowsCleared = 0
         local boxCellsCleared = 0
@@ -41,8 +42,8 @@ function Player.new()
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
 
-                    -- Spawn a cell of garbage in this column
-                    self.game:queueGarbage(column)
+                    -- Spawn a cell of garbage in this column in the other player's board directly (PLACEHOLDER for a middleman script)
+                    opponent.game:queueGarbage(column)
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -77,10 +78,11 @@ function Player.new()
                 end
 
 
+                -- Reduce opponent's hp directly (PLACEHOLDER for a middleman script)
                 if box == "cake" then
-                    self.hp = self.hp + ((count-2)*-1)
+                    opponent.hp = opponent.hp + ((count-2)*-1)
                 elseif box == "snack" then
-                    self.hp = self.hp + ((count-2)*-2)
+                    opponent.hp = opponent.hp + ((count-2)*-2)
                 end
             end
         end
