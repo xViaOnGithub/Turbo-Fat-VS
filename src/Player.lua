@@ -300,9 +300,9 @@ function Player:draw(x, y)
             end
         end
 
-        --------- Combo
+        --------- Hp and Combo text
         love.graphics.setColor(1, 1, 1)
-        love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo)
+        love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo .. " (" .. self.comboMovesLeft .. ")")
 
         --------- HP Bar
         love.graphics.setColor(1, 0, 0)
