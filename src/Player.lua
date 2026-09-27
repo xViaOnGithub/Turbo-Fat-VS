@@ -22,7 +22,7 @@ function Player.new()
         combo = 0,
         comboMovesLeft = 0,
 
-        canvas = love.graphics.newCanvas(), -- Treated as 800x600
+        canvas = love.graphics.newCanvas(), -- Treated as 400x600
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
@@ -232,8 +232,8 @@ function Player:draw()
     self.canvas:renderTo(function()
         local game = self.game
 
-        local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, love.graphics.getWidth() / 2, love.graphics.getHeight())
-        local x, y = love.graphics.getWidth() * 0.25, 0
+        local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, 300, 600)
+        local x, y = 0, 0
 
         -- Playfield Canvas
         -- TODO: Is there a way to only update this when the playfield changes?
@@ -292,12 +292,12 @@ function Player:draw()
             else
                 love.graphics.setColor(0.5, 0.5, 0.5)
             end
-            love.graphics.rectangle("fill", x + 500, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
+            love.graphics.rectangle("fill", x + 300, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
 
             setColorFromFlavor(pieceType:getFlavor())
 
             for c,r in pieceType:eachUnitInShape() do
-                love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 500, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
+                love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 300, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
             end
         end
 
