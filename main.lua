@@ -11,7 +11,7 @@ local touchButtons
 
 function love.load()
     players = {}
-    for i = 1, 1 do
+    for i = 1, 2 do
         table.insert(players, Player.new())
     end
 
@@ -39,7 +39,7 @@ end
 
 function love.draw()
     for i, v in pairs(players) do
-        v:draw((i-1)*300, 0, 20, 17)
+        v:draw((i-1)*400, 0)
     end
 
     -- FPS Meter

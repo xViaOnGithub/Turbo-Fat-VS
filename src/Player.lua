@@ -228,12 +228,11 @@ end
 
 -- TODO Use love.graphics.reset() as needed
 -- TODO Only update canvases after each game step
-function Player:draw()
+function Player:draw(x, y)
     self.canvas:renderTo(function()
         local game = self.game
 
         local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, 300, 600)
-        local x, y = 0, 0
 
         -- Playfield Canvas
         -- TODO: Is there a way to only update this when the playfield changes?
@@ -241,7 +240,7 @@ function Player:draw()
             drawPlayfield(self.game, scaleX, scaleY)
         end)
         love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(self.playfieldCanvas, x, y)
+        love.graphics.draw(self.playfieldCanvas)
 
 
         -- Active Piece
@@ -265,18 +264,18 @@ function Player:draw()
 
             -- Piece
             love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer, piecePreSpawnTimer) -- Darken as piece locks, fade in during pre-spawn
-            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1) * scaleY)
+            love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1) * scaleY)
 
             -- Ghost Piece (Instant Drop)
             if pieceMaxFallDistance > 0 then
                 love.graphics.setColor(1, 1, 1, 0.5)
-                love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
+                love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
             end
 
             -- Ghost Piece (Squish Drop)
             if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then
                 love.graphics.setColor(1, 1, 1, 0.25)
-                love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceSquishDropDistance) * scaleY)
+                love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1 + pieceSquishDropDistance) * scaleY)
             end
         end
 
@@ -292,22 +291,22 @@ function Player:draw()
             else
                 love.graphics.setColor(0.5, 0.5, 0.5)
             end
-            love.graphics.rectangle("fill", x + 300, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
+            love.graphics.rectangle("fill", 300, 2 * (i-1) * scaleY, 2 * scaleX, 2 * scaleY)
 
             setColorFromFlavor(pieceType:getFlavor())
 
             for c,r in pieceType:eachUnitInShape() do
-                love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 300, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
+                love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + 300,(r - 1 + ((i-1)*4)) * scaleY * 0.5, scaleX * 0.5, scaleY * 0.5)
             end
         end
 
         --------- Combo
         love.graphics.setColor(1, 1, 1)
-        love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo, x)
+        love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo)
     end)
 
     love.graphics.reset()
-    love.graphics.draw(self.canvas)
+    love.graphics.draw(self.canvas, x, y)
 end
 
 
