@@ -40,6 +40,8 @@ return function (pieceTypes, config)
         -- Callbacks
         placeCallbacks = {},
         topOutCallbacks = {},
+
+        garbageQueue = {}, -- Index is the column, key is how much garbage
     }, privateMeta)
     private.playfield = newPlayfield(private)
 

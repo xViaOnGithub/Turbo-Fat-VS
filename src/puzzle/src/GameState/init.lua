@@ -98,8 +98,6 @@ local GameState = {
     reverseRotateDebounce = false,
     flipRotateDebounce    = false,
 
-    garbageQueue = {}, -- Index is the column, key is how much garbage
-
     toppedOut = false -- Set when a piece is obstructed when it spawns, to run a callback and make room at the begining of the next step
 }
 GameState.__index = GameState
