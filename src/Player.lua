@@ -22,6 +22,7 @@ function Player.new()
         combo = 0,
         comboMovesLeft = 0,
 
+        canvas = love.graphics.newCanvas(), -- Treated as 800x600
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
@@ -228,80 +229,85 @@ end
 -- TODO Use love.graphics.reset() as needed
 -- TODO Only update canvases after each game step
 function Player:draw()
-    local game = self.game
+    self.canvas:renderTo(function()
+        local game = self.game
 
-    local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, love.graphics.getWidth() / 2, love.graphics.getHeight())
-    local x, y = love.graphics.getWidth() * 0.25, 0
+        local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, love.graphics.getWidth() / 2, love.graphics.getHeight())
+        local x, y = love.graphics.getWidth() * 0.25, 0
 
-    -- Playfield Canvas
-    -- TODO: Is there a way to only update this when the playfield changes?
-    self.playfieldCanvas:renderTo(function()
-        drawPlayfield(self.game, scaleX, scaleY)
-    end)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(self.playfieldCanvas, x, y)
-
-
-    -- Active Piece
-    -- TODO: use pieceLockTimer and pieceObstructed (TODO UNUSED)
-    local pieceExists, pieceColumn, pieceRow, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
-    if pieceExists then
-        -- Draw player piece to a canvas once, then copy it multiple times for ghost pieces
-        self.activePieceCanvas:renderTo(function()
-            love.graphics.clear()
-            setColorFromFlavor(pieceFlavor)
-            for _,v in pairs(pieceUnits) do
-                love.graphics.rectangle("fill",
-                    (v.column - 1) * scaleX,
-                    (v.row - 1) * scaleY,
-                    scaleX, scaleY)
-            end
+        -- Playfield Canvas
+        -- TODO: Is there a way to only update this when the playfield changes?
+        self.playfieldCanvas:renderTo(function()
+            drawPlayfield(self.game, scaleX, scaleY)
         end)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(self.playfieldCanvas, x, y)
 
 
-        -- if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
+        -- Active Piece
+        -- TODO: use pieceLockTimer and pieceObstructed (TODO UNUSED)
+        local pieceExists, pieceColumn, pieceRow, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
+        if pieceExists then
+            -- Draw player piece to a canvas once, then copy it multiple times for ghost pieces
+            self.activePieceCanvas:renderTo(function()
+                love.graphics.clear()
+                setColorFromFlavor(pieceFlavor)
+                for _,v in pairs(pieceUnits) do
+                    love.graphics.rectangle("fill",
+                        (v.column - 1) * scaleX,
+                        (v.row - 1) * scaleY,
+                        scaleX, scaleY)
+                end
+            end)
 
-        -- Piece
-        love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer, piecePreSpawnTimer) -- Darken as piece locks, fade in during pre-spawn
-        love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1) * scaleY)
 
-        -- Ghost Piece (Instant Drop)
-        if pieceMaxFallDistance > 0 then
-            love.graphics.setColor(1, 1, 1, 0.5)
-            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
+            -- if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
+
+            -- Piece
+            love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer, piecePreSpawnTimer) -- Darken as piece locks, fade in during pre-spawn
+            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1) * scaleY)
+
+            -- Ghost Piece (Instant Drop)
+            if pieceMaxFallDistance > 0 then
+                love.graphics.setColor(1, 1, 1, 0.5)
+                love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
+            end
+
+            -- Ghost Piece (Squish Drop)
+            if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then
+                love.graphics.setColor(1, 1, 1, 0.25)
+                love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceSquishDropDistance) * scaleY)
+            end
         end
 
-        -- Ghost Piece (Squish Drop)
-        if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then
-            love.graphics.setColor(1, 1, 1, 0.25)
-            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceSquishDropDistance) * scaleY)
+        ------------- Bag
+
+        -- Next 9 pieces
+        for i,pieceType,_,bagCounter in game:eachBagItem() do
+            if i > 9 then break end
+
+            -- Backround, color is based on counter
+            if bagCounter % 2 == 0 then
+                love.graphics.setColor(0.4, 0.4, 0.4)
+            else
+                love.graphics.setColor(0.5, 0.5, 0.5)
+            end
+            love.graphics.rectangle("fill", x + 500, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
+
+            setColorFromFlavor(pieceType:getFlavor())
+
+            for c,r in pieceType:eachUnitInShape() do
+                love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 500, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
+            end
         end
-    end
 
-    ------------- Bag
+        --------- Combo
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo, x)
+    end)
 
-    -- Next 9 pieces
-    for i,pieceType,_,bagCounter in game:eachBagItem() do
-        if i > 9 then break end
-
-        -- Backround, color is based on counter
-        if bagCounter % 2 == 0 then
-            love.graphics.setColor(0.4, 0.4, 0.4)
-        else
-            love.graphics.setColor(0.5, 0.5, 0.5)
-        end
-        love.graphics.rectangle("fill", x + 500, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
-
-        setColorFromFlavor(pieceType:getFlavor())
-
-        for c,r in pieceType:eachUnitInShape() do
-            love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 500, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
-        end
-    end
-
-    --------- Combo
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo, x)
+    love.graphics.reset()
+    love.graphics.draw(self.canvas)
 end
 
 
