@@ -12,6 +12,21 @@ Player.__index = Player
 
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
 
+--#region
+local defaultKeybinds = {
+    left = "a",
+    right = "d",
+    rotate = "e",
+    rotateReverse = "q",
+    rotateFlip = "f",
+    softDrop = "s",
+    instantDrop = "x",
+    lock = "w"
+}
+defaultKeybinds.__index = defaultKeybinds
+--]]
+--#endregion
+
 
 function Player.new()
     local self = setmetatable({
@@ -26,6 +41,21 @@ function Player.new()
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
+
+
+    -- TODO: How can the default keybinds and input parser be combined? Should they be?
+    -- Maybe it'd just be better to jsut split this into a separate script, and have a factory function that makes both?
+
+    self.keybinds = {} -- TODO: Add keybinds arg to Player.new()
+    setmetatable(self.keybinds, defaultKeybinds) --?????
+
+    -- Make a table that can be indexed with current inputs (Ex: self:inputs.rotate returns whether the rotate key is pressed)
+    self.inputs = setmetatable({}, {
+        -- TODO Can more of this be moved to it's own function?
+        __index = function(_, k) -- The first argument seems to be the table being indexed, what can I do with this?
+            return self.keybinds[k] and love.keyboard.isDown(self.keybinds[k])
+        end
+    })
 
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onPlace(function(eachFullRow, boxMade)
@@ -103,6 +133,7 @@ function Player.new()
         return self.combo == 0 -- Spawn queued garbage if not in a combo
     end)
 
+
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
@@ -116,9 +147,11 @@ function Player.new()
 end
 
 -- TODO: Customizable inputs
-function Player:update(dt, inputs)
-    self.game:step(dt, {
-            left = love.keyboard.isDown("a"),
+function Player:update(dt)
+    self.game:step(dt, self.inputs)
+    --[[{
+            -- TODO: Use a custom metatable index function to parse controls by checking if the assigned key is pressed
+            left = love.keyboard.isDown(self.keybinds.left),
             right = love.keyboard.isDown("d"),
             rotate = love.keyboard.isDown("e"),
             rotateReverse = love.keyboard.isDown("q"),
@@ -126,7 +159,7 @@ function Player:update(dt, inputs)
             softDrop = love.keyboard.isDown("s"),
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
-        })
+    })--]]
 end
 
 
