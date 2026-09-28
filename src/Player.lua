@@ -16,7 +16,7 @@ local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
 function Player.new()
     local self = setmetatable({
         game = LuaFat.newGame(pieceData.pieceTypes),
-        hp = 100,
+        hp = 50,
 
         -- Combo
         combo = 0,
@@ -310,7 +310,7 @@ function Player:draw(x, y)
         love.graphics.setColor(1, 0, 0)
         love.graphics.rectangle("fill", 350, 0, 50, 600)
         love.graphics.setColor(0, 1, 0)
-        love.graphics.rectangle("fill", 350, 0, 50, 600 * (self.hp / 100))
+        love.graphics.rectangle("fill", 350, 0, 50, 600 * (self.hp / 50))
     end)
 
     love.graphics.reset()
