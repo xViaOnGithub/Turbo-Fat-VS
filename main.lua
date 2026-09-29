@@ -11,9 +11,27 @@ local touchButtons
 
 function love.load()
     players = {}
-    for i = 1, 2 do
-        table.insert(players, Player.new())
-    end
+
+    table.insert(players, Player.new({
+        left = "a",
+        right = "d",
+        rotate = "k",
+        rotateReverse = "j",
+        -- rotateFlip = "f",
+        softDrop = "s",
+        -- instantDrop = "x",
+        lock = "w"
+    }))
+    table.insert(players, Player.new({
+        left = "left",
+        right = "right",
+        rotate = "x",
+        rotateReverse = "z",
+        -- rotateFlip = "f",
+        softDrop = "down",
+        -- instantDrop = "x",
+        lock = "up"
+    }))
 
     --- PLACEHOLDER for a script that acts as a middleman between attacks
     players[1].opponent = players[2]
