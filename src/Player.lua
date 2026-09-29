@@ -12,26 +12,14 @@ Player.__index = Player
 
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
 
---#region
-local defaultKeybinds = {
-    left = "a",
-    right = "d",
-    rotate = "e",
-    rotateReverse = "q",
-    rotateFlip = "f",
-    softDrop = "s",
-    instantDrop = "x",
-    lock = "w"
-}
-defaultKeybinds.__index = defaultKeybinds
---]]
---#endregion
 
 
 function Player.new(keybinds)
     local self = setmetatable({
         game = LuaFat.newGame(pieceData.pieceTypes),
         hp = 50,
+
+        keybinds = keybinds or {},
 
         -- Combo
         combo = 0,
@@ -45,8 +33,6 @@ function Player.new(keybinds)
 
     -- TODO: How can the default keybinds and input parser be combined? Should they be?
     -- Maybe it'd just be better to jsut split this into a separate script, and have a factory function that makes both?
-
-    self.keybinds = setmetatable(keybinds or {}, defaultKeybinds)
 
     -- Make a table that can be indexed with current inputs (Ex: self:inputs.rotate returns whether the rotate key is pressed)
     self.inputs = setmetatable({}, {
