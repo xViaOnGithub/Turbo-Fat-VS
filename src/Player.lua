@@ -282,12 +282,16 @@ function Player:draw(x, y)
 
             -- if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
 
+            local pieceHasSpawned = piecePreSpawnTimer == 1
+
             -- Piece
-            love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer, piecePreSpawnTimer) -- Darken as piece locks, fade in during pre-spawn
-            love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1) * scaleY)
+            if pieceHasSpawned then
+                love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer--[[, piecePreSpawnTimer]]) -- Darken as piece locks
+                love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1) * scaleY)
+            end
 
             -- Ghost Piece (Instant Drop)
-            if pieceMaxFallDistance > 0 then
+            if pieceMaxFallDistance > 0 or not pieceHasSpawned then
                 love.graphics.setColor(1, 1, 1, 0.5)
                 love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
             end
