@@ -1,0 +1,3 @@
+[submodule "lib/luafat"]
+	path = lib/luafat
+	url = https://github.com/xViaOnGithub/luafat.git
