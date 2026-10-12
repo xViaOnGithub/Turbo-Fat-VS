@@ -39,6 +39,17 @@ function PublicGameState:queueGarbage(column)
     garbageQueue[column] = (garbageQueue[column] or 0) + 1
 end
 
+
+---
+function PublicGameState:getGarbage()
+    local garbageQueue = public.getPrivate(self).garbageQueue
+    local output = {}
+    for k,v in pairs(garbageQueue) do
+        output[k] = v
+    end
+    return output
+end
+
 function PublicGameState:step(dt, inputs)
     local private = public.getPrivate(self)
     private:step(dt, inputs)
