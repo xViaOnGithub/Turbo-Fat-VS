@@ -334,6 +334,7 @@ function Player:draw(x, y)
         love.graphics.setColor(0, 1, 0)
         love.graphics.rectangle("fill", 350, 0, 50, 600 * (self.hp / 50))
 
+        --[[
         --------- Garbage counts
         local garbage = game:getGarbage()
 
@@ -343,6 +344,7 @@ function Player:draw(x, y)
                 love.graphics.print(count, (column - 0.5) * scaleX, 0.5 * scaleY)
             end
         end
+        --]]
     end)
 
     love.graphics.reset()
