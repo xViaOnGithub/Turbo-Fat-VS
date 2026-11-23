@@ -11,9 +11,31 @@ local touchButtons
 
 function love.load()
     players = {}
-    for i = 1, 1 do
-        table.insert(players, Player.new())
-    end
+
+    table.insert(players, Player.new({
+        left = "a",
+        right = "d",
+        rotate = "k",
+        rotateReverse = "j",
+        -- rotateFlip = "f",
+        softDrop = "s",
+        -- instantDrop = "x",
+        lock = "w"
+    }))
+    table.insert(players, Player.new({
+        left = "left",
+        right = "right",
+        rotate = "x",
+        rotateReverse = "z",
+        -- rotateFlip = "f",
+        softDrop = "down",
+        -- instantDrop = "x",
+        lock = "up"
+    }))
+
+    --- PLACEHOLDER for a script that acts as a middleman between attacks
+    players[1].opponent = players[2]
+    players[2].opponent = players[1]
 
     --[[
     touchButtons = {
@@ -39,7 +61,7 @@ end
 
 function love.draw()
     for i, v in pairs(players) do
-        v:draw((i-1)*300, 0, 20, 17)
+        v:draw((i-1)*400, 0)
     end
 
     -- FPS Meter

@@ -1,7 +1,7 @@
 -- Player class
 -- Holds it's own puzzle gamestate and controls
 
-local LuaFat = require("src.puzzle.init")
+local LuaFat = require("lib.luafat")
 -- Data
 local pieceData = require("piece_data")
 
@@ -13,38 +13,95 @@ Player.__index = Player
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
 
 
-function Player.new()
+
+function Player.new(keybinds)
     local self = setmetatable({
         game = LuaFat.newGame(pieceData.pieceTypes),
-        clearedRows = 0,
+        hp = 50,
+
+        keybinds = keybinds or {},
 
         -- Combo
         combo = 0,
         comboMovesLeft = 0,
 
+        canvas = love.graphics.newCanvas(), -- Treated as 400x600
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
 
+
+    -- TODO: How can the default keybinds and input parser be combined? Should they be?
+    -- Maybe it'd just be better to jsut split this into a separate script, and have a factory function that makes both?
+
+    -- Make a table that can be indexed with current inputs (Ex: self:inputs.rotate returns whether the rotate key is pressed)
+    self.inputs = setmetatable({}, {
+        -- TODO Can more of this be moved to it's own function?
+        __index = function(_, k) -- The first argument seems to be the table being indexed, what can I do with this?
+            return self.keybinds[k] and love.keyboard.isDown(self.keybinds[k])
+        end
+    })
+
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onPlace(function(eachFullRow, boxMade)
+        local opponent = self.opponent
         -- Count how many rows and cells from boxes were cleared
         local rowsCleared = 0
         local boxCellsCleared = 0
         for _, eachCellInRow in eachFullRow() do
             rowsCleared = rowsCleared + 1
 
+            local uniqueCells = {}
+
             for column, cell in eachCellInRow() do
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
 
-                    -- Spawn a cell of garbage in this column
-                    self.game:queueGarbage(column)
+                    -- Spawn a cell of garbage in this column in the other player's board directly (PLACEHOLDER for a middleman script)
+                    opponent.game:queueGarbage(column)
+                end
+
+                uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
+            end
+
+            for cell,count in pairs(uniqueCells) do
+                --[[
+                In Turbo Fat, there are two types of Star Seeds: big and small.
+                The big ones are worth 10 points each, and small ones are worth 5 points each. Let's assume creature growth uses a similar ratio.
+
+                If a box has all the same flavor, it is a Snack Box and has small Star Seeds.
+                If a box has multiple unique flavors, it is a Cale Box and has big Star Seeds.
+
+                Boxes, regardless of type, always have (boxWidth - 2) Star Seeds per row.
+                --]]
+
+                -- Get if and what type of box
+                local flavors = cell:getFlavors()
+                local box
+                if #flavors > 1 then -- Box 
+                    -- Get every unique flavor in the box
+                    local uniqueFlavors = {}
+                    for _,v in ipairs(flavors) do
+                        uniqueFlavors[v] = true
+                    end
+
+                    if #uniqueFlavors > 1 then -- Cake Box
+                        box = "cake"
+                    else -- Snack Box
+                        box = "snack"
+                    end
+                end
+
+
+                -- Reduce opponent's hp directly (PLACEHOLDER for a middleman script)
+                if box == "cake" then
+                    opponent.hp = opponent.hp + ((count-2)*-1)
+                elseif box == "snack" then
+                    opponent.hp = opponent.hp + ((count-2)*-2)
                 end
             end
         end
 
-        self.clearedRows = self.clearedRows + rowsCleared + boxCellsCleared
 
         -- Combo
         if boxMade or rowsCleared > 0 then
@@ -61,6 +118,7 @@ function Player.new()
         return self.combo == 0 -- Spawn queued garbage if not in a combo
     end)
 
+
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
@@ -74,9 +132,11 @@ function Player.new()
 end
 
 -- TODO: Customizable inputs
-function Player:update(dt, inputs)
-    self.game:step(dt, {
-            left = love.keyboard.isDown("a"),
+function Player:update(dt)
+    self.game:step(dt, self.inputs)
+    --[[{
+            -- TODO: Use a custom metatable index function to parse controls by checking if the assigned key is pressed
+            left = love.keyboard.isDown(self.keybinds.left),
             right = love.keyboard.isDown("d"),
             rotate = love.keyboard.isDown("e"),
             rotateReverse = love.keyboard.isDown("q"),
@@ -84,7 +144,7 @@ function Player:update(dt, inputs)
             softDrop = love.keyboard.isDown("s"),
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
-        })
+    })--]]
 end
 
 
@@ -135,13 +195,13 @@ local function drawCell(cell, x, y, w, h, upNeighbor,downNeighbor,leftNeighbor,r
     -- Determine cell color
     local cellFlavors = cell and cell:getFlavors()
 
-    if cell:isBroken() then
+    if #cellFlavors > 1 then -- Box; Takes higher priorty than broken, so broken boxes still render the same
+        -- TODO: Color box based on what colors are inside, somehow?
+        setColorFromFlavor("box")
+    elseif cell:isBroken() then
         setColorFromFlavor("broken")
     elseif cell:isGarbage() then
         setColorFromFlavor("garbage")
-    elseif #cellFlavors > 1 then -- Box
-        -- TODO: Color box based on what colors are inside, somehow?
-        setColorFromFlavor("box")
     elseif #cellFlavors == 1 then
         setColorFromFlavor(cellFlavors[1])
     else
@@ -188,81 +248,105 @@ end
 
 -- TODO Use love.graphics.reset() as needed
 -- TODO Only update canvases after each game step
-function Player:draw()
-    local game = self.game
+function Player:draw(x, y)
+    self.canvas:renderTo(function()
+        local game = self.game
 
-    local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, love.graphics.getWidth() / 2, love.graphics.getHeight())
-    local x, y = love.graphics.getWidth() * 0.25, 0
+        local scaleX, scaleY = getCellScaleFromPlayfieldSize(game, 300, 600)
 
-    -- Playfield Canvas
-    -- TODO: Is there a way to only update this when the playfield changes?
-    self.playfieldCanvas:renderTo(function()
-        drawPlayfield(self.game, scaleX, scaleY)
-    end)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(self.playfieldCanvas, x, y)
-
-
-    -- Active Piece
-    -- TODO: use pieceLockTimer and pieceObstructed (TODO UNUSED)
-    local pieceExists, pieceColumn, pieceRow, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
-    if pieceExists then
-        -- Draw player piece to a canvas once, then copy it multiple times for ghost pieces
-        self.activePieceCanvas:renderTo(function()
-            love.graphics.clear()
-            setColorFromFlavor(pieceFlavor)
-            for _,v in pairs(pieceUnits) do
-                love.graphics.rectangle("fill",
-                    (v.column - 1) * scaleX,
-                    (v.row - 1) * scaleY,
-                    scaleX, scaleY)
-            end
+        -- Playfield Canvas
+        -- TODO: Is there a way to only update this when the playfield changes?
+        self.playfieldCanvas:renderTo(function()
+            drawPlayfield(self.game, scaleX, scaleY)
         end)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(self.playfieldCanvas)
 
 
-        -- if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
+        -- Active Piece
+        -- TODO: use pieceLockTimer and pieceObstructed (TODO UNUSED)
+        local pieceExists, pieceColumn, pieceRow, pieceUnits, pieceLockTimer, pieceMaxFallDistance, pieceSquishDropDistance, pieceFlavor, piecePreSpawnTimer, pieceObstructed = game:getActivePiece() -- TODO: Would foo = {functionWithMultipleReturnValues()} work?
+        if pieceExists then
+            -- Draw player piece to a canvas once, then copy it multiple times for ghost pieces
+            self.activePieceCanvas:renderTo(function()
+                love.graphics.clear()
+                setColorFromFlavor(pieceFlavor)
+                for _,v in pairs(pieceUnits) do
+                    love.graphics.rectangle("fill",
+                        (v.column - 1) * scaleX,
+                        (v.row - 1) * scaleY,
+                        scaleX, scaleY)
+                end
+            end)
 
-        -- Piece
-        love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer, piecePreSpawnTimer) -- Darken as piece locks, fade in during pre-spawn
-        love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1) * scaleY)
 
-        -- Ghost Piece (Instant Drop)
-        if pieceMaxFallDistance > 0 then
-            love.graphics.setColor(1, 1, 1, 0.5)
-            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
+            -- if pieceObstructed and piecePreSpawnTimer > 0 then -- About to top out
+
+            local pieceHasSpawned = piecePreSpawnTimer == 1
+
+            -- Piece
+            if pieceHasSpawned then
+                love.graphics.setColor(1-pieceLockTimer, 1-pieceLockTimer, 1-pieceLockTimer--[[, piecePreSpawnTimer]]) -- Darken as piece locks
+                love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1) * scaleY)
+            end
+
+            -- Ghost Piece (Instant Drop)
+            if pieceMaxFallDistance > 0 or not pieceHasSpawned then
+                love.graphics.setColor(1, 1, 1, 0.5)
+                love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1 + pieceMaxFallDistance) * scaleY)
+            end
+
+            -- Ghost Piece (Squish Drop)
+            if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then
+                love.graphics.setColor(1, 1, 1, 0.25)
+                love.graphics.draw(self.activePieceCanvas, (pieceColumn - 1) * scaleX, (pieceRow - 1 + pieceSquishDropDistance) * scaleY)
+            end
         end
 
-        -- Ghost Piece (Squish Drop)
-        if pieceSquishDropDistance > 0 and pieceSquishDropDistance > pieceMaxFallDistance then
-            love.graphics.setColor(1, 1, 1, 0.25)
-            love.graphics.draw(self.activePieceCanvas, x + (pieceColumn - 1) * scaleX, y + (pieceRow - 1 + pieceSquishDropDistance) * scaleY)
+        ------------- Bag
+
+        -- Next 9 pieces
+        for i,pieceType,_,bagCounter in game:eachBagItem() do
+            if i > 9 then break end
+
+            -- Backround, color is based on counter
+            if bagCounter % 2 == 0 then
+                love.graphics.setColor(0.4, 0.4, 0.4)
+            else
+                love.graphics.setColor(0.5, 0.5, 0.5)
+            end
+            love.graphics.rectangle("fill", 300, 2 * (i-1) * scaleY, 2 * scaleX, 2 * scaleY)
+
+            setColorFromFlavor(pieceType:getFlavor())
+
+            for c,r in pieceType:eachUnitInShape() do
+                love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + 300,(r - 1 + ((i-1)*4)) * scaleY * 0.5, scaleX * 0.5, scaleY * 0.5)
+            end
         end
-    end
 
-    ------------- Bag
+        --------- Hp and Combo text
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print("Hp: " .. self.hp .. " | Combo: " .. self.combo .. " (" .. self.comboMovesLeft .. ")")
 
-    -- Next 9 pieces
-    for i,pieceType,_,bagCounter in game:eachBagItem() do
-        if i > 9 then break end
+        --------- HP Bar
+        love.graphics.setColor(1, 0, 0)
+        love.graphics.rectangle("fill", 350, 0, 50, 600)
+        love.graphics.setColor(0, 1, 0)
+        love.graphics.rectangle("fill", 350, 0, 50, 600 * (self.hp / 50))
 
-        -- Backround, color is based on counter
-        if bagCounter % 2 == 0 then
-            love.graphics.setColor(0.4, 0.4, 0.4)
-        else
-            love.graphics.setColor(0.5, 0.5, 0.5)
+        --------- Garbage counts
+        local garbage = game:getGarbage()
+
+        love.graphics.setColor(1,1,1)
+        for column, count in pairs(garbage) do
+            if count ~= 0 then
+                love.graphics.print(count, (column - 0.5) * scaleX, 0.5 * scaleY)
+            end
         end
-        love.graphics.rectangle("fill", x + 500, y + ( 2 * (i-1) * scaleY), 2 * scaleX, 2 * scaleY)
+    end)
 
-        setColorFromFlavor(pieceType:getFlavor())
-
-        for c,r in pieceType:eachUnitInShape() do
-            love.graphics.rectangle("fill", ( ((c - 1)) * scaleX * 0.5 ) + x + 500, ( (r - 1 + ((i-1)*4)) * scaleY * 0.5 ) + y, scaleX * 0.5, scaleY * 0.5)
-        end
-    end
-
-    --------- Combo
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Combo: " .. self.combo .. " | Lines cleared: " .. tostring(self.clearedRows), x)
+    love.graphics.reset()
+    love.graphics.draw(self.canvas, x, y)
 end
 
 
