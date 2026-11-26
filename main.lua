@@ -19,7 +19,7 @@ function love.load()
         rotateReverse = "j",
         -- rotateFlip = "f",
         softDrop = "s",
-        -- instantDrop = "x",
+        -- instantDrop = "l",
         lock = "w"
     }))
     table.insert(players, Player.new({
@@ -29,7 +29,7 @@ function love.load()
         rotateReverse = "z",
         -- rotateFlip = "f",
         softDrop = "down",
-        -- instantDrop = "x",
+        -- instantDrop = "c",
         lock = "up"
     }))
 
