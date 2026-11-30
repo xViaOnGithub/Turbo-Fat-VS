@@ -10,7 +10,7 @@ local success, errorcode = client:connect(serverName, serverPort)
 
 if success then
     print("Connection success!")
-    client:send("Hello server!\n")
+    client:send((... or "(No input)") .. "\n")
 else
     print("Connection failed: " .. errorcode)
 end
