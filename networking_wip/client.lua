@@ -14,3 +14,6 @@ if success then
 else
     print("Connection failed: " .. errorcode)
 end
+
+-- Hang
+while true do end
