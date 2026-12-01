@@ -20,7 +20,79 @@ local serverName, serverPort = server:getsockname()
 print(serverName .. ":" .. serverPort)
 
 
+
+
+--#region Client class definition
+
+---Clients are automatically stored here as keys
+---To destroy a client, 
 local clients = {}
+
+local Client = {
+    close = false, -- Set true to disconnect the client
+    connection = nil,
+    seen = 0, -- How long it has been since the last communication with the client
+}
+Client.__index = Client
+
+
+function Client.new(connection)
+    local self = setmetatable({
+        connection = connection,
+        incoming = false,
+        canSend = false,
+    }, Client)
+
+    clients[self] = true -- Create entry in clients list
+
+    return self
+end
+
+-- Iterator
+function Client.eachClient()
+    local k
+    return function()
+        k = next(clients, k)
+        return k
+    end
+end
+
+
+function Client.closePending()
+    
+end
+
+
+function Client.updateSendRecieveStatus()
+    local connections = {} -- All client's connections (for socket.select)
+    local clientFromConnection = {}
+
+    for client in Client.eachClient() do
+        local connection = client.connection
+        table.insert(connections, connection)
+        clientFromConnection[connection] = client
+
+        -- Reset flags
+        client.incoming, client.canSend = false, false
+    end
+
+
+    -- Get arrays of connections that can be read and written
+    local readable, writable = socket.select(connections, connections, 0)
+
+    -- Flag clients with incoming messages with canRecieve
+    for _,connection in ipairs(readable) do
+        clientFromConnection[connection].incoming = true
+    end
+
+    -- Flag clients that cna be sent to immeadiately with canSend
+    for _,connection in ipairs(writable) do
+        clientFromConnection[connection].canSend = true
+    end
+end
+--#endregion
+
+
 
 -- Metadata of how long it's been since a client has communicated with the server (or vise versa)
 local lastCommunication = setmetatable({}, {__mode="k"})
@@ -43,40 +115,39 @@ while true do
 
     -- Accept all incoming clients
     while true do
-        local newClient, err = server:accept()
-        if newClient then
-            table.insert(clients, newClient)
+        local newClientConnection, err = server:accept()
+        if newClientConnection then
+            Client.new(newClientConnection)
         else
-            -- print("accept error: " .. err)
+            if err ~= "timeout" then
+                print("accept error: " .. err)
+            end
             break
         end
     end
 
 
-    for _,client in ipairs(clients) do
-        lastCommunication[client] = (lastCommunication[client] or 0) + dt
+    for client in Client.eachClient() do
+        client.seen = client.seen + dt
     end
 
+    --[[
+    -- Print how many clients are connected
+    local count = 0
+    for _ in Client.eachClient() do
+        count = count + 1
+    end
+    print(count .. " clients connected")
+    --]]
 
-    -- print(#clients .. " clients connected")
-
-
-    -- Clients to disconnect and clean up
-    -- Set this instead of closing sockets; It will be closed and cleaned up
-    -- Key is the client's index in clients, value is true
-    local pendingDisconnects = {}
-
-    local readyRecieve, readySend, err = socket.select(clients, clients, 0)
-    if err then
-        -- print("Select error:" .. err)
-    else
-        for _,client in ipairs(readyRecieve) do
-            local line, err = client:receive() -- Wait for the client to send something, recieve until end of line (\n)
+    Client.updateSendRecieveStatus()
+    for client in Client.eachClient() do
+        if client.incoming then
+            local line, err = client.connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
             if err == "closed" then
                 -- Client has disconnected (but has announced it)
-                -- TODO: Check LuaSocket docs to see if there is a callback for graceful disconnections
                 print("Client disconnected gracefully")
-                pendingDisconnects[client] = true
+                client.close = true
             else
                 lastCommunication[client] = 0 -- Client responded, reset timeout clock
                 if err then
@@ -87,31 +158,31 @@ while true do
             end
         end
 
-        for _,client in ipairs(readySend) do
-            -- TODO
+        --[[
+        if client.canSend then
         end
+        ]]
     end
 
 
 
     -- Mark clients that have not communicated within the timeout for disconnection (to catch unannounced disconnects)  
     -- TODO: Regular pings to prevent idle clients from being disconnected
-    for _,client in ipairs(clients) do
-        if lastCommunication[client] >= CLIENT_TIMEOUT_SECONDS then
-            pendingDisconnects[client] = true
+    for client in Client.eachClient() do
+        if client.seen >= CLIENT_TIMEOUT_SECONDS then
+            client.close = true
             print("Client timed out")
         end
     end
 
 
     -- Clean up closed clients
-    for i = #clients, 1, -1 do
-        local client = clients[i]
-        if pendingDisconnects[client] then
+    for client in Client.eachClient() do
+        if client.close then
             -- Clean up this client
             -- TODO: Add some sort of callback to clean up client data in other places
-            client:close()
-            table.remove(clients, i)
+            client.connection:close()
+            clients[client] = nil -- Destroy this Client
             print("Closing connection with client")
         end
     end
