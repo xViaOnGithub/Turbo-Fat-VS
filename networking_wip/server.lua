@@ -131,6 +131,12 @@ while true do
                 print("Client disconnected gracefully")
                 client.close = true
             else
+                -- Got response from client
+
+                -- Reset timeout timer
+                -- Should recieving errors still reset this?
+                client.seen = 0
+
                 if err then
                     print("Recieve error: ".. err)
                 else

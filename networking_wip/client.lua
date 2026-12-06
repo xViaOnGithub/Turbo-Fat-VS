@@ -22,7 +22,8 @@ if success then
     -- client:send((... or "(No input)") .. "\n")
 
     -- Periodically send messages to server each second
-    for i = 1, 10 do
+    local i = 0
+    while true do
         sleep(1)
         client:send(i.."\n")
 
@@ -31,6 +32,8 @@ if success then
         print(tostring(received))
         print(tostring(err))
         --]]
+
+        i = i + 1
     end
 else
     print("Connection failed: " .. errorcode)
