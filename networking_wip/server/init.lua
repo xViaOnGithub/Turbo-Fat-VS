@@ -20,10 +20,13 @@ print(serverName .. ":" .. serverPort)
 
 
 
+-----------------------------
+-- Client CLASS DEFINITION --
+-----------------------------
 --#region Client class definition
 
 ---Clients are automatically stored here as keys
----To destroy a client, 
+---This is the only strong place Clients should be stored, so removing them from this table can destroy it
 local clients = {}
 
 local Client = {
@@ -33,6 +36,10 @@ local Client = {
 }
 Client.__index = Client
 
+---------------
+-- FUNCTIONS --
+---------------
+--#region PRIVATE
 
 function Client.new(connection)
     local self = setmetatable({
@@ -82,7 +89,33 @@ function Client.accept()
     end
 end
 
---#region Client Methods
+--#endregion
+--#region PUBLIC
+
+---TODO
+function Client.initializeServer()
+end
+
+
+---TODO Have it error if you try to run it without running Client.initializeServer first
+---TODO Should this really be part of Client...?
+---Accepts new clients, sends/recieves messages, and handles disconnections
+function Client.step(dt)
+    Client.accept()
+    --#region Update all clients
+    for client in Client.eachClient() do
+        client:update(dt)
+    end
+    --#endregion
+    Client.closePending()
+end
+
+
+--#endregion
+-------------
+-- METHODS --
+-------------
+--#region PRIVATE
 
 ---
 function Client:update(dt)
@@ -165,11 +198,5 @@ while true do
     print(count .. " clients connected")
     --]]
 
-    --#region Client handling
-    Client.accept()
-    for client in Client.eachClient() do
-        client:update(dt)
-    end
-    Client.closePending()
-    --#endregion
+    Client.step(dt)
 end
