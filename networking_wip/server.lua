@@ -58,8 +58,16 @@ function Client.eachClient()
 end
 
 
+-- Clean up closed clients
+-- TODO: Add some sort of callback
 function Client.closePending()
-    
+    for client in Client.eachClient() do
+        if client.close then
+            client.connection:close()
+            clients[client] = nil -- Destroy this Client
+            print("Closing connection with client")
+        end
+    end
 end
 
 
@@ -90,6 +98,11 @@ function Client.updateSendRecieveStatus()
         clientFromConnection[connection].canSend = true
     end
 end
+
+--#region
+
+--#endregion
+
 --#endregion
 
 
@@ -176,14 +189,5 @@ while true do
     end
 
 
-    -- Clean up closed clients
-    for client in Client.eachClient() do
-        if client.close then
-            -- Clean up this client
-            -- TODO: Add some sort of callback to clean up client data in other places
-            client.connection:close()
-            clients[client] = nil -- Destroy this Client
-            print("Closing connection with client")
-        end
-    end
+    Client.closePending()
 end
