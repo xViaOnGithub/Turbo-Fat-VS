@@ -68,6 +68,22 @@ function Client.closePending()
     end
 end
 
+---Accepts incoming clients
+function Client.accept()
+    -- Attempt to accept clients until it fails
+    while true do
+        local newClientConnection, err = server:accept()
+        if newClientConnection then
+            Client.new(newClientConnection)
+        else
+            if err ~= "timeout" then
+                print("accept error: " .. err)
+            end
+            break
+        end
+    end
+end
+
 --#region Client Methods
 
 ---
@@ -142,19 +158,6 @@ end
 while true do
     local dt = getDt()
 
-    -- Accept all incoming clients
-    while true do
-        local newClientConnection, err = server:accept()
-        if newClientConnection then
-            Client.new(newClientConnection)
-        else
-            if err ~= "timeout" then
-                print("accept error: " .. err)
-            end
-            break
-        end
-    end
-
     --[[
     -- Print how many clients are connected
     local count = 0
@@ -164,9 +167,11 @@ while true do
     print(count .. " clients connected")
     --]]
 
+    --#region Client handling
+    Client.accept()
     for client in Client.eachClient() do
         client:update(dt)
     end
-
     Client.closePending()
+    --#endregion
 end
