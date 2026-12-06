@@ -1,14 +1,12 @@
 local socket = require("socket")
-
-
-local CLIENT_TIMEOUT_SECONDS = 10
+local config = require("config")
 
 
 
 -- Set up a TCP port
 local server = socket.tcp() -- Create a TCP master object
 -- FIXME: Sometimes binds to the wrong port. Might be a result of the port being used by something else?
-server:bind("127.0.0.1", 40000) -- Bind to port 40000
+server:bind(config.SERVER_ADDRESS, config.SERVER_PORT)
 server:settimeout(0) -- Non-blocking
 server:listen(3) -- 3 max clients
 -- if not server then error() end
@@ -126,7 +124,7 @@ function Client:update(dt)
     ]]
 
     -- Mark as closed if timed-out
-    if self.seen >= CLIENT_TIMEOUT_SECONDS then
+    if self.seen >= config.CLIENT_TIMEOUT_SECONDS then
         self.close = true
         print("Client timed out")
         return
