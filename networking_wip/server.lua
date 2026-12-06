@@ -88,6 +88,7 @@ function Client:update(dt)
             -- Client has disconnected (but has announced it)
             print("Client disconnected gracefully")
             self.close = true
+            return
         else
             -- Got response from client
 
