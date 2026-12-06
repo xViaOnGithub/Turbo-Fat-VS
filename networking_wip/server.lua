@@ -72,8 +72,6 @@ end
 
 
 
--- Metadata of how long it's been since a client has communicated with the server (or vise versa)
-local lastCommunication = setmetatable({}, {__mode="k"})
 
 --#region Delta time function
 local lastClock
@@ -133,7 +131,6 @@ while true do
                 print("Client disconnected gracefully")
                 client.close = true
             else
-                lastCommunication[client] = 0 -- Client responded, reset timeout clock
                 if err then
                     print("Recieve error: ".. err)
                 else
