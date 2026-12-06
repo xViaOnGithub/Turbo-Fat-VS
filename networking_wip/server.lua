@@ -102,11 +102,6 @@ while true do
         end
     end
 
-
-    for client in Client.eachClient() do
-        client.seen = client.seen + dt
-    end
-
     --[[
     -- Print how many clients are connected
     local count = 0
@@ -118,6 +113,9 @@ while true do
 
     for client in Client.eachClient() do
         local connection = client.connection
+
+        -- Increase the timeout timer
+        client.seen = client.seen + dt
 
         -- Get whether this client can be read from or written to
         local readable, writable, selectErr = socket.select({connection}, {connection}, 0) -- Non-blocking
