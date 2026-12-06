@@ -30,7 +30,7 @@ local clients = {}
 
 local Client = {
     close = false, -- Set true to disconnect the client
-    connection = nil,
+    connection = nil, -- socket TCP client object
     seen = 0, -- How long it has been since the last communication with the client
 }
 Client.__index = Client
@@ -39,8 +39,6 @@ Client.__index = Client
 function Client.new(connection)
     local self = setmetatable({
         connection = connection,
-        incoming = false,
-        canSend = false,
     }, Client)
 
     clients[self] = true -- Create entry in clients list
@@ -69,39 +67,6 @@ function Client.closePending()
         end
     end
 end
-
-
-function Client.updateSendRecieveStatus()
-    local connections = {} -- All client's connections (for socket.select)
-    local clientFromConnection = {}
-
-    for client in Client.eachClient() do
-        local connection = client.connection
-        table.insert(connections, connection)
-        clientFromConnection[connection] = client
-
-        -- Reset flags
-        client.incoming, client.canSend = false, false
-    end
-
-
-    -- Get arrays of connections that can be read and written
-    local readable, writable = socket.select(connections, connections, 0)
-
-    -- Flag clients with incoming messages with canRecieve
-    for _,connection in ipairs(readable) do
-        clientFromConnection[connection].incoming = true
-    end
-
-    -- Flag clients that cna be sent to immeadiately with canSend
-    for _,connection in ipairs(writable) do
-        clientFromConnection[connection].canSend = true
-    end
-end
-
---#region
-
---#endregion
 
 --#endregion
 
@@ -153,10 +118,16 @@ while true do
     print(count .. " clients connected")
     --]]
 
-    Client.updateSendRecieveStatus()
     for client in Client.eachClient() do
-        if client.incoming then
-            local line, err = client.connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
+        local connection = client.connection
+
+        -- Get whether this client can be read from or written to
+        local readable, writable, selectErr = socket.select({connection}, {connection}, 0) -- Non-blocking
+        readable = #readable > 0
+        writable = #writable > 0
+
+        if readable then
+            local line, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
             if err == "closed" then
                 -- Client has disconnected (but has announced it)
                 print("Client disconnected gracefully")
@@ -172,7 +143,7 @@ while true do
         end
 
         --[[
-        if client.canSend then
+        if writable then
         end
         ]]
     end
