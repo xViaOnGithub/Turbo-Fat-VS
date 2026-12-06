@@ -8,9 +8,30 @@ local socket = require("socket")
 local client = socket.tcp()
 local success, errorcode = client:connect(serverName, serverPort)
 
+
+---Blocks for the specified amount of seconds
+---@param seconds number Should be greater then 0
+local function sleep(seconds)
+    local endTime = os.clock() + (seconds or 0)
+    while os.clock() <= endTime do end
+end
+
+
 if success then
     print("Connection success!")
-    client:send((... or "(No input)") .. "\n")
+    -- client:send((... or "(No input)") .. "\n")
+
+    -- Periodically send messages to server each second
+    for i = 1, 10 do
+        sleep(1)
+        client:send(i.."\n")
+
+        --[[
+        local received, err = client:receive()
+        print(tostring(received))
+        print(tostring(err))
+        --]]
+    end
 else
     print("Connection failed: " .. errorcode)
 end
