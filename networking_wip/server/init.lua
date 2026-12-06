@@ -2,23 +2,7 @@ local socket = require("socket")
 local config = require("config")
 
 
-
--- Set up a TCP port
-local server = socket.tcp() -- Create a TCP master object
--- FIXME: Sometimes binds to the wrong port. Might be a result of the port being used by something else?
-server:bind(config.SERVER_ADDRESS, config.SERVER_PORT)
-server:settimeout(0) -- Non-blocking
-server:listen(3) -- 3 max clients
--- if not server then error() end
-
-
---
--- Print the server's socket name
-local serverName, serverPort = server:getsockname()
-print(serverName .. ":" .. serverPort)
-
-
-
+local server
 
 -----------------------------
 -- Client CLASS DEFINITION --
@@ -88,12 +72,31 @@ function Client.accept()
         end
     end
 end
-
 --#endregion
 --#region PUBLIC
 
----TODO
+---TODO Assumes global "server"
+---TODO: Return success
+---TODO: Fail/retry if it binds to the wrong port
+---TODO: Make more portable by making config stuff be args here
 function Client.initializeServer()
+    if server then error("server has already been initialized", 2) end
+
+    -- Set up a TCP port
+    server = socket.tcp() -- Create a TCP master object
+    -- FIXME: Sometimes binds to the wrong port. Might be a result of the port being used by something else?
+    server:bind(config.SERVER_ADDRESS, config.SERVER_PORT)
+    server:settimeout(0) -- Non-blocking
+    server:listen(3) -- 3 max clients
+    -- if not server then error() end
+
+
+
+    -- Print the server's socket name
+    local serverName, serverPort = server:getsockname()
+    print(serverName .. ":" .. serverPort)
+
+    return server
 end
 
 
@@ -169,8 +172,11 @@ end
 
 --#endregion
 
+---------------
+-- MAIN LOOP --
+---------------
 
-
+Client.initializeServer()
 
 --#region Delta time function
 local lastClock
