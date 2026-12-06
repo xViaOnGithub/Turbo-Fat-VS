@@ -108,6 +108,13 @@ function Client:update(dt)
     if writable then
     end
     ]]
+
+    -- Mark as closed if timed-out
+    if self.seen >= CLIENT_TIMEOUT_SECONDS then
+        self.close = true
+        print("Client timed out")
+        return
+    end
 end
 
 --#endregion
@@ -160,18 +167,6 @@ while true do
     for client in Client.eachClient() do
         client:update(dt)
     end
-
-
-
-    -- Mark clients that have not communicated within the timeout for disconnection (to catch unannounced disconnects)  
-    -- TODO: Regular pings to prevent idle clients from being disconnected
-    for client in Client.eachClient() do
-        if client.seen >= CLIENT_TIMEOUT_SECONDS then
-            client.close = true
-            print("Client timed out")
-        end
-    end
-
 
     Client.closePending()
 end
