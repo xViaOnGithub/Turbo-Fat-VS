@@ -1,10 +1,11 @@
 local connection_handler = require("connection_handler")
+local config = require("config")
 
 ---------------
 -- MAIN LOOP --
 ---------------
 
-connection_handler.initServer()
+local server = connection_handler.initServer(config.SERVER_ADDRESS, config.SERVER_PORT, 3) -- TODO: Replace constant 3 with a new config option
 
 --#region Delta time function
 local lastClock
@@ -22,15 +23,5 @@ end
 -- TODO: Warning (or callback?) when client hasnt responded in a configurable amount of time
 while true do
     local dt = getDt()
-
-    --[[
-    -- Print how many clients are connected
-    local count = 0
-    for _ in Client.eachClient() do
-        count = count + 1
-    end
-    print(count .. " clients connected")
-    --]]
-
-    connection_handler.step(dt)
+    server:update(dt)
 end

@@ -8,14 +8,10 @@ local config = require("config") -- TODO: Replace config with args of (TODO:)Ser
 ------------------
 --#region Client class definition
 
----Clients are automatically stored here as keys
----This is the only strong place Clients should be stored, so removing them from this table can destroy it
-local clients = {}
-
 local Client = {
-    close = false, -- Set true to disconnect the client
-    connection = nil, -- socket TCP client object
-    seen = 0, -- How long it has been since the last communication with the client
+    close = false,      ---@type boolean true to disconnect the client
+    connection = nil,   ---@type TCPSocketClient
+    seen = 0,           ---@type number How long it has been since the last communication with the client
 }
 Client.__index = Client
 
@@ -25,94 +21,13 @@ Client.__index = Client
 --#region PRIVATE
 
 function Client.new(connection)
-    local self = setmetatable({
+    return setmetatable({
         connection = connection,
     }, Client)
-
-    clients[self] = true -- Create entry in clients list
-
-    return self
 end
 
--- Iterator
-function Client.eachClient()
-    local k
-    return function()
-        k = next(clients, k)
-        return k
-    end
-end
-
-
--- Clean up closed clients
--- TODO: Add some sort of callback
-function Client.closePending()
-    for client in Client.eachClient() do
-        if client.close then
-            client.connection:close()
-            clients[client] = nil -- Destroy this Client
-            print("Closing connection with client")
-        end
-    end
-end
-
----Accepts incoming clients
-function Client.accept()
-    -- Attempt to accept clients until it fails
-    while true do
-        local newClientConnection, err = server:accept()
-        if newClientConnection then
-            Client.new(newClientConnection)
-        else
-            if err ~= "timeout" then
-                print("accept error: " .. err)
-            end
-            break
-        end
-    end
-end
 --#endregion
 --#region PUBLIC
-
----TODO Assumes global "server"
----TODO: Return success
----TODO: Fail/retry if it binds to the wrong port
----TODO: Make more portable by making config stuff be args here
-function Client.initializeServer()
-    if server then error("server has already been initialized", 2) end
-
-    -- Set up a TCP port
-    server = socket.tcp() -- Create a TCP master object
-    -- FIXME: Sometimes binds to the wrong port. Might be a result of the port being used by something else?
-    server:bind(config.SERVER_ADDRESS, config.SERVER_PORT)
-    server:settimeout(0) -- Non-blocking
-    server:listen(3) -- 3 max clients
-    -- if not server then error() end
-
-
-
-    -- Print the server's socket name
-    local serverName, serverPort = server:getsockname()
-    print(serverName .. ":" .. serverPort)
-
-    return server
-end
-
-
----TODO Have it error if you try to run it without running Client.initializeServer first
----TODO Should this really be part of Client...?
----Accepts new clients, sends/recieves messages, and handles disconnections
-function Client.step(dt)
-    Client.accept()
-    --#region Update all clients
-    for client in Client.eachClient() do
-        client:update(dt)
-    end
-    --#endregion
-    Client.closePending()
-end
-
-
 --#endregion
 -------------
 -- METHODS --
@@ -174,7 +89,75 @@ end
 -- Server CLASS --
 ------------------
 --#region
---TODO
+local Server = {
+    connection = nil, ---@type TCPSocketServer
+    clients = {}, ---@type table Clients are stored as keys so they can be easily derefrenced by setting their values to nil
+}
+Server.__index = Server
+
+--#region Private Functions
+
+---@param address string
+---@param port integer
+---@param maxClients? integer Max amount of clients that can be connected at once
+---@return TCPSocketServer
+function Server.new(address, port, maxClients)
+    -- Create a non-blocking TCP master object with luasocket
+    local tcp = assert(socket.bind(address, port, maxClients))
+    tcp:settimeout(0)
+
+    -- TODO: Make sure the port is correct
+
+    local self = {
+        connection = tcp
+    }
+    setmetatable(self, Server)
+    return self
+end
+
+--#endregion
+--#region Public Methods
+
+---Accepts new clients, sends/recieves messages, and manages connected Clients.
+---This should be ran in a loop.
+---@param dt number Time since the last call in seconds.
+function Server:update(dt)
+    --#region Attempt to accept clients until it fails
+    while true do
+        local newClientConnection, err = self.connection:accept()
+        if newClientConnection then
+            local newClient = Client.new(newClientConnection)
+            self.clients[newClient] = true
+        else
+            if err ~= "timeout" then
+                print("accept error: " .. err)
+            end
+            break
+        end
+    end
+    --#endregion
+
+    --#region Update all clients
+    for client,_ in pairs(self.clients) do
+        client:update(dt)
+    end
+    --#endregion
+
+    --#region Clean up closed clients
+    -- TODO: Add some sort of callback
+    for client in pairs(self.clients) do
+        if client.close then
+            client.connection:close()
+            self.clients[client] = nil -- Destroy this Client
+            print("Closing connection with client")
+        end
+    end
+    --#endregion
+end
+
+--#endregion
+
+
 --#endregion
 ------------------------
 -- Returned Functions --
@@ -182,13 +165,9 @@ end
 local T = {}
 
 -- TODO: Replace with a factory for Server objects
-function T.initServer()
-    return Client.initializeServer()
-end
-
--- TODO
-function T.step(dt)
-    return Client.step(dt)
+-- TODO: Param syntax comments
+function T.initServer(address, port, maxClients)
+    return Server.new(address, port, maxClients)
 end
 
 return T
