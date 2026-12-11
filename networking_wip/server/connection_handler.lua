@@ -1,7 +1,12 @@
--- This will provide the Client object (which needs to have it's private methods and functions trailed with _ or hidden) factory and the server initialization (maybe with a new Server class that has a close method?)
-
 local socket = require("socket")
-local config = require("config") -- TODO: Replace config with args of (TODO:)Server.new()
+
+--#region Constants
+
+-- TODO: Set this per Server
+local CLIENT_TIMEOUT_SECONDS = 10 ---@type number
+
+--#endregion
+
 
 ------------------
 -- Client CLASS --
@@ -74,7 +79,7 @@ function Client:update(dt)
     ]]
 
     -- Mark as closed if timed-out
-    if self.seen >= config.CLIENT_TIMEOUT_SECONDS then
+    if self.seen >= CLIENT_TIMEOUT_SECONDS then
         self.close = true
         print("Client timed out")
         return
