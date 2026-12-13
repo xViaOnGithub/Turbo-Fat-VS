@@ -11,6 +11,7 @@ local Server = {
     -- TODO: Should these be in their own table?
     -- TODO: Format with Lua Language Server to indicate that these values can be overriden 
     onClientConnect = function() end, ---@type function Ran when a Client is connected, with the new Client
+    onClientDisconnect = function() end, ---@type function Ran when a Client is disconnected, with the Client (TODO: and a boolean of if it was announced or was a timeout)
 }
 Server.__index = Server
 
@@ -71,8 +72,8 @@ function Server:update(dt)
     for client in pairs(self.clients) do
         if client.close then
             client.connection:close()
-            self.clients[client] = nil -- Destroy this Client
-            print("Closing connection with client")
+            self.onClientDisconnect(client)
+            self.clients[client] = nil -- Dereference this Client
         end
     end
     --#endregion

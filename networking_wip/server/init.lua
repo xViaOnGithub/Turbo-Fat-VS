@@ -33,6 +33,9 @@ function server.onClientConnect(client)
     end
 end
 
+function server.onClientDisconnect(client)
+    print("Client (" .. tostring(client) .. ") disconnected.")
+end
 
 
 -- TODO: Warning (or callback?) when client hasnt responded in a configurable amount of time
