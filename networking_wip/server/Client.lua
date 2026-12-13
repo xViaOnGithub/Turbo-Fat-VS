@@ -1,9 +1,5 @@
 local socket = require("socket")
 
-------------------
--- Client CLASS --
-------------------
---#region Client class definition
 
 local Client = {
     close = false,      ---@type boolean true to disconnect the client
@@ -12,10 +8,8 @@ local Client = {
 }
 Client.__index = Client
 
----------------
--- FUNCTIONS --
----------------
---#region PRIVATE
+
+--#region Private functions
 
 function Client.new(connection)
     return setmetatable({
@@ -24,14 +18,8 @@ function Client.new(connection)
 end
 
 --#endregion
---#region PUBLIC
---#endregion
--------------
--- METHODS --
--------------
---#region PRIVATE
+--#region Private Methods
 
----
 function Client:update(dt, timeoutSeconds)
     local connection = self.connection
 
@@ -80,7 +68,5 @@ end
 
 --#endregion
 
-
---#endregion
 
 return Client

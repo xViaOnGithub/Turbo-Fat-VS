@@ -1,10 +1,6 @@
 local socket = require("socket")
 local Client = require("Client")
 
-------------------
--- Server CLASS --
-------------------
---#region
 local Server = {
     connection = nil, ---@type TCPSocketServer
     clients = {}, ---@type table Clients are stored as keys so they can be easily derefrenced by setting their values to nil
@@ -77,7 +73,5 @@ end
 
 --#endregion
 
-
---#endregion
 
 return Server
