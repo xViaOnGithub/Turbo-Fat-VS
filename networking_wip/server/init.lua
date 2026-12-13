@@ -1,13 +1,14 @@
 local connection_handler = require("connection_handler")
 
 --#region Get configuration from script args
-local ADDRESS, PORT, MAX_CLIENTS = ...
+local ADDRESS, PORT, MAX_CLIENTS, CLIENT_TIMEOUT_SECONDS = ...
 ADDRESS = ADDRESS or "*"
-PORT = PORT or 0
-MAX_CLIENTS = MAX_CLIENTS or 1
+PORT = tonumber(PORT) or 0
+MAX_CLIENTS = tonumber(MAX_CLIENTS) or 1
+CLIENT_TIMEOUT_SECONDS = tonumber(CLIENT_TIMEOUT_SECONDS) or 10
 --#endregion
 
-local server = connection_handler.initServer(ADDRESS, PORT, MAX_CLIENTS) -- TODO: Replace constant 3 with a new config option
+local server = connection_handler.initServer(ADDRESS, PORT, MAX_CLIENTS, CLIENT_TIMEOUT_SECONDS)
 
 --#region Delta time function
 local lastClock
