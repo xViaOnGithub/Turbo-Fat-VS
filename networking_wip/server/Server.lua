@@ -60,23 +60,32 @@ function Server:update(dt)
     end
     --#endregion
 
+    --TODO: The next two steps can be combined if a safe iterator that can handle keys being deleted is used
+
     --#region Update all clients
     local timeoutSeconds = self.timeoutSeconds
+    local clientsToDisconnect = {} -- Keys are Clients that are disconnecting, value is a boolean of whether the disconnection was announced (TODO: use ---@ to properly document this)
+
     for client,_ in pairs(self.clients) do
-        client:update(dt, timeoutSeconds)
+        local disconnect, disconnectWasAnnounced = client:update(dt, timeoutSeconds)
+
+        if disconnect then
+            clientsToDisconnect[client] = disconnectWasAnnounced
+        end
     end
     --#endregion
 
     --#region Clean up closed clients
-    -- TODO: Add some sort of callback
-    for client in pairs(self.clients) do
-        if client.close then
-            client.connection:close()
-            self.onClientDisconnect(client)
-            self.clients[client] = nil -- Dereference this Client
-        end
+    for client,announced in pairs(clientsToDisconnect) do
+        client.connection:close()
+        self.onClientDisconnect(client, announced)
+        self.clients[client] = nil -- Dereference this Client
     end
+
+    -- Remove Client references from clientsToDisconnect
+    clientsToDisconnect = nil
     --#endregion
+
 end
 
 --#endregion

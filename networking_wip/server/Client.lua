@@ -2,7 +2,6 @@ local socket = require("socket")
 
 
 local Client = {
-    close = false,      ---@type boolean true to disconnect the client
     connection = nil,   ---@type TCPSocketClient
     seen = 0,           ---@type number How long it has been since the last communication with the client
 
@@ -26,6 +25,10 @@ end
 --#endregion
 --#region Private Methods
 
+---@param dt number
+---@param timeoutSeconds number
+---@return boolean "Whether to disconnect the client"
+---@return boolean? "If the disconnection was announced by the client. nil if the client is not being disconnected."
 function Client:update(dt, timeoutSeconds)
     local connection = self.connection
 
@@ -40,10 +43,8 @@ function Client:update(dt, timeoutSeconds)
     if readable then
         local line, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
         if err == "closed" then
-            -- Client has disconnected (but has announced it)
-            print("Client disconnected gracefully")
-            self.close = true
-            return
+            -- Return that Client has announced it's disconnection
+            return true, true
         else
             -- Got response from client
 
@@ -53,6 +54,7 @@ function Client:update(dt, timeoutSeconds)
 
             if err then
                 print("Recieve error: ".. err)
+                -- TODO: Pass this error somewhere
             else
                 self.onRecieveMessage(line)
             end
@@ -64,12 +66,13 @@ function Client:update(dt, timeoutSeconds)
     end
     ]]
 
-    -- Mark as closed if timed-out
+    -- If timed out, return that if disconnected unnanounced
     if self.seen >= timeoutSeconds then
-        self.close = true
-        print("Client timed out")
-        return
+        return true, false
     end
+
+    -- Return that the client remains connected
+    return false
 end
 
 --#endregion

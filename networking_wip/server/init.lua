@@ -33,8 +33,12 @@ function server.onClientConnect(client)
     end
 end
 
-function server.onClientDisconnect(client)
-    print("Client (" .. tostring(client) .. ") disconnected.")
+function server.onClientDisconnect(client, announced)
+    if announced then
+        print("Client (" .. tostring(client) .. ") disconnected gracefully.")
+    else
+        print("Client (" .. tostring(client) .. ") timed out.")
+    end
 end
 
 
