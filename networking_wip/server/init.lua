@@ -23,6 +23,14 @@ local function getDt()
 end
 --#endregion
 
+
+
+function server.onClientConnect(client)
+    print("New client: " .. tostring(client))
+end
+
+
+
 -- TODO: Warning (or callback?) when client hasnt responded in a configurable amount of time
 while true do
     local dt = getDt()

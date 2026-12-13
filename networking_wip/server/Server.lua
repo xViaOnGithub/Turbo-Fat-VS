@@ -4,7 +4,13 @@ local Client = require("Client")
 local Server = {
     connection = nil, ---@type TCPSocketServer
     clients = {}, ---@type table Clients are stored as keys so they can be easily derefrenced by setting their values to nil
-    timeoutSeconds = 10 ---@type number How long Clients stay connected between messages before they are disconnected by the Server
+    timeoutSeconds = 10, ---@type number How long Clients stay connected between messages before they are disconnected by the Server
+
+    -- Callbacks
+    -- These are public and can/should be overridden
+    -- TODO: Should these be in their own table?
+    -- TODO: Format with Lua Language Server to indicate that these values can be overriden 
+    onClientConnect = function() end, ---@type function Ran when a Client is connected, with the new Client
 }
 Server.__index = Server
 
@@ -43,6 +49,7 @@ function Server:update(dt)
         if newClientConnection then
             local newClient = Client.new(newClientConnection)
             self.clients[newClient] = true
+            self.onClientConnect(newClient)
         else
             if err ~= "timeout" then
                 print("accept error: " .. err)
