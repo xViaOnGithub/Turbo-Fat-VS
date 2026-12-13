@@ -5,6 +5,12 @@ local Client = {
     close = false,      ---@type boolean true to disconnect the client
     connection = nil,   ---@type TCPSocketClient
     seen = 0,           ---@type number How long it has been since the last communication with the client
+
+    -- Callbacks
+    -- These are public and can/should be overridden
+    -- TODO: Should these be in their own table?
+    -- TODO: Format with Lua Language Server to indicate that these values can be overriden 
+    onRecieveMessage = function() end, ---@type function Ran when a message is receieved, with the message
 }
 Client.__index = Client
 
@@ -48,7 +54,7 @@ function Client:update(dt, timeoutSeconds)
             if err then
                 print("Recieve error: ".. err)
             else
-                print("Recieved: " .. line)
+                self.onRecieveMessage(line)
             end
         end
     end

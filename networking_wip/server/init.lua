@@ -27,6 +27,10 @@ end
 
 function server.onClientConnect(client)
     print("New client: " .. tostring(client))
+
+    function client.onRecieveMessage(message)
+        print("Message from client (" .. tostring(client) .. "): " .. tostring(message))
+    end
 end
 
 
