@@ -55,7 +55,7 @@ function Player.new(keybinds)
         end
     })
 
-    -- TODO: Should the function this adds be it's own function in Player?
+    -- TODO: Make a generic function and pass it into here so this same function isnt created again for every Player
     self.game:onPlace(function(eachFullRow, boxMade)
         local opponent = self.opponent
         -- Count how many rows and cells from boxes were cleared
@@ -72,6 +72,7 @@ function Player.new(keybinds)
 
                     -- Send out garbage
                     self.tcp:send("garbage\n")
+                    self.tcp:send("_END\n") -- TODO Make a function for sending messages with this "_END" message at the end
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -166,6 +167,7 @@ function Player:update(dt)
     self.pingTimer = self.pingTimer - dt
     if self.pingTimer <= 0 then
         assert(self.tcp:send("ping\n")) -- TODO: Replace this assert with proper detection of closed connection
+        self.tcp:send("_END\n") -- TODO Make a function for sending messages with this "_END" message at the end
         self.pingTimer = PING_FREQUENCY
     end
 

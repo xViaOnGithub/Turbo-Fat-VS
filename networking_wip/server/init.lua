@@ -28,7 +28,11 @@ end
 function server.onClientConnect(client)
     print("New client: " .. tostring(client))
 
-    function client.onRecieveMessage(message)
+    function client.onRecieveMessage(...)
+        local messages = {...}
+
+        --#region OLD CODE (TODO: Replace with one that sends other params too)
+        local message = messages[1]
         print("Message from client (" .. tostring(client) .. "): " .. tostring(message))
 
         -- TODO: Make this a table of functions that gets looked up

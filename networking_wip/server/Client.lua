@@ -6,13 +6,24 @@ local socket = require("socket")
 local Client = {
     connection = nil,   ---@type TCPSocketClient
     seen = 0,           ---@type number How long it has been since the last communication with the client
-    sendQueue = {},     ---@type tablelib Messages to send to server. For internal use only.
+    sendQueue = nil,     ---@type table Messages to send to server. For internal use only.
 
-    -- Callbacks
+    ---Messages receieved from the client.
+    ---Once the message "_END" is recieved, every message in the table before "_END" is passed into onRecieveMessage() and the table is cleared.
+    ---@type table
+    recieveQueue = nil,
+
+    --#region Callbacks
     -- These are public and can/should be overridden
     -- TODO: Should these be in their own table?
-    -- TODO: Format with Lua Language Server to indicate that these values can be overriden 
-    onRecieveMessage = function() end, ---@type function Ran when a message is receieved, with the message
+    -- TODO: Format with Lua Language Server to indicate that these values can be overriden
+
+    ---Once an "_END" message is recieved, sends every message before it as string parameters 
+    ---@type function
+    ---@param ...? string
+    onRecieveMessage = function(...) end,
+
+    --#endregion
 }
 Client.__index = Client
 
@@ -22,6 +33,8 @@ Client.__index = Client
 function Client.new(connection)
     return setmetatable({
         connection = connection,
+        recieveQueue = {},
+        sendQueue = {},
     }, Client)
 end
 
@@ -45,22 +58,33 @@ function Client:update(dt, timeoutSeconds)
 
     if readable then
         local line, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
+
         if err == "closed" then
             -- Return that Client has announced it's disconnection
             return true, true
+        end
+
+        -- Reset timeout timer
+        self.seen = 0
+
+        if err then
+            print("Recieve error: ".. err)
+            -- TODO: Pass this error somewhere
         else
-            -- Got response from client
+            --#region TODO: Make this it's own private method
+            local recieveQueue = self.recieveQueue
 
-            -- Reset timeout timer
-            -- Should recieving errors still reset this?
-            self.seen = 0
+            if line == "_END" then
+                self.onRecieveMessage(table.unpack(recieveQueue))
 
-            if err then
-                print("Recieve error: ".. err)
-                -- TODO: Pass this error somewhere
+                -- Clear self.recieveQueue
+                for i = 1, #recieveQueue do
+                    recieveQueue[i] = nil
+                end
             else
-                self.onRecieveMessage(line)
+                table.insert(recieveQueue, tostring(line))
             end
+            --#endregion
         end
     end
 
