@@ -1,3 +1,6 @@
+-- TODO: Only one message can be send and one recieved per client per call of server:update(). Should this be configurable?
+
+
 local socket = require("socket")
 local Client = require("Client")
 
@@ -26,8 +29,6 @@ function Server.new(address, port, maxClients, timeoutSeconds)
     -- Create a non-blocking TCP master object with luasocket
     local tcp = assert(socket.bind(address, port, maxClients))
     tcp:settimeout(0)
-
-    -- TODO: Make sure the port is correct
 
     local self = {
         timeoutSeconds = timeoutSeconds,
