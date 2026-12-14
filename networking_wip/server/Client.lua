@@ -1,3 +1,5 @@
+-- TODO: Disconnect if too many packets are sent in a set period of time
+
 local socket = require("socket")
 
 
