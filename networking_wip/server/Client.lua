@@ -4,6 +4,7 @@ local socket = require("socket")
 local Client = {
     connection = nil,   ---@type TCPSocketClient
     seen = 0,           ---@type number How long it has been since the last communication with the client
+    sendQueue = {},     ---@type tablelib Messages to send to server. For internal use only.
 
     -- Callbacks
     -- These are public and can/should be overridden
@@ -61,10 +62,13 @@ function Client:update(dt, timeoutSeconds)
         end
     end
 
-    --[[
     if writable then
+        local sendQueue = self.sendQueue
+        for i = 1, #sendQueue do
+            connection:send(sendQueue[1]) -- TODO: What to do if this errors?
+            table.remove(sendQueue, 1)
+        end
     end
-    ]]
 
     -- If timed out, return that if disconnected unnanounced
     if self.seen >= timeoutSeconds then
@@ -73,6 +77,14 @@ function Client:update(dt, timeoutSeconds)
 
     -- Return that the client remains connected
     return false
+end
+
+--#endregion
+--#region Public Methods
+
+---@param message string
+function Client:send(message)
+    table.insert(self.sendQueue, message .. "\n")
 end
 
 --#endregion

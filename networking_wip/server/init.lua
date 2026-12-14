@@ -30,6 +30,7 @@ function server.onClientConnect(client)
 
     function client.onRecieveMessage(message)
         print("Message from client (" .. tostring(client) .. "): " .. tostring(message))
+        client:send(message)
     end
 end
 
