@@ -108,9 +108,30 @@ end
 --#endregion
 --#region Public Methods
 
----@param message string
-function Client:send(message)
-    table.insert(self.sendQueue, message .. "\n")
+---Sends each parameter together in a message.
+---Note: Each parameter will be converted to a string before sending.
+---@param ... string At least one input required
+function Client:send(...)
+    local sendQueue = self.sendQueue
+    local params = {...}
+
+    -- Error if a empty message is sent
+    if #params == 0 then
+        error("No parameters sent!", 2)
+    end
+
+    for _,v in ipairs(params) do
+        local param = tostring(v)
+
+        -- Error if param is "_END"
+        -- TODO: This needs a better solution that doesn't stop the server. If a client tricks the server into sending "_END", the whole server will stop!
+        if param == "_END" then
+            error("Cannot send reserved string \"_END\"!", 2)
+        end
+        table.insert(sendQueue, param .. "\n")
+    end
+
+    table.insert(sendQueue, "_END\n")
 end
 
 --#endregion
