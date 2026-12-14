@@ -8,6 +8,9 @@ local socket = require("socket")
 local client = socket.tcp()
 local success, errorcode = client:connect(serverName, serverPort)
 
+-- Non-blocking
+client:settimeout(0)
+
 
 ---Blocks for the specified amount of seconds
 ---@param seconds number Should be greater then 0
@@ -24,14 +27,16 @@ if success then
     -- Periodically send messages to server each second
     local i = 0
     while true do
-        sleep(1)
+        sleep(1) -- TODO: Remove this
         client:send(i.."\n")
 
-        --[[
-        local received, err = client:receive()
-        print(tostring(received))
-        print(tostring(err))
-        --]]
+
+        local message, err = client:receive()
+        if message then
+            print("Message from server: " .. message)
+        elseif err ~= "timeout" then
+            error(err)
+        end
 
         i = i + 1
     end
