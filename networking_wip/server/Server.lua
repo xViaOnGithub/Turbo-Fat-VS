@@ -45,7 +45,7 @@ end
 ---This should be ran in a loop.
 ---@param dt number Time since the last call in seconds.
 function Server:update(dt)
-    --#region Attempt to accept clients until it fails
+    -- Accept incoming clients
     while true do
         local newClientConnection, err = self.connection:accept()
         if newClientConnection then
@@ -59,34 +59,27 @@ function Server:update(dt)
             break
         end
     end
-    --#endregion
 
-    --TODO: The next two steps can be combined if a safe iterator that can handle keys being deleted is used
+    -- Update all Clients
+    do
+        -- Create an separate array of client that is safe to iterate
+        local toProcess = {}
+        for client,_ in pairs(self.clients) do
+            table.insert(toProcess, client)
+        end
 
-    --#region Update all clients
-    local timeoutSeconds = self.timeoutSeconds
-    local clientsToDisconnect = {} -- Keys are Clients that are disconnecting, value is a boolean of whether the disconnection was announced (TODO: use ---@ to properly document this)
+        -- Update each Client, derefrence on disconnect
+        for _,client in pairs(toProcess) do
+            local disconnect, disconnectWasAnnounced = client:update(dt, self.timeoutSeconds)
 
-    for client,_ in pairs(self.clients) do
-        local disconnect, disconnectWasAnnounced = client:update(dt, timeoutSeconds)
-
-        if disconnect then
-            clientsToDisconnect[client] = disconnectWasAnnounced
+            -- Dereference disconnecting Clients from self.clients
+            if disconnect then
+                client.connection:close()
+                self.onClientDisconnect(client, disconnectWasAnnounced)
+                self.clients[client] = nil
+            end
         end
     end
-    --#endregion
-
-    --#region Clean up closed clients
-    for client,announced in pairs(clientsToDisconnect) do
-        client.connection:close()
-        self.onClientDisconnect(client, announced)
-        self.clients[client] = nil -- Dereference this Client
-    end
-
-    -- Remove Client references from clientsToDisconnect
-    clientsToDisconnect = nil
-    --#endregion
-
 end
 
 --#endregion
