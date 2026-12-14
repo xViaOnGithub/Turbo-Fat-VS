@@ -1,6 +1,8 @@
 -- Player class
 -- Holds it's own puzzle gamestate and controls
 
+local socket = require("socket")
+
 local LuaFat = require("lib.luafat")
 -- Data
 local pieceData = require("piece_data")
@@ -11,6 +13,7 @@ Player.__index = Player
 
 
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
+local PING_FREQUENCY = 0.1 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
 
 
 
@@ -29,6 +32,16 @@ function Player.new(keybinds)
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
+
+
+    --#region Experimental networking stuff
+    -- TCP connection to server
+    -- TODO: Move this to it's own file or something (Maybe it could be contained in a object?)
+    self.tcp = assert(socket.connect("127.0.0.1", 40000))
+    self.tcp:settimeout(0) -- Non-blocking
+
+    self.pingTimer = PING_FREQUENCY
+    --#endregion
 
 
     -- TODO: How can the default keybinds and input parser be combined? Should they be?
@@ -122,6 +135,7 @@ function Player.new(keybinds)
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
+        -- self.tcp:send("top out\n")
 
         -- Reset combo
         self.combo = 0
@@ -145,6 +159,17 @@ function Player:update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
     })--]]
+
+    --#region Experimental networking stuff
+
+    -- Keep connection alive with regular pings
+    self.pingTimer = self.pingTimer - dt
+    if self.pingTimer <= 0 then
+        assert(self.tcp:send("ping\n")) -- TODO: Replace this assert with proper detection of closed connection
+        self.pingTimer = PING_FREQUENCY
+    end
+
+    --#endregion
 end
 
 
