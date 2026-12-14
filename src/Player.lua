@@ -70,8 +70,8 @@ function Player.new(keybinds)
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
 
-                    -- Spawn a cell of garbage in this column in the other player's board directly (PLACEHOLDER for a middleman script)
-                    opponent.game:queueGarbage(column)
+                    -- Send out garbage
+                    self.tcp:send("garbage\n")
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -169,6 +169,18 @@ function Player:update(dt)
         self.pingTimer = PING_FREQUENCY
     end
 
+    do
+        local message, err = self.tcp:receive()
+
+        if message then
+            if message == "garbage" then
+                self.game:queueGarbage(math.random(9))
+            end
+        elseif err ~= "timeout" then
+            -- TODO: Proper error message and server disconnection handling
+            error(err)
+        end
+    end
     --#endregion
 end
 

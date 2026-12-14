@@ -30,7 +30,13 @@ function server.onClientConnect(client)
 
     function client.onRecieveMessage(message)
         print("Message from client (" .. tostring(client) .. "): " .. tostring(message))
-        client:send(message)
+
+        -- TODO: Make this a table of functions that gets looked up
+        if message == "garbage" then
+            client:send("garbage")
+        else
+            print("Message \"" .. message .. "\" doesn't have a function attached!")
+        end
     end
 end
 
