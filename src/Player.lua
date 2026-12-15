@@ -191,6 +191,7 @@ end
 
 
 
+--#region Draw
 
 -- TODO: All of this flavor color stuff is a PLACEHOLDER for flavor objects that will be assigned color metadata outside of the LuaFat module
 local fallbackColor = {1, 0, 1}  -- Magenta
@@ -389,6 +390,7 @@ function Player:draw(x, y)
     love.graphics.draw(self.canvas, x, y)
 end
 
+--#endregion
 
 
 return Player
