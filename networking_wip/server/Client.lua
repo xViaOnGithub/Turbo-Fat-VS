@@ -1,7 +1,7 @@
 -- TODO: Disconnect if too many packets are sent in a set period of time
 
 local socket = require("socket")
-
+local newReceiveMessageHandler = require("newRecieveMessageHandler")
 
 local Client = {
     connection = nil,   ---@type TCPSocketClient
@@ -31,31 +31,6 @@ Client.__index = Client
 
 --#region Private functions
 
----
----
-local function handleReceived(client)
-    local receieved = {}
-    local complete = false
-    while true do
-        -- Wait for the next call.
-        -- Return the table of all previous messages if the last message was "_END"
-        local newMessage = tostring(coroutine.yield((complete and receieved) or nil))
-
-        -- If the message was completed during the last call, start a new table
-        if complete then
-            receieved = {}
-        end
-
-        -- Check if this message completes it
-        complete = newMessage == "_END"
-
-        -- If the message is not complete yet, 
-        if not complete then
-            table.insert(receieved, newMessage)
-        end
-    end
-end
-
 function Client.new(connection)
     local self = setmetatable({
         connection = connection,
@@ -63,7 +38,7 @@ function Client.new(connection)
     }, Client)
 
     --#region
-    self.receiveHandler = coroutine.wrap(handleReceived)
+    self.receiveHandler = newReceiveMessageHandler()
     self:receiveHandler() -- Initialize
     --#endregion
 

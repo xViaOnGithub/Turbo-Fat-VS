@@ -7,6 +7,10 @@ local LuaFat = require("lib.luafat")
 -- Data
 local pieceData = require("piece_data")
 
+local newReceiveMessageHandler = require("networking_wip.server.newRecieveMessageHandler") -- TODO: Where should this script actually go? Should it go in a utils file with pulse (which should also be converted to a coroutine function)?
+
+
+
 
 local Player = {}
 Player.__index = Player
@@ -41,6 +45,8 @@ function Player.new(keybinds)
     self.tcp:settimeout(0) -- Non-blocking
 
     self.pingTimer = PING_FREQUENCY
+
+    self.receiveHandler = newReceiveMessageHandler()
     --#endregion
 
 
@@ -176,9 +182,18 @@ function Player:update(dt)
         local message, err = self.tcp:receive()
 
         if message then
-            if message == "garbage" then
-                self.game:queueGarbage(math.random(9))
+            local fullMessage = self.receiveHandler(message)
+
+            --#region TODO: This part is also used in the only other spot where the recieve handler is used i nthe project (the server). Should this be part of the required script?
+            if fullMessage then
+                local netFunction = self.networkCallbacks[fullMessage[1]] -- The first string is the key for the callback
+                table.remove(fullMessage, 1) -- The rest of the table is used as parameters
+
+                if netFunction then
+                    netFunction(self, unpack(fullMessage))
+                end
             end
+            --#endregion
         elseif err ~= "timeout" then
             -- TODO: Proper error message and server disconnection handling
             error(err)
@@ -188,6 +203,11 @@ function Player:update(dt)
 end
 
 
+Player.networkCallbacks = {
+    garbage = function (self, column)
+        self.game:queueGarbage(tonumber(column))
+    end
+}
 
 
 

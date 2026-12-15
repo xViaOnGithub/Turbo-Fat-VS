@@ -33,8 +33,8 @@ function server.onClientConnect(client)
 
         -- TODO: Make this a table of functions that gets looked up
         if message == "garbage" then
-            -- TODO: Send to specific column 
-            client:send("garbage")
+            -- TODO: Send to coorect column 
+            client:send("garbage", 1)
         else
             print("Message \"" .. message .. "\" doesn't have a function attached!")
         end
