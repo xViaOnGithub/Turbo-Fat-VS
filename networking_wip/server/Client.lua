@@ -8,10 +8,11 @@ local Client = {
     seen = 0,           ---@type number How long it has been since the last communication with the client
     sendQueue = nil,     ---@type table Messages to send to server. For internal use only.
 
-    ---Messages receieved from the client.
-    ---Once the message "_END" is recieved, every message in the table before "_END" is passed into onRecieveMessage() and the table is cleared.
-    ---@type table
-    recieveQueue = nil,
+    ---Called with new messages as they are recieved.
+    ---Messages are converted to strings.
+    ---Once the message "_END" is recieved, a table of every message it is returned.
+    ---@type function
+    receiveHandler = nil,
 
     --#region Callbacks
     -- These are public and can/should be overridden
@@ -30,12 +31,43 @@ Client.__index = Client
 
 --#region Private functions
 
+---
+---
+local function handleReceived(client)
+    local receieved = {}
+    local complete = false
+    while true do
+        -- Wait for the next call.
+        -- Return the table of all previous messages if the last message was "_END"
+        local newMessage = tostring(coroutine.yield((complete and receieved) or nil))
+
+        -- If the message was completed during the last call, start a new table
+        if complete then
+            receieved = {}
+        end
+
+        -- Check if this message completes it
+        complete = newMessage == "_END"
+
+        -- If the message is not complete yet, 
+        if not complete then
+            table.insert(receieved, newMessage)
+        end
+    end
+end
+
 function Client.new(connection)
-    return setmetatable({
+    local self = setmetatable({
         connection = connection,
-        recieveQueue = {},
         sendQueue = {},
     }, Client)
+
+    --#region
+    self.receiveHandler = coroutine.wrap(handleReceived)
+    self:receiveHandler() -- Initialize
+    --#endregion
+
+    return self
 end
 
 --#endregion
@@ -57,7 +89,7 @@ function Client:update(dt, timeoutSeconds)
     writable = #writable > 0
 
     if readable then
-        local line, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
+        local message, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
 
         if err == "closed" then
             -- Return that Client has announced it's disconnection
@@ -71,20 +103,11 @@ function Client:update(dt, timeoutSeconds)
             print("Recieve error: ".. err)
             -- TODO: Pass this error somewhere
         else
-            --#region TODO: Make this it's own private method
-            local recieveQueue = self.recieveQueue
+            local completedMessage = self.receiveHandler(message)
 
-            if line == "_END" then
-                self.onRecieveMessage(table.unpack(recieveQueue))
-
-                -- Clear self.recieveQueue
-                for i = 1, #recieveQueue do
-                    recieveQueue[i] = nil
-                end
-            else
-                table.insert(recieveQueue, tostring(line))
+            if completedMessage then
+                self.onRecieveMessage(table.unpack(completedMessage))
             end
-            --#endregion
         end
     end
 

@@ -28,15 +28,12 @@ end
 function server.onClientConnect(client)
     print("New client: " .. tostring(client))
 
-    function client.onRecieveMessage(...)
-        local messages = {...}
-
-        --#region OLD CODE (TODO: Replace with one that sends other params too)
-        local message = messages[1]
-        print("Message from client (" .. tostring(client) .. "): " .. tostring(message))
+    function client.onRecieveMessage(message, ...)
+        local params = {...}
 
         -- TODO: Make this a table of functions that gets looked up
         if message == "garbage" then
+            -- TODO: Send to specific column 
             client:send("garbage")
         else
             print("Message \"" .. message .. "\" doesn't have a function attached!")

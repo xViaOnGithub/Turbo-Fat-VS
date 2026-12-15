@@ -13,7 +13,7 @@ Player.__index = Player
 
 
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
-local PING_FREQUENCY = 0.1 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
+local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
 
 
 
@@ -72,6 +72,7 @@ function Player.new(keybinds)
 
                     -- Send out garbage
                     self.tcp:send("garbage\n")
+                    self.tcp:send(tostring(column) .. "\n")
                     self.tcp:send("_END\n") -- TODO Make a function for sending messages with this "_END" message at the end
                 end
 
