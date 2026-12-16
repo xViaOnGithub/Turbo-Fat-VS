@@ -7,7 +7,7 @@ local LuaFat = require("lib.luafat")
 -- Data
 local pieceData = require("piece_data")
 
-local Client = require("networking_wip.server.Client") -- TODO: Where should this script actually go?
+local Client = require("lib.network.Client") -- TODO: Temporary, should require the module itself instead
 
 
 
