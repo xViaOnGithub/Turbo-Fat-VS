@@ -4,10 +4,10 @@
 local socket = require("socket")
 
 local LuaFat = require("lib.luafat")
+local network = require("lib.network")
 -- Data
 local pieceData = require("piece_data")
 
-local Client = require("lib.network.Client") -- TODO: Temporary, should require the module itself instead
 
 
 
@@ -40,7 +40,7 @@ function Player.new(keybinds)
 
     --#region Experimental networking stuff
     -- TCP connection to server
-    self.connection = assert(Client.new("connect", "127.0.0.1", 40000))
+    self.connection = assert(network.newClient("connect", "127.0.0.1", 40000))
     self.pingTimer = PING_FREQUENCY
 
     -- TODO: Use a generic (or maybe a lookup?) function 

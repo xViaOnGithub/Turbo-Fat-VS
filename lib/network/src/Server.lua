@@ -2,7 +2,7 @@
 
 
 local socket = require("socket")
-local Client = require("Client")
+local Client = require("lib.network.src.Client")
 
 local Server = {
     connection = nil, ---@type TCPSocketServer

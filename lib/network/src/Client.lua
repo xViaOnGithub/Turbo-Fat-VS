@@ -2,7 +2,7 @@
 -- TODO: Send keepalive messages in Client:update()
 
 local socket = require("socket")
-local newReceiveMessageHandler = require("newRecieveMessageHandler") -- This path is from the game path, TODO Server needs to be in the main directory too!
+local newReceiveMessageHandler = require("lib.network.src.newRecieveMessageHandler") -- TODO: This script is only required here. Should it just be moved to this file?
 
 local Client = {
     connection = nil,   ---@type TCPSocketClient
