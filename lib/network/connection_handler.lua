@@ -1,15 +1,11 @@
-local socket = require("socket")
-local Server = require("Server")
+local Server = require("lib.network.Server")
+local Client = require("lib.network.Client")
 
-------------------------
--- Returned Functions --
-------------------------
-local T = {}
 
--- TODO: Replace with a factory for Server objects
--- TODO: Param syntax comments
-function T.initServer(address, port, maxClients, timeoutSeconds)
-    return Server.new(address, port, maxClients, timeoutSeconds)
-end
+local T = {
+    newServer = Server.new,
+    newClient = Client.new
+}
+
 
 return T

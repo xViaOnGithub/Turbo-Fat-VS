@@ -8,7 +8,7 @@ MAX_CLIENTS = tonumber(MAX_CLIENTS) or 1
 CLIENT_TIMEOUT_SECONDS = tonumber(CLIENT_TIMEOUT_SECONDS) or 10
 --#endregion
 
-local server = connection_handler.initServer(ADDRESS, PORT, MAX_CLIENTS, CLIENT_TIMEOUT_SECONDS)
+local server = connection_handler.newServer(ADDRESS, PORT, MAX_CLIENTS, CLIENT_TIMEOUT_SECONDS)
 
 --#region Delta time function
 local lastClock
