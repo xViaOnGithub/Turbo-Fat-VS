@@ -47,15 +47,13 @@ end
 function Server:update(dt)
     -- Accept incoming clients
     while true do
-        local newClientConnection, err = self.connection:accept()
-        if newClientConnection then
-            local newClient = Client.new(newClientConnection)
+        local newClient, err = Client.new("accept", self.connection)
+
+        if newClient then
             self.clients[newClient] = true
             self.onClientConnect(newClient)
         else
-            if err ~= "timeout" then
-                print("accept error: " .. err)
-            end
+            -- TODO: Print errors that arent "timeout"
             break
         end
     end

@@ -31,11 +31,32 @@ Client.__index = Client
 
 --#region Private functions
 
-function Client.new(connection)
+function Client.new(mode, ...)
     local self = setmetatable({
-        connection = connection,
         sendQueue = {},
     }, Client)
+
+    --#region create tcp connection
+    do
+        local connection, err
+
+        if mode == "accept" then
+            local params = {...}
+            connection, err = params[1]:accept()
+        elseif mode == "connect" then
+            connection, err = socket.connect(...)
+        else
+            error("Unknown mode \"" .. tostring(mode) .. "\".", 2)
+        end
+
+        if not connection then
+            return nil, err
+        end
+
+        connection:settimeout(0) -- Non-blocking
+        self.connection = connection
+    end
+    --#endregion
 
     --#region
     self.receiveHandler = newReceiveMessageHandler()
