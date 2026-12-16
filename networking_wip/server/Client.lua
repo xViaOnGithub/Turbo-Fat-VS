@@ -1,4 +1,5 @@
--- TODO: Disconnect if too many packets are sent in a set period of time
+-- TODO: Disconnect if too many packets are sent in a set period of time on the server
+-- TODO: Send keepalive messages in Client:update()
 
 local socket = require("socket")
 local newReceiveMessageHandler = require("newRecieveMessageHandler")
@@ -143,7 +144,7 @@ function Client:send(...)
         local param = tostring(v)
 
         -- Error if param is "_END"
-        -- TODO: This needs a better solution that doesn't stop the server. If a client tricks the server into sending "_END", the whole server will stop!
+        -- TODO: This needs a better solution that doesn't stop the programs. If a client tricks the server into sending "_END" (or vise versa), the whole script will stop!
         if param == "_END" then
             error("Cannot send reserved string \"_END\"!", 2)
         end

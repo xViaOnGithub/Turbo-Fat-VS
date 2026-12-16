@@ -7,7 +7,7 @@ local LuaFat = require("lib.luafat")
 -- Data
 local pieceData = require("piece_data")
 
-local newReceiveMessageHandler = require("networking_wip.server.newRecieveMessageHandler") -- TODO: Where should this script actually go? Should it go in a utils file with pulse (which should also be converted to a coroutine function)?
+local Client = require("networking_wip.server.Client") -- TODO: Where should this script actually go?
 
 
 
@@ -40,13 +40,20 @@ function Player.new(keybinds)
 
     --#region Experimental networking stuff
     -- TCP connection to server
-    -- TODO: Move this to it's own file or something (Maybe it could be contained in a object?)
-    self.tcp = assert(socket.connect("127.0.0.1", 40000))
-    self.tcp:settimeout(0) -- Non-blocking
-
+    self.connection = assert(Client.new("connect", "127.0.0.1", 40000))
     self.pingTimer = PING_FREQUENCY
 
-    self.receiveHandler = newReceiveMessageHandler()
+    -- TODO: Use a generic (or maybe a lookup?) function 
+    self.connection.onRecieveMessage = function(...)
+        local params = {...}
+        local functionKey = params[1] -- The first param is used to determine what function to run
+        table.remove(params, 1) -- The remaining params are passed into the function
+
+        if functionKey == "garbage" then
+            local column = params[1]
+            self.game:queueGarbage(tonumber(column))
+        end
+    end
     --#endregion
 
 
@@ -77,9 +84,7 @@ function Player.new(keybinds)
                     boxCellsCleared = boxCellsCleared + 1
 
                     -- Send out garbage
-                    self.tcp:send("garbage\n")
-                    self.tcp:send(tostring(column) .. "\n")
-                    self.tcp:send("_END\n") -- TODO Make a function for sending messages with this "_END" message at the end
+                    self.connection:send("garbage", column)
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -143,7 +148,7 @@ function Player.new(keybinds)
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
-        -- self.tcp:send("top out\n")
+        -- self.tcp:send("top out")
 
         -- Reset combo
         self.combo = 0
@@ -171,13 +176,14 @@ function Player:update(dt)
     --#region Experimental networking stuff
 
     -- Keep connection alive with regular pings
+    -- TODO: Move this to the Client object, and make it automatic (with two fields, how often to send keepalives and how often they need to be recieved)
     self.pingTimer = self.pingTimer - dt
     if self.pingTimer <= 0 then
-        assert(self.tcp:send("ping\n")) -- TODO: Replace this assert with proper detection of closed connection
-        self.tcp:send("_END\n") -- TODO Make a function for sending messages with this "_END" message at the end
+        self.connection:send("ping")
         self.pingTimer = PING_FREQUENCY
     end
 
+    --[[
     do
         local message, err = self.tcp:receive()
 
@@ -186,7 +192,7 @@ function Player:update(dt)
 
             --#region TODO: This part is also used in the only other spot where the recieve handler is used i nthe project (the server). Should this be part of the required script?
             if fullMessage then
-                local netFunction = self.networkCallbacks[fullMessage[1]] -- The first string is the key for the callback
+                local netFunction = self.networkCallbacks[fullMessage[1] ] -- The first string is the key for the callback
                 table.remove(fullMessage, 1) -- The rest of the table is used as parameters
 
                 if netFunction then
@@ -199,15 +205,10 @@ function Player:update(dt)
             error(err)
         end
     end
+    --]]
+
     --#endregion
 end
-
-
-Player.networkCallbacks = {
-    garbage = function (self, column)
-        self.game:queueGarbage(tonumber(column))
-    end
-}
 
 
 
