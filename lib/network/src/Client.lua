@@ -4,6 +4,8 @@
 local socket = require("socket")
 local newReceiveMessageHandler = require("lib.network.src.newRecieveMessageHandler") -- TODO: This script is only required here. Should it just be moved to this file?
 
+local unpack = table.unpack or unpack -- Different versions of Lua use different references for this function 
+
 local Client = {
     connection = nil,   ---@type TCPSocketClient
     seen = 0,           ---@type number How long it has been since the last communication with the client
@@ -103,7 +105,7 @@ function Client:update(dt, timeoutSeconds)
             local completedMessage = self.receiveHandler(message)
 
             if completedMessage then
-                self.onRecieveMessage(table.unpack(completedMessage))
+                self.onRecieveMessage(unpack(completedMessage))
             end
         end
     end
