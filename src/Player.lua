@@ -174,6 +174,7 @@ function Player:update(dt)
     })--]]
 
     --#region Experimental networking stuff
+    self.connection:update(dt, 10) -- TODO: Move the timeout (constant 10) to config in Client class
 
     -- Keep connection alive with regular pings
     -- TODO: Move this to the Client object, and make it automatic (with two fields, how often to send keepalives and how often they need to be recieved)
