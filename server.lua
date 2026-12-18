@@ -33,8 +33,12 @@ function server.onClientConnect(client)
 
         -- TODO: Make this a table of functions that gets looked up
         if message == "garbage" then
-            -- Send garbage back in the same column
-            client:send("garbage", params[1])
+            for otherClient in pairs(server.clients) do -- TODO: Don't use server.clients directly, make an iterator
+                if otherClient ~= client then
+                    -- Send garbage back in the same column
+                    otherClient:send("garbage", params[1])
+                end
+            end
         else
             print("Message \"" .. message .. "\" doesn't have a function attached!")
         end
