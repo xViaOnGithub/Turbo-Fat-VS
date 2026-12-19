@@ -1,8 +1,6 @@
 -- Player class
 -- Holds it's own puzzle gamestate and controls
 
-local socket = require("socket")
-
 local LuaFat = require("lib.luafat")
 local network = require("lib.network")
 -- Data
