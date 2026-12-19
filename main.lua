@@ -32,6 +32,16 @@ function love.load()
         -- instantDrop = "c",
         lock = "up"
     }))
+    table.insert(players, Player.new({
+        left = "left",
+        right = "right",
+        rotate = "x",
+        rotateReverse = "z",
+        -- rotateFlip = "f",
+        softDrop = "down",
+        -- instantDrop = "c",
+        lock = "up"
+    }))
 
     --- PLACEHOLDER for a script that acts as a middleman between attacks
     players[1].opponent = players[2]
