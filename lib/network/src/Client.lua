@@ -127,7 +127,7 @@ function Client:disconnect()
 end
 
 ---@param dt number
----@return boolean disconnected "If the connection was disconnected"
+---@return boolean connected "false if the connection was disconnected"
 ---@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
 function Client:update(dt)
     local connection = self.connection
@@ -147,7 +147,7 @@ function Client:update(dt)
         -- Return and close connection if other sides announced it's disconnection
         if err == "closed" then
             self:disconnect()
-            return true, true -- Disconnected gracefully
+            return false, true -- Disconnected gracefully
         end
 
         -- Reset timeout timer
@@ -181,7 +181,7 @@ function Client:update(dt)
 
             if err and err ~= "timeout" then -- NOTE: THIS INCLUDES PARTIALLY SENT MESSAGES
                 self:disconnect()
-                return true, true -- Disconnected gracefully(...?)
+                return false, true -- Disconnected gracefully(...?)
             end
         end
 
@@ -194,10 +194,10 @@ function Client:update(dt)
     -- Timeout
     if timeout("check") then
         self:disconnect()
-        return true, false -- Disconnected unannounced
+        return false, false -- Disconnected unannounced
     end
 
-    return false -- Still connected
+    return true -- Still connected
 end
 
 --#endregion

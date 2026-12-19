@@ -66,10 +66,10 @@ function Server:update(dt)
 
         -- Update each Client, derefrence on disconnect
         for _,client in pairs(toProcess) do
-            local disconnect, disconnectWasAnnounced = client:update(dt)
+            local connected, disconnectWasAnnounced = client:update(dt)
 
             -- Dereference disconnecting Clients from self.clients
-            if disconnect then
+            if not connected then
                 client.connection:close()
                 self.onClientDisconnect(client, disconnectWasAnnounced)
                 self.clients[client] = nil

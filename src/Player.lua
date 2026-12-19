@@ -177,8 +177,7 @@ function Player:update(dt)
 
     --#region Experimental networking stuff
 
-    -- TODO: Change update() to return true when connected so assert can be used
-    self.connection:update(dt)
+    assert(self.connection:update(dt))
     --#endregion
 end
 
