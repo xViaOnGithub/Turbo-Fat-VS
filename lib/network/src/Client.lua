@@ -33,7 +33,7 @@ local Client = {
     ---@param ...? string
     onRecieveMessage = function(...) end,
 
-    onDisconnect = function() end,
+    onDisconnect = function(announced) end,
 
     --#endregion
 }
@@ -119,6 +119,13 @@ end
 --#endregion
 --#region Private Methods
 
+-- TODO: Disconnect reason/gracefulness/some other way to tell if it was a timeout or error or was closed properly
+-- TODO: Maybe this could also have a public version?
+function Client:disconnect()
+    self.connection:close()
+    self.onDisconnect()
+end
+
 ---@param dt number
 ---@return boolean disconnected "If the connection was disconnected"
 ---@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
@@ -139,7 +146,7 @@ function Client:update(dt)
 
         -- Return and close connection if other sides announced it's disconnection
         if err == "closed" then
-            connection:close()
+            self:disconnect()
             return true, true -- Disconnected gracefully
         end
 
@@ -173,7 +180,7 @@ function Client:update(dt)
             communicated = success or communicated
 
             if err and err ~= "timeout" then -- NOTE: THIS INCLUDES PARTIALLY SENT MESSAGES
-                connection:close()
+                self:disconnect()
                 return true, true -- Disconnected gracefully(...?)
             end
         end
@@ -186,7 +193,7 @@ function Client:update(dt)
 
     -- Timeout
     if timeout("check") then
-        connection:close()
+        self:disconnect()
         return true, false -- Disconnected unannounced
     end
 

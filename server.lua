@@ -43,13 +43,17 @@ function server.onClientConnect(client)
             print("Message \"" .. message .. "\" doesn't have a function attached!")
         end
     end
-end
 
-function server.onClientDisconnect(client, announced)
-    if announced then
-        print("Client (" .. tostring(client) .. ") disconnected gracefully.")
-    else
-        print("Client (" .. tostring(client) .. ") timed out.")
+    function client.onDisconnect()
+        print("Client (" .. tostring(client) .. ") disconnected.")
+
+        --[[
+        if announced then
+            print("Client (" .. tostring(client) .. ") disconnected gracefully.")
+        else
+            print("Client (" .. tostring(client) .. ") timed out.")
+        end
+        ]]
     end
 end
 

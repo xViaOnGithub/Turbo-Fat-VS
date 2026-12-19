@@ -54,6 +54,8 @@ function Player.new(keybinds)
             self.game:queueGarbage(tonumber(column))
         end
     end
+
+    self.connection.onDisconnect = function() error("disconnected") end -- Error on disconnect
     --#endregion
 
 
@@ -176,8 +178,7 @@ function Player:update(dt)
     --#region Experimental networking stuff
 
     -- TODO: Change update() to return true when connected so assert can be used
-    local disconnected = self.connection:update(dt)
-    if disconnected then error("disconnected") end
+    self.connection:update(dt)
     --#endregion
 end
 
