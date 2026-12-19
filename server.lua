@@ -24,25 +24,26 @@ end
 --#endregion
 
 
+local clientCallbacks = {
+    garbage = function(client, column)
+        for otherClient in pairs(server.clients) do -- TODO: Don't use server.clients directly, make an iterator
+            if otherClient ~= client then
+                -- Send garbage back in the same column
+                otherClient:send("garbage", column)
+            end
+        end
+    end
+}
 
 function server.onClientConnect(client)
     local clientString = tostring(client) -- Used in logs
     print("New client: " .. clientString)
 
-    function client.onRecieveMessage(message, ...)
-        local params = {...}
-        print("Recieved message \"" .. message .. "\"  from client (" ..clientString .. ") with " .. tostring(#params) .. " parameters.")
-        
-        -- TODO: Make this a table of functions that gets looked up
-        if message == "garbage" then
-            for otherClient in pairs(server.clients) do -- TODO: Don't use server.clients directly, make an iterator
-                if otherClient ~= client then
-                    -- Send garbage back in the same column
-                    otherClient:send("garbage", params[1])
-                end
-            end
-        else
-            print("Message \"" .. message .. "\" from client (" .. clientString .. ") doesn't have a function attached!")
+    function client.onRecieveMessage(message, ...) -- TODO: What if message is empty?
+        print("Recieved message \"" .. message .. "\"  from client (" ..clientString .. ") with " .. tostring(#{...}) .. " parameters.")
+
+        if clientCallbacks[message] then
+            clientCallbacks[message](client, ...)
         end
     end
 
