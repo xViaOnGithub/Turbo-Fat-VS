@@ -12,6 +12,8 @@ local Client = {
     connection = nil,   ---@type TCPSocketClient
     seen = 0,           ---@type number How long it has been since the last communication with the client
     sendQueue = nil,     ---@type table Messages to send to server. For internal use only.
+    timeout = 10,       ---@type number How many seconds between communications can pass before the connection is automaically closed.
+    -- timeoutRefresh = 0,  ---@type number How many secodns between communications can pass before a message is sent to keep the connection alive. Should be greater that `timeout`
 
     ---Called with new messages as they are recieved.
     ---Messages are converted to strings.
@@ -38,6 +40,7 @@ Client.__index = Client
 
 --#region Private functions
 
+-- TODO: Make timeout and (TODO:) timeoutRefresh configurable
 function Client.new(mode, ...)
     local self = setmetatable({
         sendQueue = {},
@@ -77,10 +80,9 @@ end
 --#region Private Methods
 
 ---@param dt number
----@param timeoutSeconds number
 ---@return boolean disconnected "If the connection was disconnected"
 ---@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
-function Client:update(dt, timeoutSeconds)
+function Client:update(dt)
     local connection = self.connection
 
     -- Increase the timeout timer
@@ -124,7 +126,7 @@ function Client:update(dt, timeoutSeconds)
     end
 
     -- Timeout
-    if self.seen >= timeoutSeconds then
+    if self.seen >= self.timeout then
         connection:close()
         return true, false -- Disconnected unannounced
     end

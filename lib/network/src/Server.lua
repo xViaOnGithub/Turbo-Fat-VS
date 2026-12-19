@@ -23,15 +23,13 @@ Server.__index = Server
 ---@param address string
 ---@param port integer
 ---@param maxClients? integer Max amount of clients that can be connected at once
----@param timeoutSeconds? integer How long a client can wait between sending messages before it is disconnected
 ---@return TCPSocketServer
-function Server.new(address, port, maxClients, timeoutSeconds)
+function Server.new(address, port, maxClients)
     -- Create a non-blocking TCP master object with luasocket
     local tcp = assert(socket.bind(address, port, maxClients))
     tcp:settimeout(0)
 
     local self = {
-        timeoutSeconds = timeoutSeconds,
         connection = tcp
     }
     setmetatable(self, Server)
@@ -68,7 +66,7 @@ function Server:update(dt)
 
         -- Update each Client, derefrence on disconnect
         for _,client in pairs(toProcess) do
-            local disconnect, disconnectWasAnnounced = client:update(dt, self.timeoutSeconds)
+            local disconnect, disconnectWasAnnounced = client:update(dt)
 
             -- Dereference disconnecting Clients from self.clients
             if disconnect then

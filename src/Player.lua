@@ -176,7 +176,7 @@ function Player:update(dt)
     --#region Experimental networking stuff
 
     -- TODO: Change update() to return true when connected so assert can be used
-    local disconnected = self.connection:update(dt, 10) -- TODO: Move the timeout (constant 10) to config in Client class
+    local disconnected = self.connection:update(dt)
     if disconnected then error("disconnected") end
 
     -- Keep connection alive with regular pings
