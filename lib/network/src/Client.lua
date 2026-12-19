@@ -1,5 +1,7 @@
 -- TODO: Disconnect if too many packets are sent in a set period of time on the server
 -- TODO: Send keepalive messages in Client:update()
+-- TODO: Make Client:update() public (it's already being treated as so in Player), move Server logic to Client where possible
+-- TODO: Add an error in Client:send and close connection if connection:send() returns nil "closed"
 
 local socket = require("socket")
 local newReceiveMessageHandler = require("lib.network.src.newRecieveMessageHandler") -- TODO: This script is only required here. Should it just be moved to this file?
@@ -26,6 +28,8 @@ local Client = {
     ---@type function
     ---@param ...? string
     onRecieveMessage = function(...) end,
+
+    onDisconnect = function() end,
 
     --#endregion
 }
@@ -74,8 +78,8 @@ end
 
 ---@param dt number
 ---@param timeoutSeconds number
----@return boolean "Whether to disconnect the client"
----@return boolean? "If the disconnection was announced by the client. nil if the client is not being disconnected."
+---@return boolean disconnected "If the connection was disconnected"
+---@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
 function Client:update(dt, timeoutSeconds)
     local connection = self.connection
 
@@ -90,9 +94,10 @@ function Client:update(dt, timeoutSeconds)
     if readable then
         local message, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
 
+        -- Return and close connection if other sides announced it's disconnection
         if err == "closed" then
-            -- Return that Client has announced it's disconnection
-            return true, true
+            connection:close()
+            return true, true -- Disconnected gracefully
         end
 
         -- Reset timeout timer
@@ -118,13 +123,13 @@ function Client:update(dt, timeoutSeconds)
         end
     end
 
-    -- If timed out, return that if disconnected unnanounced
+    -- Timeout
     if self.seen >= timeoutSeconds then
-        return true, false
+        connection:close()
+        return true, false -- Disconnected unannounced
     end
 
-    -- Return that the client remains connected
-    return false
+    return false -- Still connected
 end
 
 --#endregion
