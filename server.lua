@@ -60,8 +60,6 @@ function server.onClientConnect(client)
     end
 end
 
-
--- TODO: Warning (or callback?) when client hasnt responded in a configurable amount of time
 while true do
     local dt = getDt()
     server:update(dt)
