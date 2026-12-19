@@ -52,6 +52,9 @@ function Player.new(keybinds)
         if functionKey == "garbage" then
             local column = params[1]
             self.game:queueGarbage(tonumber(column))
+        elseif functionKey == "attack" then
+            self.hp = self.hp - params[1]
+            -- TODO: Do something when HP reaches 0
         end
     end
 
@@ -72,7 +75,8 @@ function Player.new(keybinds)
 
     -- TODO: Make a generic function and pass it into here so this same function isnt created again for every Player
     self.game:onPlace(function(eachFullRow, boxMade)
-        local opponent = self.opponent
+        local connection = self.connection
+
         -- Count how many rows and cells from boxes were cleared
         local rowsCleared = 0
         local boxCellsCleared = 0
@@ -86,7 +90,7 @@ function Player.new(keybinds)
                     boxCellsCleared = boxCellsCleared + 1
 
                     -- Send out garbage
-                    self.connection:send("garbage", column)
+                    connection:send("garbage", column)
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -121,11 +125,13 @@ function Player.new(keybinds)
                 end
 
 
-                -- Reduce opponent's hp directly (PLACEHOLDER for a middleman script)
+                -- Send out attacks for each box in row
+                -- TODO: This makes assumptions that a row will always can 3 or 4 cells of any box. This system should generally just be replaced with star seeds.
+                local attackStrength = count - 2
                 if box == "cake" then
-                    opponent.hp = opponent.hp + ((count-2)*-1)
+                    connection:send("attack", attackStrength)
                 elseif box == "snack" then
-                    opponent.hp = opponent.hp + ((count-2)*-2)
+                    connection:send("attack", attackStrength * 2)
                 end
             end
         end

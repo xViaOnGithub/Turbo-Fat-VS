@@ -42,10 +42,6 @@ function love.load()
         -- instantDrop = "c",
         lock = "up"
     }))
-
-    --- PLACEHOLDER for a script that acts as a middleman between attacks
-    players[1].opponent = players[2]
-    players[2].opponent = players[1]
 end
 
 

@@ -32,6 +32,14 @@ local clientCallbacks = {
                 otherClient:send("garbage", column)
             end
         end
+    end,
+    attack = function(client, attackStrength)
+        -- Send the attack back to all other clients
+        for otherClient in server:eachClient() do
+            if otherClient ~= client then
+                otherClient:send("attack", attackStrength)
+            end
+        end
     end
 }
 
