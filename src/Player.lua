@@ -178,39 +178,6 @@ function Player:update(dt)
     -- TODO: Change update() to return true when connected so assert can be used
     local disconnected = self.connection:update(dt)
     if disconnected then error("disconnected") end
-
-    -- Keep connection alive with regular pings
-    -- TODO: Move this to the Client object, and make it automatic (with two fields, how often to send keepalives and how often they need to be recieved)
-    self.pingTimer = self.pingTimer - dt
-    if self.pingTimer <= 0 then
-        self.connection:send("ping")
-        self.pingTimer = PING_FREQUENCY
-    end
-
-    --[[
-    do
-        local message, err = self.tcp:receive()
-
-        if message then
-            local fullMessage = self.receiveHandler(message)
-
-            --#region TODO: This part is also used in the only other spot where the recieve handler is used i nthe project (the server). Should this be part of the required script?
-            if fullMessage then
-                local netFunction = self.networkCallbacks[fullMessage[1] ] -- The first string is the key for the callback
-                table.remove(fullMessage, 1) -- The rest of the table is used as parameters
-
-                if netFunction then
-                    netFunction(self, unpack(fullMessage))
-                end
-            end
-            --#endregion
-        elseif err ~= "timeout" then
-            -- TODO: Proper error message and server disconnection handling
-            error(err)
-        end
-    end
-    --]]
-
     --#endregion
 end
 
