@@ -10,16 +10,18 @@ local unpack = table.unpack or unpack -- Different versions of Lua use different
 
 local Client = {
     connection = nil,   ---@type TCPSocketClient
-    seen = 0,           ---@type number How long it has been since the last communication with the client
     sendQueue = nil,     ---@type table Messages to send to server. For internal use only.
-    timeout = 10,       ---@type number How many seconds between communications can pass before the connection is automaically closed.
-    -- timeoutRefresh = 0,  ---@type number How many secodns between communications can pass before a message is sent to keep the connection alive. Should be greater that `timeout`
 
+    --#region
     ---Called with new messages as they are recieved.
     ---Messages are converted to strings.
     ---Once the message "_END" is recieved, a table of every message it is returned.
     ---@type function
     receiveHandler = nil,
+
+    ---@type function
+    timeoutHandler = nil,
+    --#endregion
 
     --#region Callbacks
     -- These are public and can/should be overridden
@@ -36,6 +38,41 @@ local Client = {
     --#endregion
 }
 Client.__index = Client
+
+---Should be wrapped in a coroutine.
+---@param timeout number How many seconds between communications can pass before the connection is automaically closed.
+---@param refresh number How many seconds between communications until mode `"update"` returns true once to signal that a keepalive message should be sent. 
+local function timeoutHandler(timeout, refresh)
+    local refreshSent = false
+    local seen = 0  ---@type number How long it has been since the last communication with the client
+    local rtrn
+    while true do
+        local mode, dt = coroutine.yield(rtrn)
+        rtrn = nil
+
+        if mode == "update" then
+            seen = seen + dt
+
+            if (not refreshSent) and (seen > refresh) then
+                -- Return that a keepalive message should be sent
+                rtrn = true
+            end
+
+        elseif mode == "check" then
+            -- Return whether connection timed out
+            rtrn = seen >= timeout
+
+        elseif mode == "reset" then
+            seen = 0
+            refreshSent = false
+
+        else
+            error("Unknown mode \"" .. tostring(mode) .. "\"", 2)
+        end
+    end
+end
+
+
 
 
 --#region Private functions
@@ -71,6 +108,9 @@ function Client.new(mode, ...)
     --#region
     self.receiveHandler = newReceiveMessageHandler()
     self:receiveHandler() -- Initialize
+
+    self.timeoutHandler = coroutine.wrap(timeoutHandler)
+    self.timeoutHandler(10, 5) -- TODO: These constants are the timeout and refresh message times in seconds. These should be configurable with params of Client.new().
     --#endregion
 
     return self
@@ -84,9 +124,10 @@ end
 ---@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
 function Client:update(dt)
     local connection = self.connection
+    local timeout = self.timeoutHandler
 
-    -- Increase the timeout timer
-    self.seen = self.seen + dt
+    local sendKeepAlive = timeout("update", dt)
+    if sendKeepAlive then self:send("_KEEPALIVE") end
 
     -- Get whether this client can be read from or written to
     local readable, writable, selectErr = socket.select({connection}, {connection}, 0) -- Non-blocking
@@ -103,7 +144,7 @@ function Client:update(dt)
         end
 
         -- Reset timeout timer
-        self.seen = 0
+        timeout("reset")
 
         if err then
             print("Recieve error: ".. err)
@@ -139,12 +180,12 @@ function Client:update(dt)
 
         -- Reset timeout timer if communicated with the other side 
         if communicated then
-            self.seen = 0
+            timeout("reset")
         end
     end
 
     -- Timeout
-    if self.seen >= self.timeout then
+    if timeout("check") then
         connection:close()
         return true, false -- Disconnected unannounced
     end
