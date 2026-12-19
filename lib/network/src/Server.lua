@@ -75,6 +75,18 @@ function Server:update(dt)
     end
 end
 
+
+---Iterator
+---TODO: Skip disconnected clients?
+function Server:eachClient()
+    local k
+    local clients = self.clients
+    return function ()
+        k = next(clients, k)
+        return k
+    end
+end
+
 --#endregion
 
 

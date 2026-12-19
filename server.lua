@@ -26,7 +26,7 @@ end
 
 local clientCallbacks = {
     garbage = function(client, column)
-        for otherClient in pairs(server.clients) do -- TODO: Don't use server.clients directly, make an iterator
+        for otherClient in server:eachClient() do
             if otherClient ~= client then
                 -- Send garbage back in the same column
                 otherClient:send("garbage", column)
