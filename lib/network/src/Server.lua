@@ -69,7 +69,6 @@ function Server:update(dt)
 
             -- Dereference disconnecting Clients from self.clients
             if not connected then
-                client.connection:close()
                 self.clients[client] = nil
             end
         end
