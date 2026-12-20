@@ -58,14 +58,6 @@ function server.onClientConnect(client)
 
     function client.onDisconnect()
         print("Client (" .. clientString .. ") disconnected.")
-
-        --[[
-        if announced then
-            print("Client (" .. clientString .. ") disconnected gracefully.")
-        else
-            print("Client (" .. clientString .. ") timed out.")
-        end
-        ]]
     end
 end
 
