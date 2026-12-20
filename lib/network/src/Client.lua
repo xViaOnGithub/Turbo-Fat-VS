@@ -4,7 +4,6 @@
 -- TODO: Add an error in Client:send and close connection if connection:send() returns nil "closed"
 
 local socket = require("socket")
-local newReceiveMessageHandler = require("lib.network.src.newRecieveMessageHandler") -- TODO: This script is only required here. Should it just be moved to this file?
 
 local unpack = table.unpack or unpack -- Different versions of Lua use different references for this function 
 
@@ -44,6 +43,29 @@ Client.__index = Client
 
 
 --#region Coroutine functions
+
+local function handleReceived()
+    local receieved = {}
+    local complete = false
+    while true do
+        -- Wait for the next call.
+        -- Return the table of all previous messages if the last message was "_END"
+        local newMessage = tostring(coroutine.yield((complete and receieved) or nil))
+
+        -- If the message was completed during the last call, start a new table
+        if complete then
+            receieved = {}
+        end
+
+        -- Check if this message completes it
+        complete = newMessage == "_END"
+
+        -- If the message is not complete yet, 
+        if not complete then
+            table.insert(receieved, newMessage)
+        end
+    end
+end
 
 ---Should be wrapped in a coroutine.
 ---@param timeout number How many seconds between communications can pass before the connection is automaically closed.
@@ -149,7 +171,7 @@ function Client.new(mode, ...)
     --#endregion
 
     --#region
-    self.receiveHandler = newReceiveMessageHandler()
+    self.receiveHandler = coroutine.wrap(handleReceived)
     self:receiveHandler() -- Initialize
 
     self.timeoutHandler = coroutine.wrap(timeoutHandler)
