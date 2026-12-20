@@ -147,6 +147,8 @@ end
 ---@param timeout number
 ---@param refresh number
 ---@param ... unknown
+---@return table|nil Client
+---@return nil|string tcpError
 function Client.new(mode, timeout, refresh, ...)
     local self = setmetatable({
         sendQueue = {},

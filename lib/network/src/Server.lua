@@ -46,7 +46,10 @@ end
 ---Accepts new clients, sends/recieves messages, and manages connected Clients.
 ---This should be ran in a loop.
 ---@param dt number Time since the last call in seconds.
+---@return string|nil acceptErr "Error passed"
 function Server:update(dt)
+    local acceptErr
+
     -- Accept incoming clients
     while true do
         local newClient, err = Client.new("accept", 10, 5, self.connection)
@@ -55,7 +58,8 @@ function Server:update(dt)
             self.clients[newClient] = true
             self.onClientConnect(newClient)
         else
-            -- TODO: Print errors that arent "timeout"
+            -- Return TCP accept error, unless it's "timeout", which means it just ran out of clients to accept.
+            acceptErr = (err ~= "timeout") and err
             break
         end
     end
@@ -78,11 +82,12 @@ function Server:update(dt)
             end
         end
     end
+
+    return acceptErr
 end
 
 
 ---Iterator
----TODO: Skip disconnected clients?
 function Server:eachClient()
     local k
     local clients = self.clients
