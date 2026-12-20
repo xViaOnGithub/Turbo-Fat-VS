@@ -166,7 +166,9 @@ end
 
 -- TODO: Customizable inputs
 function Player:update(dt)
-    self.game:step(dt, self.inputs)
+    if self.hp > 0 then
+        self.game:step(dt, self.inputs)
+    end
     --[[{
             -- TODO: Use a custom metatable index function to parse controls by checking if the assigned key is pressed
             left = love.keyboard.isDown(self.keybinds.left),
@@ -379,6 +381,11 @@ function Player:draw(x, y)
             if count ~= 0 then
                 love.graphics.print(count, (column - 0.5) * scaleX, 0.5 * scaleY)
             end
+        end
+
+        -- Game over text
+        if self.hp <= 0 then
+            love.graphics.print("Game over!", 0, 100, 0, 4, 4)
         end
     end)
 
