@@ -4,7 +4,7 @@ local network = require("lib.network")
 local ADDRESS, PORT, MAX_CLIENTS, CLIENT_TIMEOUT_SECONDS, CLIENT_REFRESH_SECONDS = ...
 ADDRESS = ADDRESS or "*"
 PORT = tonumber(PORT) or 0
-MAX_CLIENTS = tonumber(MAX_CLIENTS) or 1
+MAX_CLIENTS = tonumber(MAX_CLIENTS) or 2 -- TODO: Max cleints doesnt work 
 CLIENT_TIMEOUT_SECONDS = tonumber(CLIENT_TIMEOUT_SECONDS) or 10
 CLIENT_REFRESH_SECONDS = tonumber(CLIENT_REFRESH_SECONDS) or 5
 --#endregion
