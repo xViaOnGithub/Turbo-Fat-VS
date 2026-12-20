@@ -78,7 +78,7 @@ function Server:update(dt)
     do
         -- Create an separate array of client that is safe to iterate
         local toProcess = {}
-        for client,_ in pairs(self.clients) do
+        for client,_ in self:eachClient() do
             table.insert(toProcess, client)
         end
 
