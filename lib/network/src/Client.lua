@@ -7,6 +7,7 @@ local socket = require("socket")
 
 local unpack = table.unpack or unpack -- Different versions of Lua use different references for this function 
 
+---@class network_Client
 local Client = {
     connection = nil,   ---@type TCPSocketClient
 

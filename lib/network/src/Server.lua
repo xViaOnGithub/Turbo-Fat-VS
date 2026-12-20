@@ -1,37 +1,47 @@
--- TODO: Only one message can be send and one recieved per client per call of server:update(). Should this be configurable?
-
-
 local socket = require("socket")
 local Client = require("lib.network.src.Client")
 
+---@class network_Server
+---@field private connection TCPSocketServer
+---@field private clients table<network_Client, boolean> Clients are stored as keys so they can be easily derefrenced by setting their values to nil
 local Server = {
-    connection = nil, ---@type TCPSocketServer
-    clients = {}, ---@type table Clients are stored as keys so they can be easily derefrenced by setting their values to nil
-    refreshSeconds = 5, ---@type number Seconds between messages until a client sends a message to keep the connection alive and prevent a timeout. Should be less than timeoutSeconds
-    timeoutSeconds = 10, ---@type number Seconds between messages before a client is automaically disconnected
+    ---Seconds between messages until a client sends a message to keep the connection alive and prevent a timeout. Should be less than timeoutSeconds
+    ---@private
+    ---@type number
+    refreshSeconds = 5,
 
-    -- Callbacks
+    ---Seconds between messages before a client is automaically disconnected
+    ---@private
+    ---@type number
+    timeoutSeconds = 10,
+
+    --#region Callbacks
     -- These are public and can/should be overridden
-    -- TODO: Should these be in their own table?
-    -- TODO: Format with Lua Language Server to indicate that these values can be overriden 
-    onClientConnect = function() end, ---@type function Ran when a Client is connected, with the new Client
+
+    ---Ran when a Client is connected, with the new Client
+    ---@type function
+    onClientConnect = function() end,
+
+    --#endregion
 }
 Server.__index = Server
 
---#region Private Functions
+--#region Public Functions
 
 ---@param address string
 ---@param port integer
 ---@param maxClients? integer Max amount of clients that can be connected at once
 ---@param timeoutSeconds? number
 ---@param refreshSeconds? number
----@return TCPSocketServer
+---@return network_Server
 function Server.new(address, port, maxClients, timeoutSeconds, refreshSeconds)
     -- Create a non-blocking TCP master object with luasocket
     local tcp = assert(socket.bind(address, port, maxClients))
     tcp:settimeout(0)
 
+    ---@type network_Server
     local self = {
+        clients = {},
         connection = tcp,
         timeoutSeconds = timeoutSeconds,
         refreshSeconds = refreshSeconds,
@@ -88,6 +98,7 @@ end
 
 
 ---Iterator
+---@return fun(): network_Client?
 function Server:eachClient()
     local k
     local clients = self.clients
