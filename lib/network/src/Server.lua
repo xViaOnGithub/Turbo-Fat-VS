@@ -10,6 +10,10 @@ local Server = {
     ---@type number
     refreshSeconds = 5,
 
+    ---@private
+    ---@type number
+    maxClients = 4,
+
     ---Seconds between messages before a client is automaically disconnected
     ---@private
     ---@type number
@@ -36,7 +40,7 @@ Server.__index = Server
 ---@return network_Server
 function Server.new(address, port, maxClients, timeoutSeconds, refreshSeconds)
     -- Create a non-blocking TCP master object with luasocket
-    local tcp = assert(socket.bind(address, port, maxClients))
+    local tcp = assert(socket.bind(address, port))
     tcp:settimeout(0)
 
     ---@type network_Server
@@ -45,6 +49,7 @@ function Server.new(address, port, maxClients, timeoutSeconds, refreshSeconds)
         connection = tcp,
         timeoutSeconds = timeoutSeconds,
         refreshSeconds = refreshSeconds,
+        maxClients = maxClients,
     }
     setmetatable(self, Server)
     return self
@@ -62,9 +67,23 @@ function Server:update(dt)
 
     -- Accept incoming clients
     while true do
+        -- TODO: If server is full, accept clients but then send them a message that the server is full and then close the connection
+        --#region Skip accepting clients if server is full
+        local clientCount = 0
+        for _ in self:eachClient() do
+            clientCount = clientCount + 1
+        end
+
+        if clientCount >= self.maxClients then
+            -- Server is full, skip accepting new clients
+            break
+        end
+        --#endregion
+
         local newClient, err = Client.new("accept", 10, 5, self.connection)
 
         if newClient then
+            print(clientCount + 1, self.maxClients)
             self.clients[newClient] = true
             self.onClientConnect(newClient)
         else
