@@ -10,7 +10,6 @@ local unpack = table.unpack or unpack -- Different versions of Lua use different
 
 local Client = {
     connection = nil,   ---@type TCPSocketClient
-    sendQueue = nil,     ---@type table Messages to send to server. For internal use only.
 
     --#region
     ---Called with new messages as they are recieved.
@@ -21,6 +20,10 @@ local Client = {
 
     ---@type function
     timeoutHandler = nil,
+
+    ---@type function
+    sendQueue = nil,
+
     --#endregion
 
     --#region Callbacks
@@ -38,6 +41,9 @@ local Client = {
     --#endregion
 }
 Client.__index = Client
+
+
+--#region Coroutine functions
 
 ---Should be wrapped in a coroutine.
 ---@param timeout number How many seconds between communications can pass before the connection is automaically closed.
@@ -72,6 +78,43 @@ local function timeoutHandler(timeout, refresh)
     end
 end
 
+local function sendQueue()
+    local rtrn
+    local queue = {}
+    while true do
+        local params = {coroutine.yield(rtrn)}
+        rtrn = nil
+
+        -- Isolate the first parameter, as it is the mode and not part of the message
+        local mode = params[1]
+        table.remove(params, 1)
+
+        -- TODO Errors to return
+        if mode == "queue" then
+            -- Error if a empty message is sent
+            if #params == 0 then
+                error("No parameters sent!", 2)
+            end
+
+            for _,v in ipairs(params) do
+                local param = tostring(v)
+
+                -- Error if param is "_END"
+                if param == "_END" then
+                    error("Cannot send reserved string \"_END\"!", 2)
+                end
+                table.insert(queue, param .. "\n")
+            end
+
+            table.insert(queue, "_END\n")
+
+        elseif mode == "get" then
+            rtrn, queue = queue, {}
+        end
+    end
+end
+
+--#endregion
 
 
 
@@ -111,6 +154,9 @@ function Client.new(mode, ...)
 
     self.timeoutHandler = coroutine.wrap(timeoutHandler)
     self.timeoutHandler(10, 5) -- TODO: These constants are the timeout and refresh message times in seconds. These should be configurable with params of Client.new().
+
+    self.sendQueue = coroutine.wrap(sendQueue)
+    self.sendQueue() -- Initialize
     --#endregion
 
     return self
@@ -166,15 +212,15 @@ function Client:update(dt)
     end
 
     if writable then
-        local sendQueue = self.sendQueue
+        local messageQueue = self.sendQueue("get")
         local communicated
 
-        for i = 1, #sendQueue do
+        for i = 1, #messageQueue do
             -- TODO: LuaSocket docs say it's better to concatenate messages together and send at once instead of calling send multiple times in a row. Maybe that could be done instead?
 
             -- TODO: Finish sending partially sent messages (instead of erroring out during them)
-            local success, err, lastByteSent  = connection:send(sendQueue[1])
-            table.remove(sendQueue, 1)
+            local success, err, lastByteSent  = connection:send(messageQueue[1])
+            table.remove(messageQueue, 1)
 
             -- Set a flag if communicated with the other side of the connection, for reseting the timeout timer
             communicated = success or communicated
@@ -203,30 +249,17 @@ end
 --#endregion
 --#region Public Methods
 
----Sends each parameter together in a message.
+---Queues each parameter together to be sent in a message.
 ---Note: Each parameter will be converted to a string before sending.
 ---@param ... string At least one input required
+---@return boolean success False when no parameters are sent
 function Client:send(...)
-    local sendQueue = self.sendQueue
-    local params = {...}
-
-    -- Error if a empty message is sent
-    if #params == 0 then
-        error("No parameters sent!", 2)
+    if #{...} == 0 then
+        return false
     end
 
-    for _,v in ipairs(params) do
-        local param = tostring(v)
-
-        -- Error if param is "_END"
-        -- TODO: This needs a better solution that doesn't stop the programs. If a client tricks the server into sending "_END" (or vise versa), the whole script will stop!
-        if param == "_END" then
-            error("Cannot send reserved string \"_END\"!", 2)
-        end
-        table.insert(sendQueue, param .. "\n")
-    end
-
-    table.insert(sendQueue, "_END\n")
+    self.sendQueue("queue", ...)
+    return true
 end
 
 --#endregion
