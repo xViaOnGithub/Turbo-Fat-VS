@@ -142,8 +142,12 @@ end
 
 --#region Private functions
 
--- TODO: Make timeout and (TODO:) timeoutRefresh configurable
-function Client.new(mode, ...)
+---comment
+---@param mode string "connect" or "accept"
+---@param timeout number
+---@param refresh number
+---@param ... unknown
+function Client.new(mode, timeout, refresh, ...)
     local self = setmetatable({
         sendQueue = {},
     }, Client)
@@ -175,7 +179,7 @@ function Client.new(mode, ...)
     self:receiveHandler() -- Initialize
 
     self.timeoutHandler = coroutine.wrap(timeoutHandler)
-    self.timeoutHandler(10, 5) -- TODO: These constants are the timeout and refresh message times in seconds. These should be configurable with params of Client.new().
+    self.timeoutHandler(timeout, refresh)
 
     self.sendQueue = coroutine.wrap(sendQueue)
     self.sendQueue() -- Initialize

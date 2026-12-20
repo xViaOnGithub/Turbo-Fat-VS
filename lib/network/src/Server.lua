@@ -7,7 +7,8 @@ local Client = require("lib.network.src.Client")
 local Server = {
     connection = nil, ---@type TCPSocketServer
     clients = {}, ---@type table Clients are stored as keys so they can be easily derefrenced by setting their values to nil
-    timeoutSeconds = 10, ---@type number How long Clients stay connected between messages before they are disconnected by the Server
+    refreshSeconds = 5, ---@type number Seconds between messages until a client sends a message to keep the connection alive and prevent a timeout. Should be less than timeoutSeconds
+    timeoutSeconds = 10, ---@type number Seconds between messages before a client is automaically disconnected
 
     -- Callbacks
     -- These are public and can/should be overridden
@@ -22,14 +23,18 @@ Server.__index = Server
 ---@param address string
 ---@param port integer
 ---@param maxClients? integer Max amount of clients that can be connected at once
+---@param timeoutSeconds? number
+---@param refreshSeconds? number
 ---@return TCPSocketServer
-function Server.new(address, port, maxClients)
+function Server.new(address, port, maxClients, timeoutSeconds, refreshSeconds)
     -- Create a non-blocking TCP master object with luasocket
     local tcp = assert(socket.bind(address, port, maxClients))
     tcp:settimeout(0)
 
     local self = {
-        connection = tcp
+        connection = tcp,
+        timeoutSeconds = timeoutSeconds,
+        refreshSeconds = refreshSeconds,
     }
     setmetatable(self, Server)
     return self
@@ -44,7 +49,7 @@ end
 function Server:update(dt)
     -- Accept incoming clients
     while true do
-        local newClient, err = Client.new("accept", self.connection)
+        local newClient, err = Client.new("accept", 10, 5, self.connection)
 
         if newClient then
             self.clients[newClient] = true

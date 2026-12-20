@@ -15,6 +15,7 @@ Player.__index = Player
 
 
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
+local TIMEOUT_SECONDS = 10
 local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
 
 
@@ -38,8 +39,7 @@ function Player.new(keybinds)
 
     --#region Experimental networking stuff
     -- TCP connection to server
-    self.connection = assert(network.newClient("connect", "127.0.0.1", 40000))
-    self.pingTimer = PING_FREQUENCY
+    self.connection = assert(network.newClient("connect", TIMEOUT_SECONDS, PING_FREQUENCY, "127.0.0.1", 40000))
 
     -- TODO: Use a generic (or maybe a lookup?) function 
     self.connection.onRecieveMessage = function(...)
