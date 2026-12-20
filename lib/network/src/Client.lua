@@ -1,6 +1,4 @@
 -- TODO: Disconnect if too many packets are sent in a set period of time on the server
--- TODO: Send keepalive messages in Client:update()
--- TODO: Make Client:update() public (it's already being treated as so in Player), move Server logic to Client where possible
 -- TODO: Add an error in Client:send and close connection if connection:send() returns nil "closed"
 
 local socket = require("socket")
