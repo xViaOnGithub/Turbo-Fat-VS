@@ -26,8 +26,6 @@ local Client = {
 
     --#region Callbacks
     -- These are public and can/should be overridden
-    -- TODO: Should these be in their own table?
-    -- TODO: Format with Lua Language Server to indicate that these values can be overriden
 
     ---Once an "_END" message is recieved, sends every message before it as string parameters 
     ---@type function
