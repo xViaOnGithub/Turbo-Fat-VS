@@ -69,13 +69,9 @@ function Server:update(dt)
     while true do
         -- TODO: If server is full, accept clients but then send them a message that the server is full and then close the connection
         --#region Skip accepting clients if server is full
-        local clientCount = 0
-        for _ in self:eachClient() do
-            clientCount = clientCount + 1
-        end
-
-        if clientCount >= self.maxClients then
+        if self:clientCount() >= self.maxClients then
             -- Server is full, skip accepting new clients
+            -- TODO: Non-blocking Clients (so all of them) just get stuck in limbo on the other side during this! Excess Clients should be accepted and immeadiately rejected. 
             break
         end
         --#endregion
@@ -83,7 +79,6 @@ function Server:update(dt)
         local newClient, err = Client.new("accept", 10, 5, self.connection)
 
         if newClient then
-            print(clientCount + 1, self.maxClients)
             self.clients[newClient] = true
             self.onClientConnect(newClient)
         else
@@ -92,6 +87,8 @@ function Server:update(dt)
             break
         end
     end
+
+    print(self:clientCount(), self.maxClients)
 
     -- Update all Clients
     do
@@ -125,6 +122,17 @@ function Server:eachClient()
         k = next(clients, k)
         return k
     end
+end
+
+
+---Simple shortcut to count the total amount of connected Clients
+---@return integer
+function Server:clientCount()
+    local c = 0
+    for _ in self:eachClient() do
+        c = c + 1
+    end
+    return c
 end
 
 --#endregion
