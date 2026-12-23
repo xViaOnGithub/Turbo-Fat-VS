@@ -88,7 +88,7 @@ function Server:update(dt)
         end
     end
 
-    print(self:clientCount(), self.maxClients)
+    -- print(self:clientCount(), self.maxClients)
 
     -- Update all Clients
     do

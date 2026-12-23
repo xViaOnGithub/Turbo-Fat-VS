@@ -1,7 +1,10 @@
 ---@class network_Client_sendHandler
 ---@field queue string[]
 ---@field connection TCPSocketClient
-local T = {}
+---@field offset integer The index to start sending the next message at. Used to continue partial sends.
+local T = {
+    offset = 0
+}
 T.__index = T
 
 
@@ -15,6 +18,7 @@ function T.new(connection)
 end
 
 
+-- TODO: LuaSocket docs say it's better to concatenate messages together and send at once instead of calling send multiple times in a row. Maybe that could be done instead?
 -- TODO: Rewrite, expect a string array; enforce it in Client:send()
 function T:queueMessage(...)
     local params = {...}
@@ -38,10 +42,34 @@ function T:queueMessage(...)
 end
 
 
-function T:get()
-    local rtrn
-    rtrn, self.queue = self.queue, {}
-    return rtrn
+---Sends queued messages sequentially until there are no more messages to send, or there is a sending error. 
+---Assumes connection is writable. (TODO: Should it check that here?)
+---@return true|nil success `true` when message queue is empty before or after sending
+---@return string|"closed"|"timeout"|"partial"|"empty"|nil err?
+function T:flush()
+    if #self.queue == 0 then
+        return nil, "empty"
+    end
+
+    while #self.queue > 0 do
+        local _, err, partial = self.connection:send(self.queue[1], self.offset)
+
+        -- On partial send, continue from the next byte next time this function is called.
+        self.offset = (partial and partial+1) or 0
+
+        if err then
+            -- Partially sent messages get their own error
+            err = (partial and "partial") or err
+
+            return nil, err
+        else
+            -- Full message sent
+            table.remove(self.queue, 1)
+        end
+    end
+
+    -- All messages sent
+    return true
 end
 
 

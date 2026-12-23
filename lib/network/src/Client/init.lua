@@ -198,27 +198,17 @@ function Client:update(dt)
     end
 
     if writable then
-        local messageQueue = self.sendHandler:get()
-        local communicated
+        -- TODO: Check if connection is writable in flush() so flush() can be used in other places
+        local success, err = self.sendHandler:flush()
 
-        for i = 1, #messageQueue do
-            -- TODO: LuaSocket docs say it's better to concatenate messages together and send at once instead of calling send multiple times in a row. Maybe that could be done instead?
-
-            -- TODO: Finish sending partially sent messages (instead of erroring out during them)
-            local success, err, lastByteSent  = connection:send(messageQueue[1])
-            table.remove(messageQueue, 1)
-
-            -- Set a flag if communicated with the other side of the connection, for reseting the timeout timer
-            communicated = success or communicated
-
-            if err and err ~= "timeout" then -- NOTE: THIS INCLUDES PARTIALLY SENT MESSAGES
-                self:disconnect()
-                return false, true -- Disconnected gracefully(...?)
-            end
+        -- Disconnect if closed
+        if err == "closed" then
+            self:disconnect()
+            return false, false -- Other side closed connection
         end
 
-        -- Reset timeout timer if communicated with the other side 
-        if communicated then
+        -- Reset timeout timer if any data was sent
+        if success or err == "partial" then
             timeout("reset")
         end
     end
