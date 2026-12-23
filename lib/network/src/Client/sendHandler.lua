@@ -32,7 +32,7 @@ function T:queueMessage(strings)
     end
 
     table.insert(strings, "_END\n")
-    table.insert(self.queue, table.concat(strings))
+    table.insert(self.queue, table.concat(strings, "\n"))
 end
 
 
