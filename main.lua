@@ -8,6 +8,23 @@ local touchButtons
 --]]
 
 
+--#region
+
+local printList = {} ---@type string[]
+
+---Redefining print so it outputs to the window, since I don't have access to the logs when testing on Android
+---@param ... any?
+function print(...)
+    for _,v in ipairs({...}) do
+        table.insert(printList, tostring(v))
+
+        if #printList > 20 then
+            table.remove(printList, 1)
+        end
+    end
+end
+
+--#endregion
 
 function love.load()
     players = {}
@@ -61,4 +78,10 @@ function love.draw()
         v:draw()
     end
     --]]
+
+    --#region print()
+    for i,v in pairs(printList) do
+        love.graphics.print(v, 0, i*20, 0, 2, 2)
+    end
+    --#endregion
 end
