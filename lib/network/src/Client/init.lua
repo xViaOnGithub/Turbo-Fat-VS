@@ -2,10 +2,12 @@
 -- TODO: Add an error in Client:send and close connection if connection:send() returns nil "closed"
 
 local socket = require("socket")
+local sendHandler = require("lib.network.src.Client.sendHandler")
 
 local unpack = table.unpack or unpack -- Different versions of Lua use different references for this function 
 
 ---@class network_Client
+---@field sendHandler network_Client_sendHandler
 local Client = {
     connection = nil,   ---@type TCPSocketClient
 
@@ -18,9 +20,6 @@ local Client = {
 
     ---@type function
     timeoutHandler = nil,
-
-    ---@type function
-    sendQueue = nil,
 
     --#endregion
 
@@ -97,42 +96,6 @@ local function timeoutHandler(timeout, refresh)
     end
 end
 
-local function sendQueue()
-    local rtrn
-    local queue = {}
-    while true do
-        local params = {coroutine.yield(rtrn)}
-        rtrn = nil
-
-        -- Isolate the first parameter, as it is the mode and not part of the message
-        local mode = params[1]
-        table.remove(params, 1)
-
-        -- TODO Errors to return
-        if mode == "queue" then
-            -- Error if a empty message is sent
-            if #params == 0 then
-                error("No parameters sent!", 2)
-            end
-
-            for _,v in ipairs(params) do
-                local param = tostring(v)
-
-                -- Error if param is "_END"
-                if param == "_END" then
-                    error("Cannot send reserved string \"_END\"!", 2)
-                end
-                table.insert(queue, param .. "\n")
-            end
-
-            table.insert(queue, "_END\n")
-
-        elseif mode == "get" then
-            rtrn, queue = queue, {}
-        end
-    end
-end
-
 --#endregion
 
 
@@ -148,7 +111,7 @@ end
 ---@return nil|string tcpError
 function Client.new(mode, timeout, refresh, ...)
     local self = setmetatable({
-        sendQueue = {},
+        sendHandler = sendHandler.new()
     }, Client)
 
     --#region create tcp connection
@@ -179,9 +142,6 @@ function Client.new(mode, timeout, refresh, ...)
 
     self.timeoutHandler = coroutine.wrap(timeoutHandler)
     self.timeoutHandler(timeout, refresh)
-
-    self.sendQueue = coroutine.wrap(sendQueue)
-    self.sendQueue() -- Initialize
     --#endregion
 
     return self
@@ -237,7 +197,7 @@ function Client:update(dt)
     end
 
     if writable then
-        local messageQueue = self.sendQueue("get")
+        local messageQueue = self.sendHandler:get()
         local communicated
 
         for i = 1, #messageQueue do
@@ -283,7 +243,7 @@ function Client:send(...)
         return false
     end
 
-    self.sendQueue("queue", ...)
+    self.sendHandler:queueMessage(...)
     return true
 end
 
