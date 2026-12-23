@@ -1,13 +1,16 @@
 ---@class network_Client_sendHandler
 ---@field queue string[]
+---@field connection TCPSocketClient
 local T = {}
 T.__index = T
 
 
+---@param connection TCPSocketClient
 ---@return network_Client_sendHandler
-function T.new()
+function T.new(connection)
     return setmetatable({
-        queue = {}
+        queue = {},
+        connection = assert(connection),
     }, T)
 end
 

@@ -111,7 +111,6 @@ end
 ---@return nil|string tcpError
 function Client.new(mode, timeout, refresh, ...)
     local self = setmetatable({
-        sendHandler = sendHandler.new()
     }, Client)
 
     --#region create tcp connection
@@ -135,6 +134,8 @@ function Client.new(mode, timeout, refresh, ...)
         self.connection = connection
     end
     --#endregion
+
+    self.sendHandler = sendHandler.new(self.connection)
 
     --#region
     self.receiveHandler = coroutine.wrap(handleReceived)
