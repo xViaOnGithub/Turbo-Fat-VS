@@ -39,7 +39,7 @@ local Client = {
 Client.__index = Client
 
 
---#region Coroutine functions
+--#region Coroutine functions (TODO: Convert to objects in their own scripts)
 
 local function handleReceived()
     local receieved = {}
