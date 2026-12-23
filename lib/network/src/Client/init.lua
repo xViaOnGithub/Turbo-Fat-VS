@@ -173,7 +173,7 @@ function Client:update(dt)
     readable = #readable > 0
 
     if readable then
-        local message, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
+        local message, err = connection:receive("*l") -- Wait for the client to send something, recieve until end of line (\n)
 
         -- Return and close connection if other sides announced it's disconnection
         if err == "closed" then
