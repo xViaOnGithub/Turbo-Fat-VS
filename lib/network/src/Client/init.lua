@@ -169,9 +169,8 @@ function Client:update(dt)
     if sendKeepAlive then self:send("_KEEPALIVE") end
 
     -- Get whether this client can be read from or written to
-    local readable, writable, selectErr = socket.select({connection}, {connection}, 0) -- Non-blocking
+    local readable, _, selectErr = socket.select({connection}, {}, 0) -- Non-blocking
     readable = #readable > 0
-    writable = #writable > 0
 
     if readable then
         local message, err = connection:receive() -- Wait for the client to send something, recieve until end of line (\n)
@@ -197,9 +196,14 @@ function Client:update(dt)
         end
     end
 
-    if writable then
+    do -- Write
         -- TODO: Check if connection is writable in flush() so flush() can be used in other places
         local success, err = self.sendHandler:flush()
+
+        if err == "unwritable" then
+            -- TODO: What should be done if this happens?
+            error("Connection is unwritable")
+        end
 
         -- Disconnect if closed
         if err == "closed" then

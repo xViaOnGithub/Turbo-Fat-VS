@@ -1,3 +1,5 @@
+local socket = require("socket")
+
 ---@class network_Client_sendHandler
 ---@field queue string[]
 ---@field connection TCPSocketClient
@@ -43,10 +45,18 @@ end
 
 
 ---Sends queued messages sequentially until there are no more messages to send, or there is a sending error. 
----Assumes connection is writable. (TODO: Should it check that here?)
+---Checks if connection is writable first. If not, it returns error "unwritable".
 ---@return true|nil success `true` when message queue is empty before or after sending
----@return string|"closed"|"timeout"|"partial"|"empty"|nil err?
+---@return string|"closed"|"timeout"|"partial"|"empty"|"unwritable"|nil err?
 function T:flush()
+    --#region Make sure the connection is writable
+    local _, writable = socket.select({}, {self.connection}, 0) -- Non-blocking
+    if #writable == 0 then
+        return nil, "unwritable"
+    end
+    writable = nil
+    --#endregion
+
     if #self.queue == 0 then
         return nil, "empty"
     end
