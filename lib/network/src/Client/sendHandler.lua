@@ -20,27 +20,19 @@ function T.new(connection)
 end
 
 
--- TODO: LuaSocket docs say it's better to concatenate messages together and send at once instead of calling send multiple times in a row. Maybe that could be done instead?
--- TODO: Rewrite, expect a string array; enforce it in Client:send()
-function T:queueMessage(...)
-    local params = {...}
-    -- TODO Errors to return
-    -- Error if a empty message is sent
-    if #... == 0 then
-        error("No parameters sent!", 2)
-    end
-
-    for _,v in ipairs(params) do
-        local param = tostring(v)
-
-        -- Error if param is "_END"
-        if param == "_END" then
+---Concatinates and formats table of strings together into a new queued message to be sent with flush() 
+---TODO: Validation/conversion/sandboxing if any of the strings contain a newline
+---@param strings string[]
+function T:queueMessage(strings)
+    -- Error if strings contains "_END"
+    for _,v in ipairs(strings) do
+        if v == "_END" then
             error("Cannot send reserved string \"_END\"!", 2)
         end
-        table.insert(self.queue, param .. "\n")
     end
 
-    table.insert(self.queue, "_END\n")
+    table.insert(strings, "_END\n")
+    table.insert(self.queue, table.concat(strings))
 end
 
 

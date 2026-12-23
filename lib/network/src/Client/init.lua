@@ -229,16 +229,20 @@ end
 --#endregion
 --#region Public Methods
 
----Queues each parameter together to be sent in a message.
----Note: Each parameter will be converted to a string before sending.
----@param ... string At least one input required
+---Queues a message of (one or) multiple strings to be sent when Client:update is ran()
+---@param ... string|any Each parameter will be converted to a string before sending.
 ---@return boolean success False when no parameters are sent
 function Client:send(...)
-    if #{...} == 0 then
-        return false
+    local params = {...}
+
+    if #params == 0 then return false end
+
+    -- Convert each parameter to a string
+    for i,v in ipairs(params) do
+        params[i] = tostring(v)
     end
 
-    self.sendHandler:queueMessage(...)
+    self.sendHandler:queueMessage(params)
     return true
 end
 
