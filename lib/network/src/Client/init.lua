@@ -4,21 +4,16 @@
 local socket = require("socket")
 local sendHandler = require("lib.network.src.Client.sendHandler")
 local receiveHandler = require("lib.network.src.Client.recieveHandler")
+local timeout = require("lib.network.src.Client.timeout")
 
 local unpack = table.unpack or unpack -- Different versions of Lua use different references for this function 
 
 ---@class network_Client
 ---@field sendHandler network_Client_sendHandler
 ---@field receiveHandler network_Client_receiveHandler
+---@field timeout network_Client_timeout
 local Client = {
     connection = nil,   ---@type TCPSocketClient
-
-    --#region
-
-    ---@type function
-    timeoutHandler = nil,
-
-    --#endregion
 
     --#region Callbacks
     -- These are public and can/should be overridden
@@ -35,55 +30,16 @@ local Client = {
 Client.__index = Client
 
 
---#region Coroutine functions (TODO: Convert to objects in their own scripts)
-
----Should be wrapped in a coroutine.
----@param timeout number How many seconds between communications can pass before the connection is automaically closed.
----@param refresh number How many seconds between communications until mode `"update"` returns true once to signal that a keepalive message should be sent. 
-local function timeoutHandler(timeout, refresh)
-    local refreshSent = false
-    local seen = 0  ---@type number How long it has been since the last communication with the client
-    local rtrn
-    while true do
-        local mode, dt = coroutine.yield(rtrn)
-        rtrn = nil
-
-        if mode == "update" then
-            seen = seen + dt
-
-            if (not refreshSent) and (seen > refresh) then
-                -- Return that a keepalive message should be sent
-                rtrn = true
-            end
-
-        elseif mode == "check" then
-            -- Return whether connection timed out
-            rtrn = seen >= timeout
-
-        elseif mode == "reset" then
-            seen = 0
-            refreshSent = false
-
-        else
-            error("Unknown mode \"" .. tostring(mode) .. "\"", 2)
-        end
-    end
-end
-
---#endregion
-
-
-
 --#region Private functions
 
 ---comment
 ---@param mode string "connect" or "accept"
----@param timeout number
----@param refresh number
+---@param timeoutSeconds number
+---@param refreshSeconds number
 ---@param ... unknown
 ---@return table|nil Client
 ---@return nil|string tcpError
-function Client.new(mode, timeout, refresh, ...)
+function Client.new(mode, timeoutSeconds, refreshSeconds, ...)
     local self = setmetatable({
     }, Client)
 
@@ -111,11 +67,7 @@ function Client.new(mode, timeout, refresh, ...)
 
     self.sendHandler = sendHandler.new(self.connection)
     self.receiveHandler = receiveHandler.new(self.connection)
-
-    --#region
-    self.timeoutHandler = coroutine.wrap(timeoutHandler)
-    self.timeoutHandler(timeout, refresh)
-    --#endregion
+    self.timeout = timeout.new(timeoutSeconds, refreshSeconds)
 
     return self
 end
@@ -135,17 +87,18 @@ end
 ---@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
 function Client:update(dt)
     local connection = self.connection
-    local timeout = self.timeoutHandler
+    local timeout = self.timeout
 
-    local sendKeepAlive = timeout("update", dt)
-    if sendKeepAlive then self:send("_KEEPALIVE") end
+    if timeout:update(dt) then
+        self:send("_KEEPALIVE")
+    end
 
     do -- Recieve
         local completedMessage, communicated, err = self.receiveHandler:receive()
 
         -- Reset timeout if any data was transfered
         if communicated then
-            timeout("reset")
+            timeout:reset()
         end
 
         if completedMessage then
@@ -176,12 +129,12 @@ function Client:update(dt)
 
         -- Reset timeout timer if any data was sent
         if success or err == "partial" then
-            timeout("reset")
+            timeout:reset()
         end
     end
 
     -- Timeout
-    if timeout("check") then
+    if timeout:timedOut() then
         self:disconnect()
         return false, false -- Disconnected unannounced
     end
