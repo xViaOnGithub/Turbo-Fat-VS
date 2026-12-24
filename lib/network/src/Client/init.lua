@@ -87,9 +87,8 @@ end
 ---@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
 function Client:update(dt)
     local connection = self.connection
-    local timeout = self.timeout
 
-    if timeout:update(dt) then
+    if self.timeout:update(dt) then
         self:send("_KEEPALIVE")
     end
 
@@ -98,7 +97,7 @@ function Client:update(dt)
 
         -- Reset timeout if any data was transfered
         if communicated then
-            timeout:reset()
+            self.timeout:reset()
         end
 
         if completedMessage then
@@ -129,12 +128,12 @@ function Client:update(dt)
 
         -- Reset timeout timer if any data was sent
         if success or err == "partial" then
-            timeout:reset()
+            self.timeout:reset()
         end
     end
 
     -- Timeout
-    if timeout:timedOut() then
+    if self.timeout:timedOut() then
         self:disconnect()
         return false, false -- Disconnected unannounced
     end
