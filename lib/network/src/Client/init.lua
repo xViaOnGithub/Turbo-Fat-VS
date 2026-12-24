@@ -3,20 +3,17 @@
 
 local socket = require("socket")
 local sendHandler = require("lib.network.src.Client.sendHandler")
+local receiveHandler = require("lib.network.src.Client.recieveHandler")
 
 local unpack = table.unpack or unpack -- Different versions of Lua use different references for this function 
 
 ---@class network_Client
 ---@field sendHandler network_Client_sendHandler
+---@field receiveHandler network_Client_receiveHandler
 local Client = {
     connection = nil,   ---@type TCPSocketClient
 
     --#region
-    ---Called with new messages as they are recieved.
-    ---Messages are converted to strings.
-    ---Once the message "_END" is recieved, a table of every message it is returned.
-    ---@type function
-    receiveHandler = nil,
 
     ---@type function
     timeoutHandler = nil,
@@ -39,29 +36,6 @@ Client.__index = Client
 
 
 --#region Coroutine functions (TODO: Convert to objects in their own scripts)
-
-local function handleReceived()
-    local receieved = {}
-    local complete = false
-    while true do
-        -- Wait for the next call.
-        -- Return the table of all previous messages if the last message was "_END"
-        local newMessage = tostring(coroutine.yield((complete and receieved) or nil))
-
-        -- If the message was completed during the last call, start a new table
-        if complete then
-            receieved = {}
-        end
-
-        -- Check if this message completes it
-        complete = newMessage == "_END"
-
-        -- If the message is not complete yet, 
-        if not complete then
-            table.insert(receieved, newMessage)
-        end
-    end
-end
 
 ---Should be wrapped in a coroutine.
 ---@param timeout number How many seconds between communications can pass before the connection is automaically closed.
@@ -136,11 +110,9 @@ function Client.new(mode, timeout, refresh, ...)
     --#endregion
 
     self.sendHandler = sendHandler.new(self.connection)
+    self.receiveHandler = receiveHandler.new(self.connection)
 
     --#region
-    self.receiveHandler = coroutine.wrap(handleReceived)
-    self:receiveHandler() -- Initialize
-
     self.timeoutHandler = coroutine.wrap(timeoutHandler)
     self.timeoutHandler(timeout, refresh)
     --#endregion
@@ -168,31 +140,22 @@ function Client:update(dt)
     local sendKeepAlive = timeout("update", dt)
     if sendKeepAlive then self:send("_KEEPALIVE") end
 
-    -- Get whether this client can be read from or written to
-    local readable, _, selectErr = socket.select({connection}, {}, 0) -- Non-blocking
-    readable = #readable > 0
+    do -- Recieve
+        local completedMessage, communicated, err = self.receiveHandler:receive()
 
-    if readable then
-        local message, err = connection:receive("*l") -- Wait for the client to send something, recieve until end of line (\n)
-
-        -- Return and close connection if other sides announced it's disconnection
-        if err == "closed" then
-            self:disconnect()
-            return false, true -- Disconnected gracefully
+        -- Reset timeout if any data was transfered
+        if communicated then
+            timeout("reset")
         end
 
-        -- Reset timeout timer
-        timeout("reset")
-
-        if err then
-            print("Recieve error: ".. err)
-            -- TODO: Pass this error somewhere
-        else
-            local completedMessage = self.receiveHandler(message)
-
-            if completedMessage then
-                self.onRecieveMessage(unpack(completedMessage))
-            end
+        if completedMessage then
+            self.onRecieveMessage(unpack(completedMessage))
+        elseif err == "closed" then
+            -- Return and close connection
+            self:disconnect()
+            return false, true -- Disconnected gracefully    
+        -- elseif err == "unreadable" then
+        -- elseif err == "timeout" then
         end
     end
 
