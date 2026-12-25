@@ -55,7 +55,7 @@ function love.keypressed(key, _, isRepeat)
     ---#region DEBUG
     if key == "f1" and not isRepeat then
         -- Close TCP connection on demand
-        players[1].Client:disconnect()
+        players[1].connection:disconnect()
     end
     ---#endregion
 end
