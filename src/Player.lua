@@ -56,7 +56,10 @@ function Player.new(keybinds)
         end
     end
 
-    self.connection.onDisconnect = function() error("disconnected") end -- Error on disconnect
+    --[[ Disabled for now since connection:update() is just asserted to detect this for now
+    self.connection.onDisconnect = function(reason) error(reason) end -- Error on disconnect
+    --]]
+
     --#endregion
 
 

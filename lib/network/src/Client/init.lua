@@ -98,11 +98,8 @@ end
 --#endregion
 
 ---@param dt number
----@return boolean connected "false if the connection was disconnected"
----@return boolean? gracefulDisconnect "If the disconnection was announced by the client (not a timeout). nil if the client is not being disconnected."
+---@return boolean connected false if the connection is closed
 function Client:update(dt)
-    local connection = self.connection
-
     if self.timeout:update(dt) then
         self:send("_KEEPALIVE")
     end
@@ -120,7 +117,7 @@ function Client:update(dt)
         elseif err == "closed" then
             -- Return and close connection
             self:close("closed remotely")
-            return false, true -- Disconnected gracefully    
+            return false
         -- elseif err == "unreadable" then
         -- elseif err == "timeout" then
         end
@@ -138,7 +135,7 @@ function Client:update(dt)
         -- Disconnect if closed
         if err == "closed" then
             self:close("closed remotely")
-            return false, false -- Other side closed connection
+            return false
         end
 
         -- Reset timeout timer if any data was sent
@@ -150,7 +147,7 @@ function Client:update(dt)
     -- Timeout
     if self.timeout:timedOut() then
         self:close("timeout")
-        return false, false -- Disconnected unannounced
+        return false
     end
 
     return true -- Still connected
