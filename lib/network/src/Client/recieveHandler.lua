@@ -55,7 +55,7 @@ function T:receive()
         -- TODO
         if partial then
             dataReceived = true
-            error()
+            error(partial)
         end
 
         if message then
