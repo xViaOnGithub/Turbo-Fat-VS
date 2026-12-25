@@ -3,7 +3,9 @@ local socket = require("socket")
 ---@class network_Client_receiveHandler
 ---@field connection TCPSocketClient
 ---@field queue string[]
+---@field partial string Partially received messages
 local T = {
+    partial = ""
 }
 T.__index = T
 
@@ -49,19 +51,19 @@ function T:receive()
     local dataReceived ---@type true?
 
     while self:isReadable() do
-        -- TODO: Is partial even an actuall return value? If so, the lua langage server luasocket addon definition needs to be updated
         local message, err, partial = self.connection:receive("*l")
 
-        -- TODO
         if partial then
             dataReceived = true
-            error(partial)
+            self.partial = self.partial .. partial
         end
 
         if message then
             dataReceived = true
 
-            local completed = self:combineMessages(message)
+            local completed = self:combineMessages(self.partial .. message)
+            self.partial = nil -- Reset partial message buffer
+
             if completed then
                 return completed, dataReceived, err
             end
