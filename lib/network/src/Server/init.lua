@@ -98,12 +98,9 @@ function Server:update(dt)
             table.insert(toProcess, client)
         end
 
-        -- Update each Client, derefrence on disconnect
-        for _,client in pairs(toProcess) do
-            local connected, disconnectWasAnnounced = client:update(dt)
-
-            -- Dereference disconnecting Clients from self.clients
-            if not connected then
+        for _,client in ipairs(toProcess) do
+            if not client:update(dt) then
+                -- Dereference disconnected Clients
                 self.clients[client] = nil
             end
         end
