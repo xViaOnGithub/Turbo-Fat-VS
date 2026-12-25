@@ -176,11 +176,11 @@ function Client:send(...)
     return true
 end
 
---[[
+
 function Client:disconnect()
-    -- TODO
+    self:close("closed")
 end
---]]
+
 
 --#endregion
 

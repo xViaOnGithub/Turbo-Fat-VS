@@ -51,6 +51,14 @@ function love.load()
     }))
 end
 
+function love.keypressed(key, _, isRepeat)
+    ---#region DEBUG
+    if key == "f1" and not isRepeat then
+        -- Close TCP connection on demand
+        players[1].Client:disconnect()
+    end
+    ---#endregion
+end
 
 
 function love.update(dt)
