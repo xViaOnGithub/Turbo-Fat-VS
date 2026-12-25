@@ -56,8 +56,8 @@ function server.onClientConnect(client)
         end
     end
 
-    function client.onDisconnect()
-        print("Client (" .. clientString .. ") disconnected.")
+    function client.onDisconnect(reason)
+        print("Client (" .. clientString .. ") disconnected. Reason: " .. reason)
     end
 end
 

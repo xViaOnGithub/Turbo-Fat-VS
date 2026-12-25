@@ -1,5 +1,7 @@
 -- TODO: Disconnect if too many packets are sent in a set period of time on the server
 -- TODO: Add an error in Client:send and close connection if connection:send() returns nil "closed"
+-- TODO: Tag entire class and subscripts with LLS
+-- TODO: Change LLS alias/class naming scheme to differenciate scripts and classes
 
 local socket = require("socket")
 local sendHandler = require("lib.network.src.Client.sendHandler")
@@ -23,7 +25,8 @@ local Client = {
     ---@param ...? string
     onRecieveMessage = function(...) end,
 
-    onDisconnect = function(announced) end,
+    ---@param reason network_Client_disconnectReason
+    onDisconnect = function(reason) end,
 
     --#endregion
 }
@@ -75,12 +78,24 @@ end
 --#endregion
 --#region Private Methods
 
--- TODO: Disconnect reason/gracefulness/some other way to tell if it was a timeout or error or was closed properly
--- TODO: Maybe this could also have a public version?
-function Client:disconnect()
+--#region
+
+
+---@alias network_Client_disconnectReason
+---| "timeout" No data sent or received with timeout duration
+---| "closed remotely" Other side closed the connection
+---| "closed" This side closed the connection
+
+
+---@private
+---@param reason network_Client_disconnectReason
+function Client:close(reason)
+    -- TODO: Set a closed flag that is checked before public methods
     self.connection:close()
-    self.onDisconnect()
+    self.onDisconnect(reason)
 end
+
+--#endregion
 
 ---@param dt number
 ---@return boolean connected "false if the connection was disconnected"
@@ -104,7 +119,7 @@ function Client:update(dt)
             self.onRecieveMessage(unpack(completedMessage))
         elseif err == "closed" then
             -- Return and close connection
-            self:disconnect()
+            self:close("closed remotely")
             return false, true -- Disconnected gracefully    
         -- elseif err == "unreadable" then
         -- elseif err == "timeout" then
@@ -122,7 +137,7 @@ function Client:update(dt)
 
         -- Disconnect if closed
         if err == "closed" then
-            self:disconnect()
+            self:close("closed remotely")
             return false, false -- Other side closed connection
         end
 
@@ -134,7 +149,7 @@ function Client:update(dt)
 
     -- Timeout
     if self.timeout:timedOut() then
-        self:disconnect()
+        self:close("timeout")
         return false, false -- Disconnected unannounced
     end
 
@@ -160,6 +175,12 @@ function Client:send(...)
     self.sendHandler:queueMessage(params)
     return true
 end
+
+--[[
+function Client:disconnect()
+    -- TODO
+end
+--]]
 
 --#endregion
 
