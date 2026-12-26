@@ -1,6 +1,6 @@
 local socket = require("socket")
 
----@class network_Client_sendHandler
+---@class network_Client-sendHandler
 ---@field queue string[]
 ---@field connection TCPSocketClient
 ---@field offset integer The index to start sending the next message at. Used to continue partial sends.
@@ -11,7 +11,7 @@ T.__index = T
 
 
 ---@param connection TCPSocketClient
----@return network_Client_sendHandler
+---@return network_Client-sendHandler
 function T.new(connection)
     return setmetatable({
         queue = {},

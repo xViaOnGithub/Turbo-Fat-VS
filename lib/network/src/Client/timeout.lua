@@ -1,4 +1,4 @@
----@class network_Client_timeout
+---@class network_Client-timeout
 ---@field timeout number
 ---@field refresh number
 ---@field seen number
@@ -10,7 +10,7 @@ local T = {
 T.__index = T
 
 
----@return network_Client_timeout
+---@return network_Client-timeout
 function T.new(timeout, refresh)
     return setmetatable({
         timeout = timeout,

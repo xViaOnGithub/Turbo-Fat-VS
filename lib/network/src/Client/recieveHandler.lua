@@ -1,6 +1,6 @@
 local socket = require("socket")
 
----@class network_Client_receiveHandler
+---@class network_Client-receiveHandler
 ---@field connection TCPSocketClient
 ---@field queue string[]
 ---@field partial string Partially received messages
@@ -11,7 +11,7 @@ T.__index = T
 
 
 ---@param connection TCPSocketClient
----@return network_Client_receiveHandler
+---@return network_Client-receiveHandler
 function T.new(connection)
     return setmetatable({
         connection = assert(connection),

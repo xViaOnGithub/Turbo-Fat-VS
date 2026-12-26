@@ -1,7 +1,6 @@
 -- TODO: Disconnect if too many packets are sent in a set period of time on the server
 -- TODO: Add an error in Client:send and close connection if connection:send() returns nil "closed"
 -- TODO: Tag entire class and subscripts with LLS
--- TODO: Change LLS alias/class naming scheme to differenciate scripts and classes
 
 local socket = require("socket")
 local sendHandler = require("lib.network.src.Client.sendHandler")
@@ -11,9 +10,9 @@ local timeout = require("lib.network.src.Client.timeout")
 local unpack = table.unpack or unpack -- Different versions of Lua use different references for this function 
 
 ---@class network_Client
----@field sendHandler network_Client_sendHandler
----@field receiveHandler network_Client_receiveHandler
----@field timeout network_Client_timeout
+---@field sendHandler network_Client-sendHandler
+---@field receiveHandler network_Client-receiveHandler
+---@field timeout network_Client-timeout
 local Client = {
     connection = nil,   ---@type TCPSocketClient
 
@@ -25,7 +24,7 @@ local Client = {
     ---@param ...? string
     onRecieveMessage = function(...) end,
 
-    ---@param reason network_Client_disconnectReason
+    ---@param reason network_Client-disconnectReason
     onDisconnect = function(reason) end,
 
     --#endregion
@@ -81,14 +80,14 @@ end
 --#region
 
 
----@alias network_Client_disconnectReason
+---@alias network_Client-disconnectReason
 ---| "timeout" No data sent or received with timeout duration
 ---| "closed remotely" Other side closed the connection
 ---| "closed" This side closed the connection
 
 
 ---@private
----@param reason network_Client_disconnectReason
+---@param reason network_Client-disconnectReason
 function Client:close(reason)
     -- TODO: Set a closed flag that is checked before public methods
     self.connection:close()
