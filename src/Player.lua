@@ -2,8 +2,12 @@
 -- Holds it's own puzzle gamestate and controls
 
 local LuaFat = require("lib.luafat")
+local network = require("lib.network")
 -- Data
 local pieceData = require("piece_data")
+
+
+
 
 
 local Player = {}
@@ -11,6 +15,8 @@ Player.__index = Player
 
 
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
+local TIMEOUT_SECONDS = 10
+local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
 
 
 
@@ -31,6 +37,32 @@ function Player.new(keybinds)
     }, Player)
 
 
+    --#region Experimental networking stuff
+    -- TCP connection to server
+    self.connection = assert(network.newClient("connect", TIMEOUT_SECONDS, PING_FREQUENCY, "127.0.0.1", 40000))
+
+    -- TODO: Use a generic (or maybe a lookup?) function 
+    self.connection.onRecieveMessage = function(...)
+        local params = {...}
+        local functionKey = params[1] -- The first param is used to determine what function to run
+        table.remove(params, 1) -- The remaining params are passed into the function
+
+        if functionKey == "garbage" then
+            local column = params[1]
+            self.game:queueGarbage(tonumber(column))
+        elseif functionKey == "attack" then
+            self.hp = self.hp - params[1]
+            -- TODO: Do something when HP reaches 0
+        end
+    end
+
+    --[[ Disabled for now since connection:update() is just asserted to detect this for now
+    self.connection.onDisconnect = function(reason) error(reason) end -- Error on disconnect
+    --]]
+
+    --#endregion
+
+
     -- TODO: How can the default keybinds and input parser be combined? Should they be?
     -- Maybe it'd just be better to jsut split this into a separate script, and have a factory function that makes both?
 
@@ -42,9 +74,10 @@ function Player.new(keybinds)
         end
     })
 
-    -- TODO: Should the function this adds be it's own function in Player?
+    -- TODO: Make a generic function and pass it into here so this same function isnt created again for every Player
     self.game:onPlace(function(eachFullRow, boxMade)
-        local opponent = self.opponent
+        local connection = self.connection
+
         -- Count how many rows and cells from boxes were cleared
         local rowsCleared = 0
         local boxCellsCleared = 0
@@ -57,8 +90,8 @@ function Player.new(keybinds)
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
 
-                    -- Spawn a cell of garbage in this column in the other player's board directly (PLACEHOLDER for a middleman script)
-                    opponent.game:queueGarbage(column)
+                    -- Send out garbage
+                    connection:send("garbage", column)
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -93,11 +126,13 @@ function Player.new(keybinds)
                 end
 
 
-                -- Reduce opponent's hp directly (PLACEHOLDER for a middleman script)
+                -- Send out attacks for each box in row
+                -- TODO: This makes assumptions that a row will always can 3 or 4 cells of any box. This system should generally just be replaced with star seeds.
+                local attackStrength = count - 2
                 if box == "cake" then
-                    opponent.hp = opponent.hp + ((count-2)*-1)
+                    connection:send("attack", attackStrength)
                 elseif box == "snack" then
-                    opponent.hp = opponent.hp + ((count-2)*-2)
+                    connection:send("attack", attackStrength * 2)
                 end
             end
         end
@@ -122,6 +157,7 @@ function Player.new(keybinds)
     -- TODO: Should the function this adds be it's own function in Player?
     self.game:onTopOut(function()
         print("Topped out! Oh no!")
+        -- self.tcp:send("top out")
 
         -- Reset combo
         self.combo = 0
@@ -133,7 +169,9 @@ end
 
 -- TODO: Customizable inputs
 function Player:update(dt)
-    self.game:step(dt, self.inputs)
+    if self.hp > 0 then
+        self.game:step(dt, self.inputs)
+    end
     --[[{
             -- TODO: Use a custom metatable index function to parse controls by checking if the assigned key is pressed
             left = love.keyboard.isDown(self.keybinds.left),
@@ -145,12 +183,16 @@ function Player:update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
     })--]]
+
+    --#region Experimental networking stuff
+
+    assert(self.connection:update(dt))
+    --#endregion
 end
 
 
 
-
-
+--#region Draw
 
 -- TODO: All of this flavor color stuff is a PLACEHOLDER for flavor objects that will be assigned color metadata outside of the LuaFat module
 local fallbackColor = {1, 0, 1}  -- Magenta
@@ -343,12 +385,18 @@ function Player:draw(x, y)
                 love.graphics.print(count, (column - 0.5) * scaleX, 0.5 * scaleY)
             end
         end
+
+        -- Game over text
+        if self.hp <= 0 then
+            love.graphics.print("Game over!", 0, 100, 0, 4, 4)
+        end
     end)
 
     love.graphics.reset()
     love.graphics.draw(self.canvas, x, y)
 end
 
+--#endregion
 
 
 return Player

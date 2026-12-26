@@ -8,6 +8,23 @@ local touchButtons
 --]]
 
 
+--#region
+
+local printList = {} ---@type string[]
+
+---Redefining print so it outputs to the window, since I don't have access to the logs when testing on Android
+---@param ... any?
+function print(...)
+    for _,v in ipairs({...}) do
+        table.insert(printList, tostring(v))
+
+        if #printList > 20 then
+            table.remove(printList, 1)
+        end
+    end
+end
+
+--#endregion
 
 function love.load()
     players = {}
@@ -32,25 +49,19 @@ function love.load()
         -- instantDrop = "c",
         lock = "up"
     }))
-
-    --- PLACEHOLDER for a script that acts as a middleman between attacks
-    players[1].opponent = players[2]
-    players[2].opponent = players[1]
-
-    --[[
-    touchButtons = {
-        left = Touchcontrols.newButton(0, 1, 25, -75, 50),
-        right = Touchcontrols.newButton(0, 1, 125, -75, 50),
-        down = Touchcontrols.newButton(0, 1, 75, -25, 50),
-        up = Touchcontrols.newButton(0, 1, 75, -125, 50),
-
-        rotate        = Touchcontrols.newButton(1, 1, -75, -75,  50),
-        reverseRotate = Touchcontrols.newButton(1, 1, -25, -125, 50),
-        flipRotate    = Touchcontrols.newButton(1, 1, -75, -125, 50)
-    }
-    --]]
 end
 
+function love.keypressed(key, _, isRepeat)
+    ---#region DEBUG
+    if key == "f1" and not isRepeat then
+        -- Close TCP connection on demand
+        players[1].connection:disconnect()
+    elseif key == "f2" and not isRepeat then
+        -- Directly send a trailing message to test partial message receiving
+        players[1].connection.connection:send("test")
+    end
+    ---#endregion
+end
 
 
 function love.update(dt)
@@ -78,4 +89,10 @@ function love.draw()
         v:draw()
     end
     --]]
+
+    --#region print()
+    for i,v in pairs(printList) do
+        love.graphics.print(v, 0, i*20, 0, 2, 2)
+    end
+    --#endregion
 end
