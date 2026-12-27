@@ -26,20 +26,16 @@ end
 
 
 local clientCallbacks = {
-    garbage = function(client, column)
-        for otherClient in server:eachClient() do
-            if otherClient ~= client then
-                -- Send garbage back in the same column
-                otherClient:send("garbage", column)
-            end
+    garbage = function(sender, column)
+        -- Send garbage back in the same column to all clients
+        for c in server:eachClient() do
+            c:send("garbage", column)
         end
     end,
-    attack = function(client, attackStrength)
-        -- Send the attack back to all other clients
-        for otherClient in server:eachClient() do
-            if otherClient ~= client then
-                otherClient:send("attack", attackStrength)
-            end
+    attack = function(sender, attackStrength)
+        -- Send the attack back to all clients
+        for c in server:eachClient() do
+            c:send("attack", attackStrength)
         end
     end
 }

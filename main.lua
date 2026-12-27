@@ -2,10 +2,25 @@
 local Player = require("src.Player")
 local players
 
+local network = require("lib.network")
+
 --[[
 local Touchcontrols = require("src.touch_controls")
 local touchButtons
 --]]
+
+
+-- TODO: Should this be in love.load()?
+local TIMEOUT_SECONDS = 10
+local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
+local client = assert(network.newClient("connect", TIMEOUT_SECONDS, PING_FREQUENCY, "127.0.0.1", 40000))
+
+-- Placeholder solution
+function client.onRecieveMessage(...)
+    for _, player in ipairs(players) do
+        player:onRecieveMessage(...)
+    end
+end
 
 
 --#region
@@ -49,6 +64,14 @@ function love.load()
         -- instantDrop = "c",
         lock = "up"
     }))
+
+    --#region Temprary callback assignment
+    for _, p in ipairs(players) do
+        function p:send(...)
+            client:send(...)
+        end
+    end
+    --#endregion
 end
 
 function love.keypressed(key, _, isRepeat)
@@ -65,6 +88,7 @@ end
 
 
 function love.update(dt)
+    assert(client:update(dt))
     for _,v in ipairs(players) do
         v:update(dt)
     end

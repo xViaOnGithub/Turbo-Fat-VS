@@ -15,8 +15,6 @@ Player.__index = Player
 
 
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
-local TIMEOUT_SECONDS = 10
-local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
 
 
 
@@ -37,32 +35,6 @@ function Player.new(keybinds)
     }, Player)
 
 
-    --#region Experimental networking stuff
-    -- TCP connection to server
-    self.connection = assert(network.newClient("connect", TIMEOUT_SECONDS, PING_FREQUENCY, "127.0.0.1", 40000))
-
-    -- TODO: Use a generic (or maybe a lookup?) function 
-    self.connection.onRecieveMessage = function(...)
-        local params = {...}
-        local functionKey = params[1] -- The first param is used to determine what function to run
-        table.remove(params, 1) -- The remaining params are passed into the function
-
-        if functionKey == "garbage" then
-            local column = params[1]
-            self.game:queueGarbage(tonumber(column))
-        elseif functionKey == "attack" then
-            self.hp = self.hp - params[1]
-            -- TODO: Do something when HP reaches 0
-        end
-    end
-
-    --[[ Disabled for now since connection:update() is just asserted to detect this for now
-    self.connection.onDisconnect = function(reason) error(reason) end -- Error on disconnect
-    --]]
-
-    --#endregion
-
-
     -- TODO: How can the default keybinds and input parser be combined? Should they be?
     -- Maybe it'd just be better to jsut split this into a separate script, and have a factory function that makes both?
 
@@ -76,8 +48,6 @@ function Player.new(keybinds)
 
     -- TODO: Make a generic function and pass it into here so this same function isnt created again for every Player
     self.game:onPlace(function(eachFullRow, boxMade)
-        local connection = self.connection
-
         -- Count how many rows and cells from boxes were cleared
         local rowsCleared = 0
         local boxCellsCleared = 0
@@ -91,7 +61,7 @@ function Player.new(keybinds)
                     boxCellsCleared = boxCellsCleared + 1
 
                     -- Send out garbage
-                    connection:send("garbage", column)
+                    self:send("garbage", column)
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -130,9 +100,9 @@ function Player.new(keybinds)
                 -- TODO: This makes assumptions that a row will always can 3 or 4 cells of any box. This system should generally just be replaced with star seeds.
                 local attackStrength = count - 2
                 if box == "cake" then
-                    connection:send("attack", attackStrength)
+                    self:send("attack", attackStrength)
                 elseif box == "snack" then
-                    connection:send("attack", attackStrength * 2)
+                    self:send("attack", attackStrength * 2)
                 end
             end
         end
@@ -183,11 +153,6 @@ function Player:update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
     })--]]
-
-    --#region Experimental networking stuff
-
-    assert(self.connection:update(dt))
-    --#endregion
 end
 
 
@@ -398,5 +363,27 @@ end
 
 --#endregion
 
+--#region
+
+-- TODO: Temporary placeholder callback while connection stuff is moved to the main script
+---@deprecated
+function Player:send(...) end
+
+---@deprecated
+function Player:onRecieveMessage(...)
+    local params = {...}
+    local functionKey = params[1] -- The first param is used to determine what function to run
+    table.remove(params, 1) -- The remaining params are passed into the function
+
+    if functionKey == "garbage" then
+        local column = params[1]
+        self.game:queueGarbage(tonumber(column))
+    elseif functionKey == "attack" then
+        self.hp = self.hp - params[1]
+        -- TODO: Do something when HP reaches 0
+    end
+end
+
+--#endregion
 
 return Player
