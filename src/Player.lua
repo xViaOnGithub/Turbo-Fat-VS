@@ -61,7 +61,7 @@ function Player.new(keybinds)
                     boxCellsCleared = boxCellsCleared + 1
 
                     -- Send out garbage
-                    self:send("garbage", column)
+                    self:onGarbageSend(column)
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -100,9 +100,9 @@ function Player.new(keybinds)
                 -- TODO: This makes assumptions that a row will always can 3 or 4 cells of any box. This system should generally just be replaced with star seeds.
                 local attackStrength = count - 2
                 if box == "cake" then
-                    self:send("attack", attackStrength)
+                    self:onAttack(attackStrength)
                 elseif box == "snack" then
-                    self:send("attack", attackStrength * 2)
+                    self:onAttack(attackStrength * 2)
                 end
             end
         end

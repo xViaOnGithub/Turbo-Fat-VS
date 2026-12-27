@@ -67,8 +67,12 @@ function love.load()
 
     --#region Temprary callback assignment
     for _, p in ipairs(players) do
-        function p:send(...)
-            client:send(...)
+        function p:onAttack(strength)
+            client:send("attack", strength)
+        end
+
+        function p:onGarbageSend(column)
+            client:send("garbage", column)
         end
     end
     --#endregion
