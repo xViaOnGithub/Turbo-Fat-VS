@@ -15,10 +15,20 @@ local TIMEOUT_SECONDS = 10
 local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
 local client = assert(network.newClient("connect", TIMEOUT_SECONDS, PING_FREQUENCY, "127.0.0.1", 40000))
 
--- Placeholder solution
 function client.onRecieveMessage(...)
-    for _, player in ipairs(players) do
-        player:onRecieveMessage(...)
+    local params = {...}
+    local functionKey = params[1] -- The first param is used to determine what function to run
+    table.remove(params, 1) -- The remaining params are passed into the function
+
+    if functionKey == "garbage" then
+        local column = params[1]
+        for _,v in ipairs(players) do
+            v:newGarbage(tonumber(column))
+        end
+    elseif functionKey == "attack" then
+        for _,v in ipairs(players) do
+            v:damage(tonumber(params[1]))
+        end
     end
 end
 

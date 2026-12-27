@@ -363,28 +363,6 @@ end
 
 --#endregion
 
---#region
-
--- TODO: Temporary placeholder callback while connection stuff is moved to the main script
----@deprecated
-function Player:send(...) end
-
----@deprecated
-function Player:onRecieveMessage(...)
-    local params = {...}
-    local functionKey = params[1] -- The first param is used to determine what function to run
-    table.remove(params, 1) -- The remaining params are passed into the function
-
-    if functionKey == "garbage" then
-        local column = params[1]
-        self:newGarbage(tonumber(column))
-    elseif functionKey == "attack" then
-        self:damage(tonumber(params[1]))
-    end
-end
-
---#endregion
-
 --#region Public Game Event Methods
 -- TODO: Is this layer of abstraction necessary? Or can these things just be directly done from the script that manages players?
 
