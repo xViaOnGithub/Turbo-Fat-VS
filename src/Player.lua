@@ -377,11 +377,41 @@ function Player:onRecieveMessage(...)
 
     if functionKey == "garbage" then
         local column = params[1]
-        self.game:queueGarbage(tonumber(column))
+        self:newGarbage(tonumber(column))
     elseif functionKey == "attack" then
-        self.hp = self.hp - params[1]
-        -- TODO: Do something when HP reaches 0
+        self:damage(tonumber(params[1]))
     end
+end
+
+--#endregion
+
+--#region Public Game Event Methods
+-- TODO: Is this layer of abstraction necessary? Or can these things just be directly done from the script that manages players?
+
+---comment
+---@param column integer The column to spawn the garbage in
+function Player:newGarbage(column)
+    self.game:queueGarbage(column)
+end
+
+---Callback
+---@param column integer The column garbage is being sent from
+function Player:onGarbageSend(column)
+    error("Callback has not been set!")
+end
+
+---@param strength number The amount of HP to remove from the player
+function Player:damage(strength)
+    self.hp = self.hp - strength
+
+    if self.hp <= 0 then
+        -- TODO
+    end
+end
+
+---@param strength number The amount of HP to remove from the target player
+function Player:onAttack(strength)
+    error("Callback has not been set!")
 end
 
 --#endregion
