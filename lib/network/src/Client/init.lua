@@ -39,7 +39,7 @@ Client.__index = Client
 ---@param timeoutSeconds number
 ---@param refreshSeconds number
 ---@param ... unknown
----@return table|nil Client
+---@return network_Client|nil Client
 ---@return nil|string tcpError
 function Client.new(mode, timeoutSeconds, refreshSeconds, ...)
     local self = setmetatable({
