@@ -11,6 +11,8 @@ CLIENT_REFRESH_SECONDS = tonumber(CLIENT_REFRESH_SECONDS) or 5
 
 local server = network.newServer(ADDRESS, PORT, MAX_CLIENTS, CLIENT_TIMEOUT_SECONDS, CLIENT_REFRESH_SECONDS)
 
+local unpack = table.unpack or unpack
+
 --#region Delta time function
 local lastClock
 
@@ -25,27 +27,62 @@ end
 --#endregion
 
 
-local clientCallbacks = {
-    garbage = function(sender, column)
-        -- Send garbage back in the same column to all clients
-        for c in server:eachClient() do
-            c:send("garbage", column)
-        end
-    end,
-    attack = function(sender, attackStrength)
-        -- Send the attack back to all clients
-        for c in server:eachClient() do
-            c:send("attack", attackStrength)
+local clientIdCounter = 1
+local clientMeta = setmetatable({}, {__mode = 'k'}) -- Weak keys
+
+
+---@param client network_Client
+local function sendPeerPlayerCounts(client)
+    local message = {"PEER PLAYER COUNTS"}
+
+    for c,v in pairs(clientMeta) do
+        if c ~= client then
+            if v.initialized then
+                table.insert(message, v.id)
+                table.insert(message, v.players)
+            else
+                print("Client of ID " .. v.id .. " is not initialized yet, skipping telling other clients it's player count!")
+            end
         end
     end
+
+    client:send(unpack(message))
+end
+
+
+local clientCallbacks = {
+    INITIALIZE = function(sender, playerCount)
+        clientMeta[sender].players = tonumber(playerCount)
+        sendPeerPlayerCounts(sender)
+    end,
 }
+
+
 
 function server.onClientConnect(client)
     local clientString = tostring(client) -- Used in logs
     print("New client: " .. clientString)
 
+    --#region Set up the new client data locally
+
+    local id = clientIdCounter
+    clientIdCounter = clientIdCounter + 1
+
+    -- TODO: Should this be a metatable?
+    local newClientData = {
+        initialized = false,
+        players = nil,
+        id = id -- Simple numberic ID
+    }
+    clientMeta[client] = newClientData
+
+    --#endregion
+    --#region Tell the new client it's ID
+    client:send("YOUR ID", id)
+    --#endregion
+
     function client.onRecieveMessage(message, ...) -- TODO: What if message is empty?
-        print("Recieved message \"" .. message .. "\"  from client (" ..clientString .. ") with " .. tostring(#{...}) .. " parameters.")
+        print("Recieved message \"" .. message .. "\"  from client " .. id .. " with " .. tostring(#{...}) .. " parameters.")
 
         if clientCallbacks[message] then
             clientCallbacks[message](client, ...)
@@ -53,11 +90,26 @@ function server.onClientConnect(client)
     end
 
     function client.onDisconnect(reason)
-        print("Client (" .. clientString .. ") disconnected. Reason: " .. reason)
+        print("Client " .. id .. " disconnected. Reason: " .. reason)
     end
 end
 
+
+local startTimer = 10
 while true do
     local dt = getDt()
     server:update(dt)
+
+    -- Start game automatically after 10 seconds
+    -- TODO: Reset game timer if there's less than 2 Clients
+    local lastStartTimer = startTimer
+    startTimer = startTimer - dt
+    if startTimer <= 0 and lastStartTimer > 0 then
+        for c in server:eachClient() do
+            print("10 seconds have passed, starting match!")
+            c:send("START MATCH")
+        end
+    end
+
+    -- TODO: Time out clients that take too long to initialize
 end
