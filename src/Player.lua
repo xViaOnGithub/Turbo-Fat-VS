@@ -30,8 +30,8 @@ function Player.new(keybinds)
 
         -- TODO: Three canvases per player is alot...
         canvas = love.graphics.newCanvas(400, 600),
-        playfieldCanvas = love.graphics.newCanvas(),
-        activePieceCanvas = love.graphics.newCanvas()
+        playfieldCanvas = love.graphics.newCanvas(400, 600),
+        activePieceCanvas = love.graphics.newCanvas(400, 600)
     }, Player)
 
 

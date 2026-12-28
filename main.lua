@@ -53,7 +53,11 @@ function love.update(dt)
 end
 
 function love.draw()
-    love.graphics.draw(room.canvas)
+    love.graphics.draw(
+        room.canvas, 1, 1, 0,
+        love.graphics.getWidth() / room.canvas:getWidth(),  -- Screen Width
+        love.graphics.getHeight() / room.canvas:getHeight() -- Screen Height
+    )
 
     -- FPS Meter
     love.graphics.setColor(1, 0, 0)
