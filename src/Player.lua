@@ -9,7 +9,6 @@ local pieceData = require("piece_data")
 
 
 
-
 local Player = {}
 Player.__index = Player
 
@@ -29,7 +28,8 @@ function Player.new(keybinds)
         combo = 0,
         comboMovesLeft = 0,
 
-        canvas = love.graphics.newCanvas(), -- Treated as 400x600
+        -- TODO: Three canvases per player is alot...
+        canvas = love.graphics.newCanvas(400, 600),
         playfieldCanvas = love.graphics.newCanvas(),
         activePieceCanvas = love.graphics.newCanvas()
     }, Player)
