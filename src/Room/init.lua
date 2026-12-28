@@ -37,28 +37,19 @@ function Room.new()
         client = assert(network.newClient("connect", 10, 5, "127.0.0.1", 40000)), -- TODO: Pass params into this isntead of using constants
     }, Room)
 
-    --#region
+    --[[
     function self.client.onRecieveMessage(...)
         local params = {...}
         local functionKey = params[1] -- The first param is used to determine what function to run
         table.remove(params, 1) -- The remaining params are passed into the function
 
-        if functionKey == "garbage" then
-            local column = params[1]
-            for _,v in ipairs(self.players) do
-                v:newGarbage(tonumber(column))
-            end
-        elseif functionKey == "attack" then
-            for _,v in ipairs(self.players) do
-                v:damage(tonumber(params[1]))
-            end
+        if functionKey == "" then
         end
     end
-
-    --#endregion
+    --]]
 
     --#region OLD PLAYER CREATION (TODO: rewrite)
-    table.insert(self.players, Player.new({
+    table.insert(self.players, Player.new(self, {
         left = "a",
         right = "d",
         rotate = "k",
@@ -68,7 +59,7 @@ function Room.new()
         -- instantDrop = "l",
         lock = "w"
     }))
-    table.insert(self.players, Player.new({
+    table.insert(self.players, Player.new(self, {
         left = "left",
         right = "right",
         rotate = "x",
@@ -119,6 +110,26 @@ function Room:update(dt)
         end
     end)
     --#endregion
+end
+
+
+---Also for use in Player
+---TODO: Iterator should return whether the player is remote
+---@param excludedPlayer? Player Which player to skip when iterating. Intended for when a Player needs to iterate other Players in the Room.
+---@return fun(): Player
+function Room:eachPlayer(excludedPlayer)
+    local k
+    return function()
+        local player
+        k,player = next(self.players, k)
+
+        -- Reroll if excludedPlayer 
+        if excludedPlayer and player == excludedPlayer then
+            k,player = next(self.players, k)
+        end
+
+        return player
+    end
 end
 
 

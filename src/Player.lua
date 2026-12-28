@@ -16,9 +16,12 @@ Player.__index = Player
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
 
 
-
-function Player.new(keybinds)
+---@param room Room
+---@param keybinds
+---@return 
+function Player.new(room, keybinds)
     local self = setmetatable({
+        room = room,
         game = LuaFat.newGame(pieceData.pieceTypes),
         hp = 50,
 
@@ -60,8 +63,10 @@ function Player.new(keybinds)
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
 
-                    -- Send out garbage
-                    self:onGarbageSend(column)
+                    -- Send out garbage to othre Players
+                    for p in self.room:eachPlayer(self) do
+                        p:garbage(column)
+                    end
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -98,12 +103,19 @@ function Player.new(keybinds)
 
                 -- Send out attacks for each box in row
                 -- TODO: This makes assumptions that a row will always can 3 or 4 cells of any box. This system should generally just be replaced with star seeds.
-                local attackStrength = count - 2
-                if box == "cake" then
-                    self:onAttack(attackStrength)
-                elseif box == "snack" then
-                    self:onAttack(attackStrength * 2)
+                if box then
+                    local attack = count - 2
+
+                    -- Double attack strength if this is a cake box
+                    if box == "cake" then
+                        attack = attack * 2
+                    end
+
+                    for p in self.room:eachPlayer(self) do
+                        p:damage(attack)
+                    end
                 end
+
             end
         end
 
@@ -368,14 +380,11 @@ end
 
 ---comment
 ---@param column integer The column to spawn the garbage in
-function Player:newGarbage(column)
-    self.game:queueGarbage(column)
-end
-
----Callback
----@param column integer The column garbage is being sent from
-function Player:onGarbageSend(column)
-    error("Callback has not been set!")
+---@param quantity? integer How much garbage to spawn in the column
+function Player:garbage(column, quantity)
+    for _ = 1, quantity or 1 do
+        self.game:queueGarbage(column)
+    end
 end
 
 ---@param strength number The amount of HP to remove from the player
@@ -387,10 +396,6 @@ function Player:damage(strength)
     end
 end
 
----@param strength number The amount of HP to remove from the target player
-function Player:onAttack(strength)
-    error("Callback has not been set!")
-end
 
 --#endregion
 
