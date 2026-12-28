@@ -357,7 +357,7 @@ function Player:draw(x, y)
         end
     end)
 
-    love.graphics.reset()
+    -- love.graphics.reset()
     love.graphics.draw(self.canvas, x, y)
 end
 

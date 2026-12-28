@@ -2,35 +2,13 @@
 local Player = require("src.Player")
 local players
 
-local network = require("lib.network")
+local Room = require("src.Room")
+local room = Room.new()
 
 --[[
 local Touchcontrols = require("src.touch_controls")
 local touchButtons
 --]]
-
-
--- TODO: Should this be in love.load()?
-local TIMEOUT_SECONDS = 10
-local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
-local client = assert(network.newClient("connect", TIMEOUT_SECONDS, PING_FREQUENCY, "127.0.0.1", 40000))
-
-function client.onRecieveMessage(...)
-    local params = {...}
-    local functionKey = params[1] -- The first param is used to determine what function to run
-    table.remove(params, 1) -- The remaining params are passed into the function
-
-    if functionKey == "garbage" then
-        local column = params[1]
-        for _,v in ipairs(players) do
-            v:newGarbage(tonumber(column))
-        end
-    elseif functionKey == "attack" then
-        for _,v in ipairs(players) do
-            v:damage(tonumber(params[1]))
-        end
-    end
-end
 
 
 --#region
@@ -54,38 +32,7 @@ end
 function love.load()
     players = {}
 
-    table.insert(players, Player.new({
-        left = "a",
-        right = "d",
-        rotate = "k",
-        rotateReverse = "j",
-        -- rotateFlip = "f",
-        softDrop = "s",
-        -- instantDrop = "l",
-        lock = "w"
-    }))
-    table.insert(players, Player.new({
-        left = "left",
-        right = "right",
-        rotate = "x",
-        rotateReverse = "z",
-        -- rotateFlip = "f",
-        softDrop = "down",
-        -- instantDrop = "c",
-        lock = "up"
-    }))
 
-    --#region Temprary callback assignment
-    for _, p in ipairs(players) do
-        function p:onAttack(strength)
-            client:send("attack", strength)
-        end
-
-        function p:onGarbageSend(column)
-            client:send("garbage", column)
-        end
-    end
-    --#endregion
 end
 
 function love.keypressed(key, _, isRepeat)
@@ -102,16 +49,11 @@ end
 
 
 function love.update(dt)
-    assert(client:update(dt))
-    for _,v in ipairs(players) do
-        v:update(dt)
-    end
+    room:update(dt)
 end
 
 function love.draw()
-    for i, v in pairs(players) do
-        v:draw((i-1)*400, 0)
-    end
+    love.graphics.draw(room.canvas)
 
     -- FPS Meter
     love.graphics.setColor(1, 0, 0)
