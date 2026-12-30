@@ -127,14 +127,20 @@ function Room:update(dt)
         --#region Update canvas
         self.canvas:renderTo(function()
             love.graphics.clear()
-            love.graphics.print("test")
-
+            
             -- TODO: Change player rendering to line up with it
             local x = 0
             for _,v in pairs(self.players) do
                 love.graphics.draw(v.canvas, x, 0)
                 x = x + 400
             end
+
+            -- Player count
+            local count = 0
+            for _ in pairs(self.players) do
+                count = count + 1
+            end
+            love.graphics.print("Room player count: " .. tostring(count), 0, 570, 0, 2, 2)
         end)
         --#endregion
     else
