@@ -1,5 +1,6 @@
 ---@class MasterPlayer
 ---@field canvas love.Canvas 400x600
+---@field id integer Numberic ID assigned by the server 
 local MasterPlayer = {
     canvas = love.graphics.newCanvas(400, 600),
 }
@@ -19,8 +20,10 @@ MasterPlayer.canvas:renderTo(function()
 end)
 
 
-function MasterPlayer.new()
+---@param id integer Numberic ID assigned by the server
+function MasterPlayer.new(id)
     local self = setmetatable({
+        id = id
     }, MasterPlayer)
 
     return self
@@ -29,16 +32,15 @@ end
 
 ---@param dt number Delta time in seconds
 function MasterPlayer:update(dt)
-    print("MasterPlayer (", self, ") had update method called with dtime", dt)
+    -- print("MasterPlayer ", self.id, " had update method called with dtime", dt)
 end
 
 
 --- Meant to be called by other players
----@param sender MasterPlayer
 ---@param eventName string
 ---@param ... string|any Extra event params. All will be converted into strings with the rules of `tostring()`.
-function MasterPlayer:event(sender, eventName, ...)
-    print("MasterPlayer (", self, ") recieved game event \"", eventName, "\" from player (", sender, "): ", ...)
+function MasterPlayer:event(eventName, ...)
+    print("MasterPlayer (", self, ") recieved game event \"", eventName, " with params ", ...)
 end
 
 

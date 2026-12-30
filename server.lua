@@ -60,6 +60,11 @@ local clientCallbacks = {
             end
         end
     end,
+
+    ["REMOTE PLAYER GAME EVENT"] = function(_, targetPlayer, ...)
+        local targetClient = playerIDs[tonumber(targetPlayer)]
+        targetClient:send("GAME EVENT", targetPlayer, ...)
+    end
 }
 
 

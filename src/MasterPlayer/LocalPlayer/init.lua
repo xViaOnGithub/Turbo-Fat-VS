@@ -7,7 +7,7 @@ local pieceData = require("piece_data")
 
 ---@class LocalPlayer : MasterPlayer
 ---@field game 
----@field private events table<string, fun(self?: LocalPlayer, sender?: MasterPlayer, ...?: string)> Functions to run when LocalPlayer:event() is called. Missing keys are indexed as empty functions.
+---@field private events table<string, fun(self?: LocalPlayer, ...?: string)> Functions to run when LocalPlayer:event() is called. Missing keys are indexed as empty functions.
 local LocalPlayer = setmetatable({
     events = {}
 }, {__index = MasterPlayer})
@@ -19,11 +19,13 @@ local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
 --#endregion
 
 
+---@param id integer Numberic ID assigned by the server 
 ---@param room Room
 ---@param keybinds  -- TODO: Add a keybinds table alias in LuaFat
 ---@return LocalPlayer
-function LocalPlayer.new(room, keybinds)
+function LocalPlayer.new(id, room, keybinds)
     local self = setmetatable({
+        id = id,
         room = room,
         game = LuaFat.newGame(pieceData.pieceTypes),
         hp = 50,
@@ -68,7 +70,7 @@ function LocalPlayer.new(room, keybinds)
 
                     -- Send out garbage to othre Players
                     for p in self.room:eachPlayer(self) do
-                        p:event(self, "garbage", column)
+                        p:event("garbage", column)
                     end
                 end
 
@@ -115,7 +117,7 @@ function LocalPlayer.new(room, keybinds)
                     end
 
                     for p in self.room:eachPlayer(self) do
-                        p:event(self, "damage", attack)
+                        p:event("damage", attack)
                     end
                 end
 
@@ -166,7 +168,7 @@ function LocalPlayer:update(dt)
 end
 
 
-function LocalPlayer:event(sender, eventName, ...)
+function LocalPlayer:event(eventName, ...)
     -- Convert all extra args to strings
     local params = {...}
     for i,v in ipairs(params) do
@@ -174,9 +176,9 @@ function LocalPlayer:event(sender, eventName, ...)
     end
 
     if self.events[eventName] then
-        self.events[eventName](self, sender, unpack(params))
+        self.events[eventName](self, unpack(params))
     else
-        print("Non-existant event ", eventName, "called on LocalPlayer ", self, "!")
+        print("Non-existant event ", eventName, "called on LocalPlayer ", self.id, "!")
         -- error() -- ERRORING HERE MAKES IT EASY FOR ONLINE CHEATERS TO STOP YOUR GAME WITH INTENTIONALLY NON-EXISTANT EVENTS
     end
 end
@@ -185,7 +187,7 @@ end
 --#endregion
 --#region Game events
 
-function LocalPlayer.events.garbage(self, _, ...)
+function LocalPlayer.events.garbage(self, ...)
     local column, quantity = ...
 
     for _ = 1, tonumber(quantity) or 1 do
@@ -194,7 +196,7 @@ function LocalPlayer.events.garbage(self, _, ...)
 end
 
 
-function LocalPlayer.events.damage(self, _, ...)
+function LocalPlayer.events.damage(self, ...)
     local factor = ...
 
     self.hp = self.hp - tonumber(factor)

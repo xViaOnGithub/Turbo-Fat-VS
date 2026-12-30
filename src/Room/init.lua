@@ -31,8 +31,9 @@ function Room.new()
         -- Recieved requested IDs to create LocalPlayers with 
         if functionKey == "YOUR NEW PLAYER IDS" then
             for _,newID in ipairs(params) do
+                newID = tonumber(newID)
                 print("New local player of id " .. newID)
-                self.players[newID] = LocalPlayer.new(self, {
+                self.players[newID] = LocalPlayer.new(newID, self, {
                     left = "a",
                     right = "d",
                     rotate = "k",
@@ -47,18 +48,25 @@ function Room.new()
         -- Players from another client joined the server; Make RemotePlayers for them
         elseif functionKey == "NEW PLAYERS JOINED" then
             for _,newID in ipairs(params) do
+                newID = tonumber(newID)
                 print("New remote player of id " .. newID)
-                self.players[newID] = RemotePlayer.new()
+                self.players[newID] = RemotePlayer.new(newID, self.client)
             end
 
         --
         elseif functionKey == "PLAYERS LEFT" then
             for _,id in ipairs(params) do
-                self.players[id] = nil
+                self.players[tonumber(id)] = nil
             end
 
         elseif functionKey == "START MATCH" then
             self.gameStarted = true
+
+        elseif functionKey == "GAME EVENT" then
+            local targetPlayerID = tonumber(params[1])
+            table.remove(params, 1)
+
+            self.players[targetPlayerID]:event(unpack(params))
         end
     end
 
