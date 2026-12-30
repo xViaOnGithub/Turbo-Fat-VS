@@ -1,5 +1,5 @@
 --#region
--- local HOST_SERVER = true
+local HOST_SERVER = true
 local SERVER_ADDRESS = "127.0.0.1"
 local SERVER_PORT = 40000
 --#endregion
@@ -7,10 +7,12 @@ local SERVER_PORT = 40000
 
 -- Modules
 local Room = require("src.Room")
+local GameServer = require("src.GameServer")
 
--- if HOST_SERVER then
-    -- TODO
--- end
+local server
+if HOST_SERVER then
+    server = GameServer.new(SERVER_ADDRESS, SERVER_PORT)
+end
 
 local room = Room.new(SERVER_ADDRESS, SERVER_PORT)
 local room2 = Room.new(SERVER_ADDRESS, SERVER_PORT)
@@ -42,8 +44,9 @@ end
 function love.load()
 end
 
-local join
+
 function love.update(dt)
+    if HOST_SERVER then server:update(dt) end
     room:update(dt)
     room2:update(dt)
 end
