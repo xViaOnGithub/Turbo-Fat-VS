@@ -15,12 +15,14 @@ Room.__index = Room
 
 
 ---@return Room
-function Room.new()
+---@param serverAddress string
+---@param serverPort integer
+function Room.new(serverAddress, serverPort)
     ---@class Room
     local self = setmetatable({
         canvas = love.graphics.newCanvas(800, 600), -- 2 Players
         players = {},
-        client = assert(network.newClient("connect", 10, 5, "127.0.0.1", 40000)), -- TODO: Pass params into this isntead of using constants
+        client = assert(network.newClient("connect", 10, 5, serverAddress, serverPort)), -- TODO: Pass params into this isntead of using constants
     }, Room)
 
     function self.client.onRecieveMessage(...)

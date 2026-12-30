@@ -1,7 +1,7 @@
 -- Modules
 local Room = require("src.Room")
-local room = Room.new()
-local room2 = Room.new()
+local room = Room.new("127.0.0.1", 40000)
+local room2 = Room.new("127.0.0.1", 40000)
 
 --[[
 local Touchcontrols = require("src.touch_controls")
