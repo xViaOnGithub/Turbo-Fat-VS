@@ -17,13 +17,13 @@ end
 ]]
 
 
-local Player = require("src.Player")
+local MasterPlayer = require("src.MasterPlayer")
 local network = require("lib.network")
 
 
 ---@class Room
 ---@field canvas love.Canvas
----@field private players table[] -- TODO: Create a player class and tag this type as Player[]
+---@field private players MasterPlayer[] -- TODO: Create a player class and tag this type as Player[]
 ---@field private client network_Client
 ---@field private clientId integer Numberic client ID assigned by the server
 ---@field private gameStarted true?
@@ -76,7 +76,8 @@ function Room.new()
         end
     end
 
-    --#region OLD PLAYER CREATION (TODO: rewrite)
+    --[[
+    OLD PLAYER CREATION (TODO: rewrite)
     table.insert(self.players, Player.new(self, {
         left = "a",
         right = "d",
@@ -97,6 +98,9 @@ function Room.new()
         -- instantDrop = "c",
         lock = "up"
     }))
+    --]]
+    table.insert(self.players, MasterPlayer.new())
+    table.insert(self.players, MasterPlayer.new())
 
     assert(self.client)
 
@@ -126,7 +130,7 @@ function Room:update(dt)
 
             -- TODO: Change player rendering to line up with it
             for i,v in ipairs(self.players) do
-                v:draw((i-1)*400, 0)
+                love.graphics.draw(v.canvas, (i-1)*400, 0)
             end
         end)
         --#endregion
@@ -140,10 +144,9 @@ function Room:update(dt)
 end
 
 
----Also for use in Player
 ---TODO: Iterator should return whether the player is remote
----@param excludedPlayer? Player Which player to skip when iterating. Intended for when a Player needs to iterate other Players in the Room.
----@return fun(): Player
+---@param excludedPlayer? MasterPlayer Which player to skip when iterating; For when player needs to iterate other players.
+---@return fun(): MasterPlayer?
 function Room:eachPlayer(excludedPlayer)
     local k
     return function()
