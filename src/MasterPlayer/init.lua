@@ -29,6 +29,16 @@ end
 
 ---@param dt number Delta time in seconds
 function MasterPlayer:update(dt)
+    print("MasterPlayer (", self, ") had update method called with dtime", dt)
+end
+
+
+--- Meant to be called by other players
+---@param sender MasterPlayer
+---@param eventName string
+---@param ... string|any Extra event params. All will be converted into strings with the rules of `tostring()`.
+function MasterPlayer:event(sender, eventName, ...)
+    print("MasterPlayer (", self, ") recieved game event \"", eventName, "\" from player (", sender, "): ", ...)
 end
 
 

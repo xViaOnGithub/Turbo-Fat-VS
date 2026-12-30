@@ -7,7 +7,10 @@ local pieceData = require("piece_data")
 
 ---@class LocalPlayer : MasterPlayer
 ---@field game 
-local LocalPlayer = setmetatable({}, {__index = MasterPlayer})
+---@field private events table<string, fun(self?: LocalPlayer, sender?: MasterPlayer, ...?: string)> Functions to run when LocalPlayer:event() is called. Missing keys are indexed as empty functions.
+local LocalPlayer = setmetatable({
+    events = {}
+}, {__index = MasterPlayer})
 LocalPlayer.__index = LocalPlayer
 
 
@@ -65,7 +68,7 @@ function LocalPlayer.new(room, keybinds)
 
                     -- Send out garbage to othre Players
                     for p in self.room:eachPlayer(self) do
-                        p:garbage(column)
+                        p:event(self, "garbage", column)
                     end
                 end
 
@@ -112,7 +115,7 @@ function LocalPlayer.new(room, keybinds)
                     end
 
                     for p in self.room:eachPlayer(self) do
-                        p:damage(attack)
+                        p:event(self, "damage", attack)
                     end
                 end
 
@@ -149,29 +152,56 @@ function LocalPlayer.new(room, keybinds)
     return self
 end
 
+
+--#region Methods shared with MasterPlayer
+
 -- TODO: Customizable inputs
 function LocalPlayer:update(dt)
     if self.hp > 0 then
         self.game:step(dt, self.inputs)
     end
-    --[[{
-            -- TODO: Use a custom metatable index function to parse controls by checking if the assigned key is pressed
-            left = love.keyboard.isDown(self.keybinds.left),
-            right = love.keyboard.isDown("d"),
-            rotate = love.keyboard.isDown("e"),
-            rotateReverse = love.keyboard.isDown("q"),
-            rotateFlip = love.keyboard.isDown("f"),
-            softDrop = love.keyboard.isDown("s"),
-            instantDrop = love.keyboard.isDown("x"),
-            lock = love.keyboard.isDown("w")
-    })--]]
 
     -- TODO: Run in a different function?
     self:updateCanvas()
 end
 
 
+function LocalPlayer:event(sender, eventName, ...)
+    -- Convert all extra args to strings
+    local params = {...}
+    for i,v in ipairs(params) do
+        params[i] = tostring(v)
+    end
 
+    if self.events[eventName] then
+        self.events[eventName](self, sender, unpack(params))
+    else
+        print("Non-existant event ", eventName, "called on LocalPlayer ", self, "!")
+        -- error() -- ERRORING HERE MAKES IT EASY FOR ONLINE CHEATERS TO STOP YOUR GAME
+    end
+end
+
+
+--#endregion
+--#region Game events
+
+function LocalPlayer.events.garbage(self, _, ...)
+    local column, quantity = ...
+
+    for _ = 1, tonumber(quantity) or 1 do
+        self.game:queueGarbage(tonumber(column))
+    end
+end
+
+
+function LocalPlayer.events.damage(self, _, ...)
+    local factor = ...
+
+    self.hp = self.hp - tonumber(factor)
+end
+
+
+--#endregion
 --#region Draw
 
 -- TODO: All of this flavor color stuff is a PLACEHOLDER for flavor objects that will be assigned color metadata outside of the LuaFat module
@@ -376,28 +406,5 @@ end
 
 --#endregion
 
---#region Public Game Event Methods
--- TODO: Is this layer of abstraction necessary? Or can these things just be directly done from the script that manages players?
-
----comment
----@param column integer The column to spawn the garbage in
----@param quantity? integer How much garbage to spawn in the column
-function LocalPlayer:garbage(column, quantity)
-    for _ = 1, quantity or 1 do
-        self.game:queueGarbage(column)
-    end
-end
-
----@param strength number The amount of HP to remove from the player
-function LocalPlayer:damage(strength)
-    self.hp = self.hp - strength
-
-    if self.hp <= 0 then
-        -- TODO
-    end
-end
-
-
---#endregion
 
 return LocalPlayer
