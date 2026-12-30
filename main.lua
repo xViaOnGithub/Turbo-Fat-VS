@@ -30,18 +30,6 @@ end
 function love.load()
 end
 
-function love.keypressed(key, _, isRepeat)
-    ---#region DEBUG
-    if key == "f1" and not isRepeat then
-        -- Close TCP connection on demand
-        players[1].connection:disconnect()
-    elseif key == "f2" and not isRepeat then
-        -- Directly send a trailing message to test partial message receiving
-        players[1].connection.connection:send("test")
-    end
-    ---#endregion
-end
-
 
 function love.update(dt)
     room:update(dt)
