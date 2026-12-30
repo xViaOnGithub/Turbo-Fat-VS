@@ -30,12 +30,14 @@ local printList = {} ---@type string[]
 ---Redefining print so it outputs to the window, since I don't have access to the logs when testing on Android
 ---@param ... any?
 function print(...)
+    local message = {}
     for _,v in ipairs({...}) do
-        table.insert(printList, tostring(v))
+        table.insert(message, tostring(v))
+    end
 
-        if #printList > 20 then
-            table.remove(printList, 1)
-        end
+    table.insert(printList, os.clock() .. " " .. table.concat(message))
+    if #printList > 20 then
+        table.remove(printList, 1)
     end
 end
 
@@ -79,8 +81,9 @@ function love.draw()
     --]]
 
     --#region print()
+    love.graphics.setColor(1, 1, 1, 0.3)
     for i,v in pairs(printList) do
-        love.graphics.print(v, 0, i*20, 0, 2, 2)
+        love.graphics.print(v, 0, i*15, 0, 1.5, 1.5)
     end
     --#endregion
 end
