@@ -2,7 +2,6 @@
 -- Holds it's own puzzle gamestate and controls
 
 local LuaFat = require("lib.luafat")
-local network = require("lib.network")
 -- Data
 local pieceData = require("piece_data")
 
