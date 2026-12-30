@@ -96,7 +96,7 @@ function Room.new()
     assert(self.client)
 
     -- Request player IDs from the server to create LocalPlayers
-    self.client:send("REQUEST PLAYER IDS", 2)
+    self.client:send("REQUEST PLAYER IDS", 1)
 
     return self
 end
