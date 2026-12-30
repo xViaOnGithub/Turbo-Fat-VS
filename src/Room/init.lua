@@ -1,24 +1,6 @@
---TODO
--- Room will create/destroy players, which will be now called PlayerMaster and have two subclasses, LocalPlayer and RemotePlayer
--- RemotePlayers are similar to LocalPlayers, but when game event methods are ran on them, they are sent to another computer's LocalPlayer
--- Rooms will have their own load, update, and render functions for the main script.
--- They will also contain a client object and route network messages to players
-
--- IMPORTANT: Player game events will need to follow a scrict network-friendly syntax and possibly remain in one table of te Player, with MasterPlayer's version as it's index
--- The idea is that by doing this, calling a RemotePlayer's game event is doe the same way as calling a LocalPlayer's one
-
-
---[[ sample from player
-for player, remote in room:eachPlayer do
-    is player ~= self then
-        player:damage(2)
-    end
-end
-]]
-
-
 -- local MasterPlayer = require("src.MasterPlayer")
 local LocalPlayer = require("src.MasterPlayer.LocalPlayer")
+local RemotePlayer = require("src.MasterPlayer.RemotePlayer")
 local network = require("lib.network")
 
 
@@ -49,7 +31,7 @@ function Room.new()
         -- Recieved requested IDs to create LocalPlayers with 
         if functionKey == "YOUR NEW PLAYER IDS" then
             for _,newID in ipairs(params) do
-                print(newID)
+                print("New local player of id " .. newID)
                 self.players[newID] = LocalPlayer.new(self, {
                     left = "a",
                     right = "d",
@@ -64,7 +46,10 @@ function Room.new()
 
         -- Players from another client joined the server; Make RemotePlayers for them
         elseif functionKey == "NEW PLAYERS JOINED" then
-            error("TODO")
+            for _,newID in ipairs(params) do
+                print("New remote player of id " .. newID)
+                self.players[newID] = RemotePlayer.new()
+            end
 
         --
         elseif functionKey == "PLAYERS LEFT" then
