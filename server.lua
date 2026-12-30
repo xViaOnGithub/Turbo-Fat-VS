@@ -95,7 +95,7 @@ function server.onClientConnect(client)
 end
 
 
-local startTimer = 10
+local startTimer = 5
 while true do
     local dt = getDt()
     server:update(dt)
@@ -106,7 +106,7 @@ while true do
     startTimer = startTimer - dt
     if startTimer <= 0 and lastStartTimer > 0 then
         for c in server:eachClient() do
-            print("10 seconds have passed, starting match!")
+            print("5 seconds have passed, starting match!")
             c:send("START MATCH")
         end
     end
