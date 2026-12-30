@@ -17,7 +17,8 @@ end
 ]]
 
 
-local MasterPlayer = require("src.MasterPlayer")
+-- local MasterPlayer = require("src.MasterPlayer")
+local LocalPlayer = require("src.MasterPlayer.LocalPlayer")
 local network = require("lib.network")
 
 
@@ -76,9 +77,13 @@ function Room.new()
         end
     end
 
-    --[[
-    OLD PLAYER CREATION (TODO: rewrite)
-    table.insert(self.players, Player.new(self, {
+    --#region Create players
+    --#region MasterPlayers
+    -- table.insert(self.players, MasterPlayer.new())
+    -- table.insert(self.players, MasterPlayer.new())
+    --#endregion
+    --#region LocalPlayers
+    table.insert(self.players, LocalPlayer.new(self, {
         left = "a",
         right = "d",
         rotate = "k",
@@ -88,7 +93,7 @@ function Room.new()
         -- instantDrop = "l",
         lock = "w"
     }))
-    table.insert(self.players, Player.new(self, {
+    table.insert(self.players, LocalPlayer.new(self, {
         left = "left",
         right = "right",
         rotate = "x",
@@ -98,9 +103,8 @@ function Room.new()
         -- instantDrop = "c",
         lock = "up"
     }))
-    --]]
-    table.insert(self.players, MasterPlayer.new())
-    table.insert(self.players, MasterPlayer.new())
+    --#endregion
+    --#endregion
 
     assert(self.client)
 

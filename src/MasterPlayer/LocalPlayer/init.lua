@@ -1,24 +1,25 @@
--- Player class
--- Holds it's own puzzle gamestate and controls
+-- WIP
 
+local MasterPlayer = require("src.MasterPlayer")
 local LuaFat = require("lib.luafat")
--- Data
 local pieceData = require("piece_data")
 
 
+---@class LocalPlayer : MasterPlayer
+---@field game 
+local LocalPlayer = setmetatable({}, {__index = MasterPlayer})
+LocalPlayer.__index = LocalPlayer
 
 
-local Player = {}
-Player.__index = Player
-
-
+--#region Constants (TODO: Replace)
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
+--#endregion
 
 
 ---@param room Room
----@param keybinds
----@return 
-function Player.new(room, keybinds)
+---@param keybinds  -- TODO: Add a keybinds table alias in LuaFat
+---@return LocalPlayer
+function LocalPlayer.new(room, keybinds)
     local self = setmetatable({
         room = room,
         game = LuaFat.newGame(pieceData.pieceTypes),
@@ -34,7 +35,7 @@ function Player.new(room, keybinds)
         canvas = love.graphics.newCanvas(400, 600),
         playfieldCanvas = love.graphics.newCanvas(400, 600),
         activePieceCanvas = love.graphics.newCanvas(400, 600)
-    }, Player)
+    }, LocalPlayer)
 
 
     -- TODO: How can the default keybinds and input parser be combined? Should they be?
@@ -149,7 +150,7 @@ function Player.new(room, keybinds)
 end
 
 -- TODO: Customizable inputs
-function Player:update(dt)
+function LocalPlayer:update(dt)
     if self.hp > 0 then
         self.game:step(dt, self.inputs)
     end
@@ -164,6 +165,9 @@ function Player:update(dt)
             instantDrop = love.keyboard.isDown("x"),
             lock = love.keyboard.isDown("w")
     })--]]
+
+    -- TODO: Run in a different function?
+    self:updateCanvas()
 end
 
 
@@ -266,7 +270,8 @@ end
 
 -- TODO Use love.graphics.reset() as needed
 -- TODO Only update canvases after each game step
-function Player:draw(x, y)
+---@private
+function LocalPlayer:updateCanvas()
     self.canvas:renderTo(function()
         local game = self.game
 
@@ -367,9 +372,6 @@ function Player:draw(x, y)
             love.graphics.print("Game over!", 0, 100, 0, 4, 4)
         end
     end)
-
-    -- love.graphics.reset()
-    love.graphics.draw(self.canvas, x, y)
 end
 
 --#endregion
@@ -380,14 +382,14 @@ end
 ---comment
 ---@param column integer The column to spawn the garbage in
 ---@param quantity? integer How much garbage to spawn in the column
-function Player:garbage(column, quantity)
+function LocalPlayer:garbage(column, quantity)
     for _ = 1, quantity or 1 do
         self.game:queueGarbage(column)
     end
 end
 
 ---@param strength number The amount of HP to remove from the player
-function Player:damage(strength)
+function LocalPlayer:damage(strength)
     self.hp = self.hp - strength
 
     if self.hp <= 0 then
@@ -398,4 +400,4 @@ end
 
 --#endregion
 
-return Player
+return LocalPlayer
