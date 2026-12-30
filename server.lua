@@ -100,7 +100,8 @@ while true do
     local dt = getDt()
     server:update(dt)
 
-    -- Start game automatically after 10 seconds
+    --[[
+    -- Start game automatically after 5 seconds
     -- TODO: Reset game timer if there's less than 2 Clients
     local lastStartTimer = startTimer
     startTimer = startTimer - dt
@@ -109,6 +110,16 @@ while true do
         for c in server:eachClient() do
             c:send("START MATCH")
         end
+    end
+    --]]
+
+    -- Start game automatically every 5 seconds
+    startTimer = startTimer - dt
+    if startTimer <= 0 then
+        for c in server:eachClient() do
+            c:send("START MATCH")
+        end
+        startTimer = 5
     end
 
     -- TODO: Time out clients that take too long to initialize
