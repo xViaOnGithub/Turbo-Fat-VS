@@ -27,33 +27,38 @@ end
 --#endregion
 
 
+---Weak values
+---@type {integer: network_Client}
+local playerIDs = {}
+setmetatable({},{__mode = 'v'})
+
 local clientIdCounter = 1
 local clientMeta = setmetatable({}, {__mode = 'k'}) -- Weak keys
 
 
----@param client network_Client
-local function sendPeerPlayerCounts(client)
-    local message = {"PEER PLAYER COUNTS"}
+local clientCallbacks = {
+    ["REQUEST PLAYER IDS"] = function(sender, playerCount)
+        local newPlayerIDs = {}
 
-    for c,v in pairs(clientMeta) do
-        if c ~= client then
-            if v.initialized then
-                table.insert(message, v.id)
-                table.insert(message, v.players)
-            else
-                print("Client of ID " .. v.id .. " is not initialized yet, skipping telling other clients it's player count!")
+        -- Get unused player IDs
+        for _ = 1, tonumber(playerCount) do
+            local i = 0
+            repeat i = i + 1 until not playerIDs[i]
+            table.insert(newPlayerIDs, i)
+            print("Assigned player " .. i .. ".")
+            -- Track player IDs
+            playerIDs[i] = sender
+        end
+
+        -- Tell the sender their new IDs (so they can make LocalPlayers)
+        sender:send("YOUR NEW PLAYER IDS", unpack(newPlayerIDs))
+
+        -- Tell other Clients the new player IDs (so they can make RemotePlayers)
+        for c in server:eachClient() do
+            if c ~= sender then
+                c:send("NEW PLAYERS JOINED", unpack(newPlayerIDs))
             end
         end
-    end
-
-    client:send(unpack(message))
-end
-
-
-local clientCallbacks = {
-    INITIALIZE = function(sender, playerCount)
-        clientMeta[sender].players = tonumber(playerCount)
-        sendPeerPlayerCounts(sender)
     end,
 }
 
@@ -65,21 +70,23 @@ function server.onClientConnect(client)
 
     --#region Set up the new client data locally
 
+    -- TODO: Is Client ID needed anymore?
     local id = clientIdCounter
     clientIdCounter = clientIdCounter + 1
 
     -- TODO: Should this be a metatable?
     local newClientData = {
         initialized = false,
-        players = nil,
         id = id -- Simple numberic ID
     }
     clientMeta[client] = newClientData
 
     --#endregion
     --#region Tell the new client it's ID
-    client:send("YOUR ID", id)
+    -- client:send("YOUR ID", id)
     --#endregion
+
+    -- TODO: Send "NEW PLAYERS JOINED" to tell the joining Client about existing Players
 
     function client.onRecieveMessage(message, ...) -- TODO: What if message is empty?
         print("Recieved message \"" .. message .. "\"  from client " .. id .. " with " .. tostring(#{...}) .. " parameters.")
@@ -91,6 +98,25 @@ function server.onClientConnect(client)
 
     function client.onDisconnect(reason)
         print("Client " .. id .. " disconnected. Reason: " .. reason)
+
+        local disconnectingPlayers = {}
+        for playerID,playerClient in pairs(playerIDs) do
+            if playerClient == client then
+                table.insert(disconnectingPlayers, playerID)
+            end
+        end
+
+        -- Tell other Clients which players left so they can remove them
+        for c in server:eachClient() do
+            if c ~= client then
+                c:send("PLAYERS LEFT", unpack(disconnectingPlayers))
+            end
+        end
+
+        for _,playerID in ipairs(disconnectingPlayers) do
+            print("Removed player ".. playerID .. " from disconnecting Client " .. id .. ".")
+            playerIDs[playerID] = nil
+        end
     end
 end
 

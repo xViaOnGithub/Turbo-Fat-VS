@@ -24,7 +24,7 @@ local network = require("lib.network")
 
 ---@class Room
 ---@field canvas love.Canvas
----@field private players MasterPlayer[] -- TODO: Create a player class and tag this type as Player[]
+---@field private players table<[integer, MasterPlayer]> -- TODO: Create a player class and tag this type as Player[]
 ---@field private client network_Client
 ---@field private clientId integer Numberic client ID assigned by the server
 ---@field private gameStarted true?
@@ -46,37 +46,38 @@ function Room.new()
         local functionKey = params[1] -- The first param is used to determine what function to run
         table.remove(params, 1) -- The remaining params are passed into the function
 
-        if functionKey == "YOUR ID" then
-            local id = params[1]
-            self.clientId = id
-            print("Server assigned id " .. id)
-        elseif functionKey == "PEER PLAYER COUNTS" then
-            local otherClients = {} ---@type {integer: integer} Keys are client IDs, values are player counts
-            local peerClients, peerPlayers = 0, 0 -- Counts for print() message
-
-            while #params > 1 do
-                otherClients[params[1]] = params[2]
-
-                peerClients = peerClients + params[1]
-                peerPlayers = peerPlayers + params[2]
-
-                table.remove(params, 1)
-                table.remove(params, 1)
+        -- Recieved requested IDs to create LocalPlayers with 
+        if functionKey == "YOUR NEW PLAYER IDS" then
+            for _,newID in ipairs(params) do
+                print(newID)
+                self.players[newID] = LocalPlayer.new(self, {
+                    left = "a",
+                    right = "d",
+                    rotate = "k",
+                    rotateReverse = "j",
+                    -- rotateFlip = "f",
+                    softDrop = "s",
+                    -- instantDrop = "l",
+                    lock = "w"
+                })
             end
 
-            print("Peers: " .. peerPlayers .. " players across " .. peerClients .. " clients")
+        -- Players from another client joined the server; Make RemotePlayers for them
+        elseif functionKey == "NEW PLAYERS JOINED" then
+            error("TODO")
 
-            -- TODO: Create remote player objects for other client's players
-            if #otherClients > 0 then
-                error("TODO")
+        --
+        elseif functionKey == "PLAYERS LEFT" then
+            for _,id in ipairs(params) do
+                self.players[id] = nil
             end
 
-            -- WIP
         elseif functionKey == "START MATCH" then
             self.gameStarted = true
         end
     end
 
+    --[[
     --#region Create players
     --#region MasterPlayers
     -- table.insert(self.players, MasterPlayer.new())
@@ -105,11 +106,12 @@ function Room.new()
     }))
     --#endregion
     --#endregion
+    --]]
 
     assert(self.client)
 
-    -- Tell the server how many players are joining
-    self.client:send("INITIALIZE", 2)
+    -- Request player IDs from the server to create LocalPlayers
+    self.client:send("REQUEST PLAYER IDS", 2)
 
     return self
 end
@@ -121,7 +123,7 @@ function Room:update(dt)
 
     if self.gameStarted then
         --#region Update
-        for _,v in ipairs(self.players) do
+        for _,v in pairs(self.players) do
             v:update(dt)
         end
         --#endregion
@@ -133,8 +135,10 @@ function Room:update(dt)
             love.graphics.print("test")
 
             -- TODO: Change player rendering to line up with it
-            for i,v in ipairs(self.players) do
-                love.graphics.draw(v.canvas, (i-1)*400, 0)
+            local x = 0
+            for _,v in pairs(self.players) do
+                love.graphics.draw(v.canvas, x, 0)
+                x = x + 400
             end
         end)
         --#endregion
