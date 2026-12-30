@@ -1,6 +1,21 @@
+--#region
+local HOST_SERVER = true
+local SERVER_ADDRESS = "127.0.0.1"
+local SERVER_PORT = 40000
+--#endregion
+
+
 -- Modules
-local Player = require("src.Player")
-local players
+local Room = require("src.Room")
+local GameServer = require("src.GameServer")
+
+local server
+if HOST_SERVER then
+    server = GameServer.new(SERVER_ADDRESS, SERVER_PORT)
+end
+
+local room = Room.new(SERVER_ADDRESS, SERVER_PORT)
+local room2 = Room.new(SERVER_ADDRESS, SERVER_PORT)
 
 --[[
 local Touchcontrols = require("src.touch_controls")
@@ -15,65 +30,40 @@ local printList = {} ---@type string[]
 ---Redefining print so it outputs to the window, since I don't have access to the logs when testing on Android
 ---@param ... any?
 function print(...)
+    local message = {}
     for _,v in ipairs({...}) do
-        table.insert(printList, tostring(v))
+        table.insert(message, tostring(v))
+    end
 
-        if #printList > 20 then
-            table.remove(printList, 1)
-        end
+    table.insert(printList, os.clock() .. " " .. table.concat(message))
+    if #printList > 20 then
+        table.remove(printList, 1)
     end
 end
 
 --#endregion
 
 function love.load()
-    players = {}
-
-    table.insert(players, Player.new({
-        left = "a",
-        right = "d",
-        rotate = "k",
-        rotateReverse = "j",
-        -- rotateFlip = "f",
-        softDrop = "s",
-        -- instantDrop = "l",
-        lock = "w"
-    }))
-    table.insert(players, Player.new({
-        left = "left",
-        right = "right",
-        rotate = "x",
-        rotateReverse = "z",
-        -- rotateFlip = "f",
-        softDrop = "down",
-        -- instantDrop = "c",
-        lock = "up"
-    }))
-end
-
-function love.keypressed(key, _, isRepeat)
-    ---#region DEBUG
-    if key == "f1" and not isRepeat then
-        -- Close TCP connection on demand
-        players[1].connection:disconnect()
-    elseif key == "f2" and not isRepeat then
-        -- Directly send a trailing message to test partial message receiving
-        players[1].connection.connection:send("test")
-    end
-    ---#endregion
 end
 
 
 function love.update(dt)
-    for _,v in ipairs(players) do
-        v:update(dt)
-    end
+    if HOST_SERVER then server:update(dt) end
+    room:update(dt)
+    room2:update(dt)
 end
 
 function love.draw()
-    for i, v in pairs(players) do
-        v:draw((i-1)*400, 0)
-    end
+    love.graphics.draw(
+        room.canvas, 0, 0, 0,
+        love.graphics.getWidth() / room.canvas:getWidth(),  -- Screen Width
+        love.graphics.getHeight() / room.canvas:getHeight() / 2 -- 1/2 Screen Height
+    )
+    love.graphics.draw(
+        room2.canvas, 0, love.graphics.getHeight() / 2, 0,
+        love.graphics.getWidth() / room.canvas:getWidth(),  -- Screen Width
+        love.graphics.getHeight() / room.canvas:getHeight() / 2 -- 1/2 Screen Height
+    )
 
     -- FPS Meter
     love.graphics.setColor(1, 0, 0)
@@ -91,8 +81,9 @@ function love.draw()
     --]]
 
     --#region print()
+    love.graphics.setColor(1, 1, 1, 0.3)
     for i,v in pairs(printList) do
-        love.graphics.print(v, 0, i*20, 0, 2, 2)
+        love.graphics.print(v, 0, i*15, 0, 1.5, 1.5)
     end
     --#endregion
 end

@@ -1,27 +1,32 @@
--- Player class
--- Holds it's own puzzle gamestate and controls
+-- WIP
 
+local MasterPlayer = require("src.MasterPlayer")
 local LuaFat = require("lib.luafat")
-local network = require("lib.network")
--- Data
 local pieceData = require("piece_data")
 
 
+---@class LocalPlayer : MasterPlayer
+---@field game 
+---@field private events table<string, fun(self?: LocalPlayer, ...?: string)> Functions to run when LocalPlayer:event() is called. Missing keys are indexed as empty functions.
+local LocalPlayer = setmetatable({
+    events = {}
+}, {__index = MasterPlayer})
+LocalPlayer.__index = LocalPlayer
 
 
-
-local Player = {}
-Player.__index = Player
-
-
+--#region Constants (TODO: Replace)
 local PLACES_ALLOWED_BEFORE_COMBO_ENDS = 2
-local TIMEOUT_SECONDS = 10
-local PING_FREQUENCY = 5 ---@type number How long to wait between sending a ping message to the server to kee pthe connection alive
+--#endregion
 
 
-
-function Player.new(keybinds)
+---@param id integer Numberic ID assigned by the server 
+---@param room Room
+---@param keybinds  -- TODO: Add a keybinds table alias in LuaFat
+---@return LocalPlayer
+function LocalPlayer.new(id, room, keybinds)
     local self = setmetatable({
+        id = id,
+        room = room,
         game = LuaFat.newGame(pieceData.pieceTypes),
         hp = 50,
 
@@ -31,36 +36,11 @@ function Player.new(keybinds)
         combo = 0,
         comboMovesLeft = 0,
 
-        canvas = love.graphics.newCanvas(), -- Treated as 400x600
-        playfieldCanvas = love.graphics.newCanvas(),
-        activePieceCanvas = love.graphics.newCanvas()
-    }, Player)
-
-
-    --#region Experimental networking stuff
-    -- TCP connection to server
-    self.connection = assert(network.newClient("connect", TIMEOUT_SECONDS, PING_FREQUENCY, "127.0.0.1", 40000))
-
-    -- TODO: Use a generic (or maybe a lookup?) function 
-    self.connection.onRecieveMessage = function(...)
-        local params = {...}
-        local functionKey = params[1] -- The first param is used to determine what function to run
-        table.remove(params, 1) -- The remaining params are passed into the function
-
-        if functionKey == "garbage" then
-            local column = params[1]
-            self.game:queueGarbage(tonumber(column))
-        elseif functionKey == "attack" then
-            self.hp = self.hp - params[1]
-            -- TODO: Do something when HP reaches 0
-        end
-    end
-
-    --[[ Disabled for now since connection:update() is just asserted to detect this for now
-    self.connection.onDisconnect = function(reason) error(reason) end -- Error on disconnect
-    --]]
-
-    --#endregion
+        -- TODO: Three canvases per player is alot...
+        canvas = love.graphics.newCanvas(400, 600),
+        playfieldCanvas = love.graphics.newCanvas(400, 600),
+        activePieceCanvas = love.graphics.newCanvas(400, 600)
+    }, LocalPlayer)
 
 
     -- TODO: How can the default keybinds and input parser be combined? Should they be?
@@ -76,8 +56,6 @@ function Player.new(keybinds)
 
     -- TODO: Make a generic function and pass it into here so this same function isnt created again for every Player
     self.game:onPlace(function(eachFullRow, boxMade)
-        local connection = self.connection
-
         -- Count how many rows and cells from boxes were cleared
         local rowsCleared = 0
         local boxCellsCleared = 0
@@ -90,8 +68,10 @@ function Player.new(keybinds)
                 if #cell:getFlavors() > 1 then -- Is a box
                     boxCellsCleared = boxCellsCleared + 1
 
-                    -- Send out garbage
-                    connection:send("garbage", column)
+                    -- Send out garbage to othre Players
+                    for p in self.room:eachPlayer(self) do
+                        p:event("garbage", column)
+                    end
                 end
 
                 uniqueCells[cell] = (uniqueCells[cell] or 0) + 1
@@ -128,12 +108,19 @@ function Player.new(keybinds)
 
                 -- Send out attacks for each box in row
                 -- TODO: This makes assumptions that a row will always can 3 or 4 cells of any box. This system should generally just be replaced with star seeds.
-                local attackStrength = count - 2
-                if box == "cake" then
-                    connection:send("attack", attackStrength)
-                elseif box == "snack" then
-                    connection:send("attack", attackStrength * 2)
+                if box then
+                    local attack = count - 2
+
+                    -- Double attack strength if this is a cake box
+                    if box == "cake" then
+                        attack = attack * 2
+                    end
+
+                    for p in self.room:eachPlayer(self) do
+                        p:event("damage", attack)
+                    end
                 end
+
             end
         end
 
@@ -167,31 +154,56 @@ function Player.new(keybinds)
     return self
 end
 
+
+--#region Methods shared with MasterPlayer
+
 -- TODO: Customizable inputs
-function Player:update(dt)
+function LocalPlayer:update(dt)
     if self.hp > 0 then
         self.game:step(dt, self.inputs)
     end
-    --[[{
-            -- TODO: Use a custom metatable index function to parse controls by checking if the assigned key is pressed
-            left = love.keyboard.isDown(self.keybinds.left),
-            right = love.keyboard.isDown("d"),
-            rotate = love.keyboard.isDown("e"),
-            rotateReverse = love.keyboard.isDown("q"),
-            rotateFlip = love.keyboard.isDown("f"),
-            softDrop = love.keyboard.isDown("s"),
-            instantDrop = love.keyboard.isDown("x"),
-            lock = love.keyboard.isDown("w")
-    })--]]
 
-    --#region Experimental networking stuff
-
-    assert(self.connection:update(dt))
-    --#endregion
+    -- TODO: Run in a different function?
+    self:updateCanvas()
 end
 
 
+function LocalPlayer:event(eventName, ...)
+    -- Convert all extra args to strings
+    local params = {...}
+    for i,v in ipairs(params) do
+        params[i] = tostring(v)
+    end
 
+    if self.events[eventName] then
+        self.events[eventName](self, unpack(params))
+    else
+        print("Non-existant event ", eventName, "called on LocalPlayer ", self.id, "!")
+        -- error() -- ERRORING HERE MAKES IT EASY FOR ONLINE CHEATERS TO STOP YOUR GAME WITH INTENTIONALLY NON-EXISTANT EVENTS
+    end
+end
+
+
+--#endregion
+--#region Game events
+
+function LocalPlayer.events.garbage(self, ...)
+    local column, quantity = ...
+
+    for _ = 1, tonumber(quantity) or 1 do
+        self.game:queueGarbage(tonumber(column))
+    end
+end
+
+
+function LocalPlayer.events.damage(self, ...)
+    local factor = ...
+
+    self.hp = self.hp - tonumber(factor)
+end
+
+
+--#endregion
 --#region Draw
 
 -- TODO: All of this flavor color stuff is a PLACEHOLDER for flavor objects that will be assigned color metadata outside of the LuaFat module
@@ -290,7 +302,8 @@ end
 
 -- TODO Use love.graphics.reset() as needed
 -- TODO Only update canvases after each game step
-function Player:draw(x, y)
+---@private
+function LocalPlayer:updateCanvas()
     self.canvas:renderTo(function()
         local game = self.game
 
@@ -391,12 +404,9 @@ function Player:draw(x, y)
             love.graphics.print("Game over!", 0, 100, 0, 4, 4)
         end
     end)
-
-    love.graphics.reset()
-    love.graphics.draw(self.canvas, x, y)
 end
 
 --#endregion
 
 
-return Player
+return LocalPlayer
