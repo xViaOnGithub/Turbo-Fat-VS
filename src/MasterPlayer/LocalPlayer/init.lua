@@ -177,7 +177,7 @@ function LocalPlayer:event(sender, eventName, ...)
         self.events[eventName](self, sender, unpack(params))
     else
         print("Non-existant event ", eventName, "called on LocalPlayer ", self, "!")
-        -- error() -- ERRORING HERE MAKES IT EASY FOR ONLINE CHEATERS TO STOP YOUR GAME
+        -- error() -- ERRORING HERE MAKES IT EASY FOR ONLINE CHEATERS TO STOP YOUR GAME WITH INTENTIONALLY NON-EXISTANT EVENTS
     end
 end
 
