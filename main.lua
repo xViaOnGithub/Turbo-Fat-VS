@@ -1,6 +1,7 @@
 -- Modules
 local Room = require("src.Room")
 local room = Room.new()
+local room2 = Room.new()
 
 --[[
 local Touchcontrols = require("src.touch_controls")
@@ -44,13 +45,19 @@ end
 
 function love.update(dt)
     room:update(dt)
+    room2:update(dt)
 end
 
 function love.draw()
     love.graphics.draw(
-        room.canvas, 1, 1, 0,
+        room.canvas, 0, 0, 0,
         love.graphics.getWidth() / room.canvas:getWidth(),  -- Screen Width
-        love.graphics.getHeight() / room.canvas:getHeight() -- Screen Height
+        love.graphics.getHeight() / room.canvas:getHeight() / 2 -- 1/2 Screen Height
+    )
+    love.graphics.draw(
+        room2.canvas, 0, love.graphics.getHeight() / 2, 0,
+        love.graphics.getWidth() / room.canvas:getWidth(),  -- Screen Width
+        love.graphics.getHeight() / room.canvas:getHeight() / 2 -- 1/2 Screen Height
     )
 
     -- FPS Meter
