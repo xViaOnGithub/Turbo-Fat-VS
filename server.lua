@@ -86,7 +86,16 @@ function server.onClientConnect(client)
     -- client:send("YOUR ID", id)
     --#endregion
 
-    -- TODO: Send "NEW PLAYERS JOINED" to tell the joining Client about existing Players
+    -- Send "NEW PLAYERS JOINED" to tell the joining Client about existing Players
+    do
+        local otherPlayers = {}
+        for playerID,c in pairs(playerIDs) do
+            if c ~= client then
+                table.insert(otherPlayers,playerID)
+            end
+        end
+        client:send("NEW PLAYERS JOINED", unpack(otherPlayers))
+    end
 
     function client.onRecieveMessage(message, ...) -- TODO: What if message is empty?
         print("Recieved message \"" .. message .. "\"  from client " .. id .. " with " .. tostring(#{...}) .. " parameters.")
