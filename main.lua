@@ -1,7 +1,4 @@
 -- Modules
-local Player = require("src.Player")
-local players
-
 local Room = require("src.Room")
 local room = Room.new()
 
@@ -30,9 +27,6 @@ end
 --#endregion
 
 function love.load()
-    players = {}
-
-
 end
 
 function love.keypressed(key, _, isRepeat)
