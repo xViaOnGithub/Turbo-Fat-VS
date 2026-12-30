@@ -105,8 +105,8 @@ while true do
     local lastStartTimer = startTimer
     startTimer = startTimer - dt
     if startTimer <= 0 and lastStartTimer > 0 then
+        print("5 seconds have passed, starting match!")
         for c in server:eachClient() do
-            print("5 seconds have passed, starting match!")
             c:send("START MATCH")
         end
     end
