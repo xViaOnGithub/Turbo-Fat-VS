@@ -1,7 +1,19 @@
+--#region
+-- local HOST_SERVER = true
+local SERVER_ADDRESS = "127.0.0.1"
+local SERVER_PORT = 40000
+--#endregion
+
+
 -- Modules
 local Room = require("src.Room")
-local room = Room.new("127.0.0.1", 40000)
-local room2 = Room.new("127.0.0.1", 40000)
+
+-- if HOST_SERVER then
+    -- TODO
+-- end
+
+local room = Room.new(SERVER_ADDRESS, SERVER_PORT)
+local room2 = Room.new(SERVER_ADDRESS, SERVER_PORT)
 
 --[[
 local Touchcontrols = require("src.touch_controls")
@@ -30,7 +42,7 @@ end
 function love.load()
 end
 
-
+local join
 function love.update(dt)
     room:update(dt)
     room2:update(dt)
